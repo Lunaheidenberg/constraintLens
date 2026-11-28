@@ -25,3 +25,14 @@ test("a long range remains scrollable and suppresses a tick label that would cli
   assert.deepEqual(tight.ticks.at(-1), { day: 15, label: null });
   assert.equal(position(100), "100%");
 });
+
+test("same-year projects up to 16 days show daily DD/MM ticks", () => {
+  const { width, ticks, position } = timelineAxis("2026-11-28", 12);
+  assert.equal(width, 208 + 12 * 54);
+  assert.equal(ticks.length, 12);
+  assert.deepEqual(ticks.map(({ label }) => label), [
+    "28/11", "29/11", "30/11", "01/12", "02/12", "03/12",
+    "04/12", "05/12", "06/12", "07/12", "08/12", "09/12",
+  ]);
+  assert.equal(position(3), "25%");
+});
