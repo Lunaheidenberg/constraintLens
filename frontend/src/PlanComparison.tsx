@@ -4,6 +4,8 @@ import { formatDate } from "./calendar";
 import { comparePlans, hasTaskChange, type ScheduleComparison, type TaskComparison } from "./comparison";
 import { ComparisonTimeline, taskTiming } from "./ComparisonTimeline";
 import { comparisonPair, type ComparisonReference, type PlanState } from "./plans";
+import { Schedule } from "./Schedule";
+import type { ProjectMember } from "./types";
 
 const LABELS = {
   proposal: { previous: "Lịch đang áp dụng", revised: "Lịch đề xuất" },
@@ -152,6 +154,7 @@ export function PlanComparison({ plans, proposalExplanation, historyExplanation 
   historyExplanation?: (reference: ComparisonReference) => ReactNode;
 }) {
   const [reference, setReference] = useState<ComparisonReference>("previous");
+  const [timelineMode, setTimelineMode] = useState<"compare" | "schedule">("compare");
   const pair = comparisonPair(plans, reference);
   if (!pair) return <div className="empty-state">
     <GitCompareArrows size={18} aria-hidden="true" />
@@ -160,6 +163,16 @@ export function PlanComparison({ plans, proposalExplanation, historyExplanation 
   const comparison = comparePlans(pair.previous, pair.revised);
   const labels = LABELS[pair.mode];
   const Heading = pair.mode === "proposal" ? "h5" : "h4";
+  const mergedMembers: ProjectMember[] = [];
+  const seenMembers = new Set<string>();
+  for (const member of [...pair.revised.members, ...pair.previous.members]) {
+    if (!seenMembers.has(member.id)) {
+      seenMembers.add(member.id);
+      mergedMembers.push(member);
+    }
+  }
+  const scheduleModeLabel = pair.mode === "proposal" ? "Xem lịch mới" : "Xem lịch hiện tại";
+
   return (
     <section id="schedule-comparison" aria-labelledby="comparison-heading" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -170,14 +183,34 @@ export function PlanComparison({ plans, proposalExplanation, historyExplanation 
             {pair.revised.status === "FEASIBLE" && " (chưa chứng minh tối ưu)"}
           </p>
         </div>
-        {pair.mode !== "proposal" && plans.baseline && plans.baseline !== plans.previous && (
-          <label className="flex items-center gap-2 text-xs text-zinc-400">Mốc so sánh
-            <select className="control" value={reference} onChange={(event) => setReference(event.target.value as ComparisonReference)}>
-              <option value="previous">Lịch trước đó</option>
-              <option value="baseline">Lịch gốc</option>
-            </select>
-          </label>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="gantt-segmented" role="group" aria-label="Chế độ hiển thị lịch so sánh">
+            <button
+              type="button"
+              className="button quiet gantt-seg-btn"
+              aria-pressed={timelineMode === "compare"}
+              onClick={() => setTimelineMode("compare")}
+            >
+              So sánh trước/sau
+            </button>
+            <button
+              type="button"
+              className="button quiet gantt-seg-btn"
+              aria-pressed={timelineMode === "schedule"}
+              onClick={() => setTimelineMode("schedule")}
+            >
+              {scheduleModeLabel}
+            </button>
+          </div>
+          {pair.mode !== "proposal" && plans.baseline && plans.baseline !== plans.previous && (
+            <label className="flex items-center gap-2 text-xs text-zinc-400">Mốc so sánh
+              <select className="control" value={reference} onChange={(event) => setReference(event.target.value as ComparisonReference)}>
+                <option value="previous">Lịch trước đó</option>
+                <option value="baseline">Lịch gốc</option>
+              </select>
+            </label>
+          )}
+        </div>
       </div>
       {pair.mode !== "proposal" && plans.acceptedRevision !== plans.revision && (
         <p className="notice warning">Đang so sánh các lịch đã chấp nhận. Hãy tính lại lịch để đánh giá dữ liệu vừa chỉnh sửa.</p>
@@ -192,7 +225,16 @@ export function PlanComparison({ plans, proposalExplanation, historyExplanation 
         <>
           <ComparisonSummary comparison={comparison} labels={labels} />
           {pair.mode === "proposal" && proposalExplanation}
-          <ComparisonTimeline comparison={comparison} labels={labels} />
+          {timelineMode === "compare" ? (
+            <ComparisonTimeline comparison={comparison} labels={labels} members={mergedMembers} />
+          ) : (
+            <Schedule
+              plan={pair.revised}
+              members={mergedMembers}
+              deadline={pair.revised.calendar.target_deadline_date}
+              compact
+            />
+          )}
           <ComparisonDetails key={pair.mode} comparison={comparison} labels={labels} />
         </>
       ) : <p className="notice text-amber-200" role="status">Chưa có hai kết quả lập lịch hợp lệ để so sánh.</p>}

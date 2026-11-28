@@ -26,6 +26,12 @@ function shortDay(iso: string) {
   return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 }
 
+function flagAlignClass(ratio: number) {
+  if (ratio < 0.14) return "is-left-aligned";
+  if (ratio > 0.84) return "is-right-aligned";
+  return "";
+}
+
 function memberInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (!words.length) return "?";
@@ -33,10 +39,11 @@ function memberInitials(name: string): string {
   return (words[0].slice(0, 1) + words[words.length - 1].slice(0, 1)).toUpperCase();
 }
 
-export function Schedule({ plan, members, deadline }: {
+export function Schedule({ plan, members, deadline, compact = false }: {
   plan: Plan;
   members: ProjectMember[];
   deadline: string | null;
+  compact?: boolean;
 }) {
   const [viewMode, setViewMode] = useState<"tasks" | "members">("tasks");
   const [scale, setScale] = useState<TimelineScale>("auto");
@@ -75,8 +82,8 @@ export function Schedule({ plan, members, deadline }: {
   );
   const todayIso = localTodayIso();
   const todayOffset = dayOffset(start, todayIso);
-  const todayDay = todayOffset >= 0 && todayOffset < endDay ? todayOffset + 0.5 : null;
-  const hasAxisFlags = deadlineBoundary !== null || todayDay !== null;
+  const todayDayIndex = todayOffset >= 0 && todayOffset < endDay ? todayOffset : null;
+  const hasAxisFlags = deadlineBoundary !== null || todayDayIndex !== null;
   const laneTrackPx = Math.max(480, width - 208);
 
   const metrics = [
@@ -90,11 +97,11 @@ export function Schedule({ plan, members, deadline }: {
     {ticks.slice(1).map(({ day }) => (
       <span key={day} aria-hidden="true" className="absolute inset-y-0 border-l border-zinc-700/60" style={{ left: position(day) }} />
     ))}
-    {todayDay !== null && <span aria-hidden="true" className="gantt-today-line absolute inset-y-0 z-10"
-      style={{ left: position(todayDay) }} />}
-    {deadlineBoundary !== null && <span aria-hidden="true" className="absolute inset-y-0 z-10 border-l border-dashed border-amber-400/80"
+    {todayDayIndex !== null && <span aria-hidden="true" className="gantt-today-band"
+      style={{ left: position(todayDayIndex), width: position(1) }} />}
+    {deadlineBoundary !== null && <span aria-hidden="true" className="absolute inset-y-0 z-[2] border-l border-dashed border-amber-400/80"
       style={deadlineBoundary === endDay ? { right: 0 } : { left: position(deadlineBoundary) }} />}
-    {replanningDay !== null && <span aria-hidden="true" className="absolute inset-y-0 z-10 border-l-2 border-sky-400/80"
+    {replanningDay !== null && <span aria-hidden="true" className="absolute inset-y-0 z-[2] border-l-2 border-sky-400/80"
       style={{ left: position(replanningDay) }} />}
   </>;
 
@@ -195,15 +202,17 @@ export function Schedule({ plan, members, deadline }: {
 
   return (
     <div className="space-y-3">
-      <dl className="metric-strip">
-        {metrics.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd className={`text-sm font-semibold tabular-nums ${label === "Hạn mục tiêu" && daysLate !== undefined
-              ? daysLate ? "text-amber-200" : "text-emerald-300" : ""}`}>{value}</dd>
-          </div>
-        ))}
-      </dl>
+      {!compact && (
+        <dl className="metric-strip">
+          {metrics.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd className={`text-sm font-semibold tabular-nums ${label === "Hạn mục tiêu" && daysLate !== undefined
+                ? daysLate ? "text-amber-200" : "text-emerald-300" : ""}`}>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <p className="helper">
         Bắt đầu {formatDate(start)} · Tổng số ngày chờ của các công việc: {queueWait} · Thời gian giải: {plan.solveTimeMs.toFixed(1)} ms
         {plan.status === "FEASIBLE" && " · Có lịch khả thi, chưa chứng minh tối ưu"}
@@ -217,7 +226,7 @@ export function Schedule({ plan, members, deadline }: {
           {hasOverdue && <li className="flex items-center gap-1.5"><span className="gantt-bar-overdue h-3 w-4 rounded border" aria-hidden="true" /> Vượt hạn chót</li>}
           {queueWait > 0 && <li className="flex items-center gap-1.5"><span className="gantt-wait h-3 w-4 rounded" aria-hidden="true" /> Thời gian chờ</li>}
           {!!completedTasks.length && <li className="flex items-center gap-1.5"><span className="mx-1 size-2 rotate-45 bg-emerald-400" aria-hidden="true" /> Hoàn thành thực tế</li>}
-          {todayDay !== null && <li className="flex items-center gap-1.5"><span className="mx-1 h-3 border-l-2 border-emerald-400" aria-hidden="true" /> Hôm nay ({shortDay(todayIso)})</li>}
+          {todayDayIndex !== null && <li className="flex items-center gap-1.5"><span className="gantt-today-swatch" aria-hidden="true" /> Hôm nay ({shortDay(todayIso)})</li>}
           {deadlineBoundary !== null && deadline !== null && <li className="flex items-center gap-1.5"><span className="mx-1 h-3 border-l border-dashed border-amber-400" aria-hidden="true" /> Hết hạn ngày {formatDate(deadline)}</li>}
           {recovery?.replanning_start_date && <li className="flex items-center gap-1.5"><span className="mx-1 h-3 border-l-2 border-sky-400" aria-hidden="true" />
             Lập lại lịch từ {formatDate(recovery.replanning_start_date)} · Tiến độ đến hết {formatDate(recovery.progress_as_of_date)}
@@ -254,14 +263,17 @@ export function Schedule({ plan, members, deadline }: {
             </span>
             <div className={`gantt-lane font-mono text-xs text-zinc-300 ${hasAxisFlags ? "has-flags" : "min-h-9"}`}>
               {grid}
-              {todayDay !== null && (
-                <span className={`gantt-axis-flag is-today ${todayDay / endDay > 0.85 ? "is-right-aligned" : ""}`}
-                  style={{ left: position(todayDay) }}>
-                  Hôm nay
-                </span>
-              )}
+              {todayDayIndex !== null && (() => {
+                const align = flagAlignClass((todayDayIndex + 0.5) / endDay);
+                return (
+                  <span className={`gantt-axis-flag is-today ${align}`}
+                    style={{ left: position(align === "is-left-aligned" ? todayDayIndex : todayDayIndex + 0.5) }}>
+                    Hôm nay
+                  </span>
+                );
+              })()}
               {deadlineBoundary !== null && deadline !== null && (
-                <span className={`gantt-axis-flag is-deadline ${deadlineBoundary / endDay > 0.8 ? "is-right-aligned" : ""}`}
+                <span className={`gantt-axis-flag is-deadline ${flagAlignClass(deadlineBoundary / endDay)}`}
                   style={deadlineBoundary === endDay ? { right: "4px" } : { left: position(deadlineBoundary) }}>
                   Hạn {shortDay(deadline)}
                 </span>
@@ -302,7 +314,7 @@ export function Schedule({ plan, members, deadline }: {
                   ))}
                   {lane.completed.map((task) => (
                     <span key={task.id} aria-hidden="true"
-                      className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[1px] bg-emerald-400"
+                      className="absolute top-1/2 z-[6] size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[1px] bg-emerald-400"
                       title={`${task.id} · ${task.name} · Hoàn thành ${formatDate(task.actual_finish_date)}`}
                       style={{ left: position(task.actual_end_day_exclusive - 0.5) }} />
                   ))}
@@ -328,7 +340,7 @@ export function Schedule({ plan, members, deadline }: {
                     <div className="gantt-lane" role="img" tabIndex={0} title={`Hoàn thành thực tế · ${formatDate(task.actual_finish_date)}`}
                       aria-label={`${task.name} · Hoàn thành thực tế ${formatDate(task.actual_finish_date)}`}>
                       {grid}
-                      <span aria-hidden="true" className={`absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[1px] ${overdue ? "bg-rose-400" : "bg-emerald-400"}`}
+                      <span aria-hidden="true" className={`absolute top-1/2 z-[6] size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[1px] ${overdue ? "bg-rose-400" : "bg-emerald-400"}`}
                         style={{ left: position(task.actual_end_day_exclusive - 0.5) }} />
                     </div>
                   </div>

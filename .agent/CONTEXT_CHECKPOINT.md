@@ -2,7 +2,7 @@
 
 ## Current State
 - **Branch:** `main` (local commits ahead of `origin/main`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest feature commit:** `608e6cd` (verified 2026-11-28).
+- **Latest milestone:** Today-band polish + synced comparison timeline (`index.css`, `Schedule.tsx`, `ComparisonTimeline.tsx`, `PlanComparison.tsx`, verified 2026-11-28).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
@@ -13,13 +13,13 @@
 - **Planning, Kanban & Progress (`85d35ad`–`08f1fa1`):** Inline table edits (name/duration/category/deps/assignee), full-card Kanban drag with prerequisite hover tooltips, explicit 1-click Done/Doing quick-fill (never auto-assigning `actual_finish_date`), sticky proposal actions, split `ApplicationGuide` vs. `RecoveryAssistant` side drawer with `TL;DR`.
 - **AI Planning & BYOK (`3e9a017`, `0ef014f`, `fe77552`):** `/api/ai/status`, flexible dotenv, Zero-Server-Knowledge direct-browser BYOK (`byokGemini.ts`, React memory only, Gemini 3.x models only).
 - **UI Polish & Light/Dark Theme (`04f10ab`, `dc1ad90`):** Header `Tệp dự án` dropdown, `?tab=` URL sync, WCAG touch targets/a11y polish, Light/Dark toggle with `document.startViewTransition` circular reveal & anti-FOUC script in `frontend/index.html`.
-- **Gantt & Comparison Redesign (`6dbf300`, `0b3e3b5`, `9f8c8fa`, `d636f62`, `608e6cd`):** Editorial pastel schedule cards (`56px`), member tones (`data-tone="0..5"`), click-to-inspect detail card, dependency chain highlighting (direct prerequisites/successors, dimming, clickable chain chips), selectable day-interval zoom (`Tự động`, `1 ngày`, `2 ngày`, `Tuần`), axis flags (`Hôm nay`, `Hạn DD/MM`, `Lập lại DD/MM`), redesigned `ComparisonTimeline.tsx` bars & zoom.
+- **Gantt & Comparison Redesign (`6dbf300`, `0b3e3b5`, `9f8c8fa`, `d636f62`, `608e6cd`, current):** Editorial pastel schedule cards (`56px`), member tones (`data-tone="0..5"`), click-to-inspect detail card, dependency chain highlighting, selectable day-interval zoom (`Tự động`, `1 ngày`, `2 ngày`, `Tuần`), subtle 1-day Today band behind cards + left/right-clamped axis flags (`Hôm nay`, `Hạn DD/MM`, `Lập lại DD/MM`), synced `ComparisonTimeline` member cards + `[ So sánh trước/sau | Xem lịch mới ]` toggle in `PlanComparison`.
 
 ## Verified Commands & Baseline (Windows PowerShell 5.1)
-- **Frontend build:** `cd frontend; npm.cmd run build` — **PASS** (at `608e6cd`).
+- **Frontend build:** `cd frontend; npm.cmd run build` — **PASS**.
 - **Frontend test suite (Node 24 + Edge):**
-  `cd frontend; $env:CONSTRAINTLENS_TEST_BROWSER = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"; node --test --test-concurrency=1` — **91/91 PASS** (at `608e6cd`).
-- **Backend guide contract tests:** `.venv\Scripts\python.exe -m unittest tests/test_application_guide.py` — **14/14 PASS** (at `608e6cd`).
+  `cd frontend; $env:CONSTRAINTLENS_TEST_BROWSER = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"; node --test --test-concurrency=1` — **91/91 PASS**.
+- **Backend guide contract tests:** `.venv\Scripts\python.exe -m unittest tests/test_application_guide.py` — **14/14 PASS**.
 - **Full backend suite:** `.venv\Scripts\python.exe -m unittest discover -s tests` — **140/140 PASS** (at `271aefb`; no Python backend changes since; restore `.venv` via `uv sync --locked` if missing).
 
 ## Key Technical Pitfalls & Guardrails
