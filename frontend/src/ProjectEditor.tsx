@@ -430,11 +430,11 @@ function InlineDependenciesEditor({ task, tasks, locked, canEdit, onCommit }: {
           }
         }}>
           {options.length === 0 && extraIds.length === 0 ? (
-            <p className="text-[11px] text-zinc-400">Chưa có công việc khác.</p>
+            <p className="text-xs text-zinc-400">Chưa có công việc khác.</p>
           ) : (
             <div className="max-h-32 space-y-1 overflow-y-auto">
               {[...options.map((item) => item.id), ...extraIds].map((id) => (
-                <label key={id} className="flex items-start gap-1.5 rounded px-1 py-0.5 text-[11px] hover:bg-zinc-800">
+                <label key={id} className="flex items-start gap-1.5 rounded px-1 py-0.5 text-xs hover:bg-zinc-800">
                   <input type="checkbox" className="mt-0.5" checked={task.dependencies.includes(id)}
                     onChange={(event) => onCommit(
                       event.target.checked
@@ -442,14 +442,14 @@ function InlineDependenciesEditor({ task, tasks, locked, canEdit, onCommit }: {
                         : task.dependencies.filter((item) => item !== id),
                     )} />
                   <span className="min-w-0 break-words">
-                    <span className="font-mono text-zinc-400">{id}</span> {nameById.get(id) ?? "(không tồn tại)"}
+                    <span translate="no" className="font-mono text-zinc-400">{id}</span> {nameById.get(id) ?? "(không tồn tại)"}
                   </span>
                 </label>
               ))}
             </div>
           )}
           <div className="mt-1.5 flex justify-end border-t border-zinc-800 pt-1">
-            <button type="button" className="text-link text-[11px]" onClick={() => setOpen(false)}>Xong</button>
+            <button type="button" className="text-link text-xs" onClick={() => setOpen(false)}>Xong</button>
           </div>
         </div>
       )}
@@ -489,7 +489,7 @@ export function TaskTable({ tasks, members, lockedTasks, onEdit, onAssign, onAdd
               <tr key={`${task.id}-${index}`} className="align-top hover:bg-white/[0.025]">
                 <td className="px-3 py-2">
                   <div className="flex items-center gap-2">
-                    <span className="max-w-20 shrink-0 truncate font-mono text-[10px] text-zinc-400" title={task.id}>{task.id}</span>
+                    <span translate="no" className="max-w-20 shrink-0 truncate font-mono text-xs text-zinc-400" title={task.id}>{task.id}</span>
                     {!locked && onInlineUpdate ? (
                       <InlineNameInput id={task.id} value={task.name} onCommit={(name) => onInlineUpdate(index, { name })} />
                     ) : (
@@ -630,7 +630,7 @@ export function TaskDialog<T extends EditableTask>({ task, tasks, members = [], 
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="field">Mã công việc
-              <input {...validationProps("id")} required readOnly={lockId} className="control w-full font-mono" value={fields.id} onChange={(event) => setFields({ ...fields, id: event.target.value })} />
+              <input {...validationProps("id")} required readOnly={lockId} autoComplete="off" spellCheck={false} className="control w-full font-mono" value={fields.id} onChange={(event) => setFields({ ...fields, id: event.target.value })} />
             </label>
             <label className="field">Thời lượng (ngày)
               <input {...validationProps("duration")} type="number" required={!draftReview} min="1" step="1" className="control w-full" value={duration}

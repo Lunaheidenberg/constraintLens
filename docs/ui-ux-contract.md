@@ -82,9 +82,11 @@ Mỗi màn hình/khối khi thiết kế lại CSS/layout **phải giữ nguyên
 
 ## 6. Danh sách việc gợi ý cho người làm UI (UI Polish)
 
-- **Gọn header `.project-bar` ở độ phân giải 1280px–1366px:** Gom nhóm 3 nút `Dự án mới` / `Xuất JSON` / `Nhập JSON` (ví dụ menu thả `Tệp dự án` hoặc nhóm icon+text thích ứng) để tên dự án dài không đẩy thanh header xuống 2 hàng chật chội.
-- **Cải thiện nhịp thị giác (spacing, contrast, typography):** Tinh chỉnh độ thoáng giữa bảng, biểu đồ Gantt swimlane, thẻ Kanban và side drawer mà không đổi luồng chức năng.
-- **Responsive tablet/mobile:** Rà soát cuộn ngang bảng dữ liệu, bảng Gantt và vị trí sticky action bar.
+> Đã hoàn thiện sẵn ở lớp nền: gom nhóm menu `Tệp dự án` trên `.project-bar`, đồng bộ tab qua URL `?tab=setup|planning|recovery`, micro-transition 150ms (tôn trọng `prefers-reduced-motion`), nâng nút inline đạt `>= 28px`, cỡ chữ input mobile `16px`, `<meta name="theme-color">`, `overscroll-behavior: contain` cho modal/drawer và nút hiện/ẩn khóa API BYOK.
+
+Các điểm người làm UI có thể tinh chỉnh thêm về thẩm mỹ thuần túy:
+- **Cải thiện nhịp thị giác (spacing, contrast, typography):** Tinh chỉnh độ thoáng giữa bảng, biểu đồ Gantt swimlane, thẻ Kanban và side drawer dùng đúng hệ token trong `frontend/src/index.css` mà không đổi luồng chức năng.
+- **Responsive tablet/mobile:** Rà soát hiển thị cuộn ngang bảng dữ liệu, bảng Gantt, menu `Tệp dự án` và vị trí sticky action bar.
 
 ---
 

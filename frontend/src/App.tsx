@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ChangeEvent } from "react";
 import {
   ArrowDown, ArrowRight, CalendarDays, ChartGantt, Check, ChevronDown, ChevronUp, CircleHelp,
-  Download, ExternalLink, FilePlus2, Info, KeyRound, Layers3, LayoutGrid, ListTodo, LoaderCircle, Pencil, Play, Plus,
+  Download, ExternalLink, Eye, EyeOff, FilePlus2, FolderOpen, Info, KeyRound, Layers3, LayoutGrid, ListTodo, LoaderCircle, Pencil, Play, Plus,
   RefreshCw, Settings2, ShieldCheck, Sparkles, Upload, UsersRound, X,
 } from "lucide-react";
 import { ApplicationGuide, HelpButton, type HelpApi } from "./ApplicationGuide";
@@ -31,6 +31,16 @@ import { Schedule } from "./Schedule";
 import type { AiStatus, PresetsMap, ProgressSnapshot, ProjectCalendar, RescheduleRequest, RescheduleResult, SchedulingIR, SolveRequest, SolveResponse, Task, ValidateResponse, Workspace } from "./types";
 
 const API_BASE = "http://localhost:8000";
+const VALID_WORKSPACES = new Set<Workspace>(["setup", "planning", "recovery"]);
+
+function readWorkspaceFromUrl(): Workspace {
+  try {
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    return tab && VALID_WORKSPACES.has(tab as Workspace) ? (tab as Workspace) : "setup";
+  } catch {
+    return "setup";
+  }
+}
 
 const EMPTY_PROJECT: SchedulingIR = {
   project_name: "Dự án mới",
@@ -196,6 +206,7 @@ function AiSettingsDialog({
   const initialModel = normalizeModelId(byok.model);
   const [draftEnabled, setDraftEnabled] = useState(byok.enabled);
   const [draftKey, setDraftKey] = useState(byok.apiKey);
+  const [showKey, setShowKey] = useState(false);
   const [selectedModel, setSelectedModel] = useState(presetIds.has(initialModel) ? initialModel : "__custom__");
   const [customModel, setCustomModel] = useState(presetIds.has(initialModel) ? "" : initialModel);
   const [discoveredModels, setDiscoveredModels] = useState<string[]>([]);
@@ -275,7 +286,7 @@ function AiSettingsDialog({
             </p>
             <p className="helper mt-0.5">
               Model đang áp dụng:{" "}
-              <code className="font-mono text-zinc-200">{usingByok ? byok.model : (aiStatus?.model ?? "gemini-3.6-flash")}</code>
+              <code translate="no" className="font-mono text-zinc-200">{usingByok ? byok.model : (aiStatus?.model ?? "gemini-3.6-flash")}</code>
             </p>
           </div>
           <button type="button" className="button" disabled={loading} onClick={onRefreshStatus}>
@@ -326,7 +337,7 @@ function AiSettingsDialog({
 
             {selectedModel === "__custom__" && (
               <label className="field">Mã model Gemini tùy chỉnh
-                <input type="text" className="control w-full font-mono" placeholder="Ví dụ: gemini-3.8-flash"
+                <input type="text" autoComplete="off" spellCheck={false} className="control w-full font-mono" placeholder="Ví dụ: gemini-3.8-flash"
                   value={customModel} onChange={(event) => {
                     setCustomModel(event.target.value);
                     setCheckState({ status: "idle" });
@@ -335,12 +346,20 @@ function AiSettingsDialog({
             )}
 
             <label className="field">Khóa Gemini API cá nhân (chỉ giữ trong RAM tab này)
-              <input type="password" autoComplete="off" className="control w-full font-mono"
-                placeholder="Dán khóa API bắt đầu bằng AIza..."
-                value={draftKey} onChange={(event) => {
-                  setDraftKey(event.target.value);
-                  if (checkState.status !== "idle") setCheckState({ status: "idle" });
-                }} />
+              <div className="password-input-wrap">
+                <input type={showKey ? "text" : "password"} autoComplete="off" spellCheck={false} className="control w-full font-mono"
+                  placeholder="Dán khóa API bắt đầu bằng AIza…"
+                  value={draftKey} onChange={(event) => {
+                    setDraftKey(event.target.value);
+                    if (checkState.status !== "idle") setCheckState({ status: "idle" });
+                  }} />
+                <button type="button" className="button quiet icon-button password-toggle-btn"
+                  aria-label={showKey ? "Ẩn khóa API" : "Hiện khóa API"}
+                  aria-pressed={showKey}
+                  onClick={() => setShowKey((current) => !current)}>
+                  {showKey ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+                </button>
+              </div>
             </label>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -360,9 +379,9 @@ function AiSettingsDialog({
 
             <p className="helper">
               Chế độ BYOK áp dụng cho luồng <strong>AI giúp lập kế hoạch</strong> (gửi trực tiếp tới{" "}
-              <code className="font-mono text-zinc-200">generativelanguage.googleapis.com</code> qua header{" "}
-              <code className="font-mono text-zinc-200">x-goog-api-key</code>, không đi qua máy chủ ConstraintLens và không lưu xuống{" "}
-              <code className="font-mono text-zinc-200">localStorage</code>).
+              <code translate="no" className="font-mono text-zinc-200">generativelanguage.googleapis.com</code> qua header{" "}
+              <code translate="no" className="font-mono text-zinc-200">x-goog-api-key</code>, không đi qua máy chủ ConstraintLens và không lưu xuống{" "}
+              <code translate="no" className="font-mono text-zinc-200">localStorage</code>).
             </p>
 
             <details className="ai-key-guide">
@@ -379,10 +398,10 @@ function AiSettingsDialog({
                   và đăng nhập bằng tài khoản Google của bạn.
                 </li>
                 <li>
-                  Bấm <strong>Create API key</strong>, chọn một Google Cloud Project có sẵn (hoặc tạo nhanh project mới) rồi sao chép chuỗi khóa dạng <code className="font-mono text-zinc-100">AIza...</code>.
+                  Bấm <strong>Create API key</strong>, chọn một Google Cloud Project có sẵn (hoặc tạo nhanh project mới) rồi sao chép chuỗi khóa dạng <code translate="no" className="font-mono text-zinc-100">AIza…</code>.
                 </li>
                 <li>
-                  Dán vào ô trên và bấm <strong>Kiểm tra khóa trực tiếp</strong>. Khi đóng tab hoặc tải lại trang, khóa sẽ tự xóa sạch khỏi bộ nhớ; bạn có thể kiểm chứng bằng <code className="font-mono text-zinc-100">F12 → Network</code>.
+                  Dán vào ô trên và bấm <strong>Kiểm tra khóa trực tiếp</strong>. Khi đóng tab hoặc tải lại trang, khóa sẽ tự xóa sạch khỏi bộ nhớ; bạn có thể kiểm chứng bằng <code translate="no" className="font-mono text-zinc-100">F12 → Network</code>.
                 </li>
               </ol>
             </details>
@@ -397,6 +416,7 @@ function AiSettingsDialog({
           {byok.apiKey && (
             <button type="button" className="button mr-auto text-rose-300" onClick={() => {
               setDraftKey("");
+              setShowKey(false);
               setDraftEnabled(false);
               setCheckState({ status: "idle" });
               onSaveByok({ enabled: false, apiKey: "", model: DEFAULT_BYOK_MODEL });
@@ -449,10 +469,11 @@ export default function App() {
   const latestByok = useRef(byok);
   useLayoutEffect(() => { latestByok.current = byok; }, [byok]);
   const importInputRef = useRef<HTMLInputElement>(null);
+  const fileMenuRef = useRef<HTMLDetailsElement>(null);
   const readyDemos = readyDemoPresets();
   const activeRequest = useRef<AbortController | null>(null);
   const pendingScrollId = useRef<string | null>(null);
-  const [workspace, setWorkspace] = useState<Workspace>("setup");
+  const [workspace, setWorkspace] = useState<Workspace>(() => readWorkspaceFromUrl());
   const focusTarget = useRef<string | null>(null);
   const editVersion = useRef(0);
   const applyBlocked = planningApplyBlock(ir.tasks.length, plans, !!asOfInput || entries.size > 0, !!phase || editing !== null);
@@ -568,6 +589,45 @@ export default function App() {
 
   useEffect(() => () => {
     activeRequest.current?.abort();
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => setWorkspace(readWorkspaceFromUrl());
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      const current = url.searchParams.get("tab");
+      if (current === workspace) return;
+      if (!current && workspace === "setup") return;
+      url.searchParams.set("tab", workspace);
+      window.history.pushState({ workspace }, "", url.toString());
+    } catch {
+      // Bỏ qua trong ngữ cảnh hạn chế History API.
+    }
+  }, [workspace]);
+
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const menu = fileMenuRef.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) {
+        menu.open = false;
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && fileMenuRef.current?.open) {
+        fileMenuRef.current.open = false;
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, []);
 
   useEffect(() => {
@@ -1144,15 +1204,25 @@ export default function App() {
                 <span><UsersRound size={14} aria-hidden="true" /> {members.length} thành viên</span>
               </div>
               <div className="project-file-actions">
-                <button type="button" className="button" title="Tạo dự án trống mới" onClick={resetProject}>
-                  <FilePlus2 size={14} aria-hidden="true" /> Dự án mới
-                </button>
-                <button type="button" className="button" title="Xuất dự án ra tệp JSON" onClick={exportProject}>
-                  <Download size={14} aria-hidden="true" /> Xuất JSON
-                </button>
-                <button type="button" className="button" title="Nhập dự án từ tệp JSON" onClick={() => importInputRef.current?.click()}>
-                  <Upload size={14} aria-hidden="true" /> Nhập JSON
-                </button>
+                <details ref={fileMenuRef} className="project-file-menu">
+                  <summary className="button" title="Thao tác tệp dự án (tạo mới, xuất hoặc nhập JSON)">
+                    <FolderOpen size={14} aria-hidden="true" /> Tệp dự án <ChevronDown size={13} aria-hidden="true" />
+                  </summary>
+                  <div className="project-file-dropdown" role="menu" aria-label="Thao tác tệp dự án">
+                    <button type="button" role="menuitem" className="button quiet project-file-item"
+                      onClick={() => { if (fileMenuRef.current) fileMenuRef.current.open = false; resetProject(); }}>
+                      <FilePlus2 size={14} aria-hidden="true" /> Dự án mới
+                    </button>
+                    <button type="button" role="menuitem" className="button quiet project-file-item"
+                      onClick={() => { if (fileMenuRef.current) fileMenuRef.current.open = false; exportProject(); }}>
+                      <Download size={14} aria-hidden="true" /> Xuất JSON
+                    </button>
+                    <button type="button" role="menuitem" className="button quiet project-file-item"
+                      onClick={() => { if (fileMenuRef.current) fileMenuRef.current.open = false; importInputRef.current?.click(); }}>
+                      <Upload size={14} aria-hidden="true" /> Nhập JSON
+                    </button>
+                  </div>
+                </details>
                 <input ref={importInputRef} type="file" accept=".json,application/json" className="sr-only"
                   aria-label="Chọn tệp dự án JSON" onChange={(event) => void importProjectFile(event)} />
               </div>
