@@ -722,8 +722,6 @@
   .gantt-title-wrap { display: flex; align-items: baseline; gap: 0.4rem; min-width: 0; flex: 1; }
   .gantt-id { flex: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: var(--muted); }
   .gantt-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text); }
-  .gantt-lane-card { min-height: 4.5rem; }
-  .gantt-lane-swim { min-height: 3.75rem; }
   .gantt-task-card, .gantt-swimlane-card {
     position: absolute;
     top: 50%;
@@ -769,6 +767,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    width: 100%;
     height: 100%;
     min-width: 0;
     gap: 0.15rem;
@@ -882,6 +881,8 @@
   .gantt-deps-inline { flex: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.6875rem; color: var(--accent); }
   .gantt-axis, .gantt-axis .gantt-label { background: var(--inset); }
   .gantt-lane { position: relative; min-height: 2.75rem; border-left: 1px solid var(--line); }
+  .gantt-lane.gantt-lane-card { min-height: 4.625rem; }
+  .gantt-lane.gantt-lane-swim { min-height: 3.875rem; }
   .gantt-lane:focus-visible { outline-offset: -2px; }
   .gantt-bar { border-color: var(--timeline-border); background: var(--timeline-fill); }
   .gantt-bar-overdue {

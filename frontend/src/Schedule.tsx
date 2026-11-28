@@ -95,7 +95,7 @@ export function Schedule({ plan, members, deadline }: {
     const tip = `${task.id} · ${task.name}\n${category} · ${member} · ${dates} (${duration})${task.dependencies.length ? `\nTiên quyết: ${task.dependencies.join(", ")}` : ""}${split.overdueDays > 0 ? `\nVượt hạn chót ${split.overdueDays} ngày` : ""}`;
     const spanDays = Math.max(1, task.end_day - task.start_day);
     const barPx = (spanDays / endDay) * laneTrackPx;
-    const showFull = barPx >= 150;
+    const showFull = barPx >= 120;
     const showCompact = barPx >= 76;
     const isSelected = selectedTaskId === task.id;
     const overdueLeftPct = split.overdue ? ((split.overdue.start - task.start_day) / spanDays) * 100 : 0;
