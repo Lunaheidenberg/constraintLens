@@ -274,7 +274,7 @@ export function Schedule({ plan, members, deadline, compact = false }: {
               })()}
               {deadlineBoundary !== null && deadline !== null && (
                 <span className={`gantt-axis-flag is-deadline ${flagAlignClass(deadlineBoundary / endDay)}`}
-                  style={deadlineBoundary === endDay ? { right: "4px" } : { left: position(deadlineBoundary) }}>
+                  style={{ left: deadlineBoundary === endDay ? "100%" : position(deadlineBoundary) }}>
                   Hạn {shortDay(deadline)}
                 </span>
               )}

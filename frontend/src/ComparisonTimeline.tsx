@@ -142,7 +142,7 @@ export function ComparisonTimeline({ comparison, labels, members = [] }: {
               )}
               {deadlineBoundaryDay !== null && deadline && (
                 <span className={`gantt-axis-flag is-deadline ${flagAlignClass(deadlineBoundaryDay / span)}`}
-                  style={deadline.target === last ? { right: "4px" } : { left: percent(deadlineBoundaryDay) }}>
+                  style={{ left: deadline.target === last ? "100%" : percent(deadlineBoundaryDay) }}>
                   Hạn {shortDay(deadline.target)}
                 </span>
               )}
@@ -176,7 +176,7 @@ export function ComparisonTimeline({ comparison, labels, members = [] }: {
                     <span className="truncate">{assignee}</span>
                   </div>
                 </div>
-                <div className="gantt-lane gantt-lane-compare" role="img" tabIndex={0}
+                <div className="gantt-lane gantt-lane-compare" role="group" tabIndex={0}
                   aria-label={`${name}. ${labels.previous}: ${taskTiming(task.previous)}. ${labels.revised}: ${taskTiming(task.revised)}.`}>
                   <div aria-hidden="true">{grid}</div>
                   {([["previous", task.previous], ["revised", task.revised]] as const).map(([side, snapshot]) => {
