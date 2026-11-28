@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Sparkles, X } from "lucide-react";
 import {
-  TOUR_STEPS,
   computeAutoAdvance,
   computePopoverPlacement,
   computeSpotlightRect,
+  getTourSteps,
   type PopoverPlacement,
   type RectBox,
+  type TourId,
   type TourPhase,
   type TourProgressSignals,
 } from "./onboarding";
@@ -22,9 +23,11 @@ function findVisibleTarget(selector: string | undefined): HTMLElement | null {
 }
 
 export function OnboardingTour({
+  tourId,
   phase,
   stepIndex,
   workspace,
+  paused = false,
   signals,
   onStart,
   onDismiss,
@@ -32,42 +35,47 @@ export function OnboardingTour({
   onStepChange,
   onComplete,
   onNavigateWorkspace,
+  onStartNextTour,
 }: {
+  tourId: TourId;
   phase: TourPhase;
   stepIndex: number;
   workspace: "setup" | "planning" | "recovery";
+  paused?: boolean;
   signals: TourProgressSignals;
   onStart: () => void;
   onDismiss: () => void;
   onSoftHide: () => void;
   onStepChange: (nextIndex: number) => void;
   onComplete: () => void;
-  onNavigateWorkspace: (view: "setup" | "planning") => void;
+  onNavigateWorkspace: (view: "setup" | "planning" | "recovery") => void;
+  onStartNextTour?: () => void;
 }) {
-  const step = TOUR_STEPS[stepIndex] ?? TOUR_STEPS[0];
+  const steps = getTourSteps(tourId);
+  const step = steps[stepIndex] ?? steps[0];
   const prevSignalsRef = useRef<TourProgressSignals>(signals);
   const popoverRef = useRef<HTMLElement>(null);
   const [spotlight, setSpotlight] = useState<RectBox | null>(null);
   const [usingFallback, setUsingFallback] = useState(false);
-  const [popoverSize, setPopoverSize] = useState<{ width: number; height: number }>({ width: 344, height: 220 });
+  const [popoverSize, setPopoverSize] = useState<{ width: number; height: number }>({ width: 356, height: 240 });
 
   useEffect(() => {
     const prev = prevSignalsRef.current;
     prevSignalsRef.current = signals;
     if (phase === "welcome") {
-      if (workspace !== "setup" || signals.hasAccepted) {
+      if ((tourId === "getting-started" && workspace !== "setup") || (tourId === "recovery" && workspace !== "recovery")) {
         onSoftHide();
       }
       return;
     }
     if (phase !== "active") return;
-    const next = computeAutoAdvance(stepIndex, prev, signals);
+    const next = computeAutoAdvance(tourId, stepIndex, prev, signals);
     if (next === "complete") {
       onComplete();
     } else if (typeof next === "number") {
       onStepChange(next);
     }
-  }, [phase, stepIndex, workspace, signals, onSoftHide, onComplete, onStepChange]);
+  }, [tourId, phase, stepIndex, workspace, signals, onSoftHide, onComplete, onStepChange]);
 
   useEffect(() => {
     if (phase !== "active" && phase !== "welcome" && phase !== "complete") return;
@@ -81,7 +89,7 @@ export function OnboardingTour({
   }, [phase, onDismiss]);
 
   useLayoutEffect(() => {
-    if (phase !== "active") {
+    if (phase !== "active" || paused) {
       setSpotlight(null);
       setUsingFallback(false);
       return;
@@ -146,10 +154,21 @@ export function OnboardingTour({
       window.removeEventListener("scroll", measure, true);
       window.removeEventListener("resize", measure);
     };
-  }, [phase, stepIndex, workspace, signals.hasProposal, signals.setupReady, step.selector, step.fallbackSelector]);
+  }, [
+    tourId,
+    phase,
+    paused,
+    stepIndex,
+    workspace,
+    signals.hasPlanningProposal,
+    signals.hasRecoveryProposal,
+    signals.setupReady,
+    step.selector,
+    step.fallbackSelector,
+  ]);
 
   useLayoutEffect(() => {
-    if (phase !== "active" || !popoverRef.current) return;
+    if (phase !== "active" || paused || !popoverRef.current) return;
     const pRect = popoverRef.current.getBoundingClientRect();
     if (pRect.width > 0 && pRect.height > 0) {
       setPopoverSize((prev) =>
@@ -158,24 +177,30 @@ export function OnboardingTour({
           : prev,
       );
     }
-  }, [phase, stepIndex, usingFallback]);
+  }, [phase, paused, tourId, stepIndex, usingFallback]);
 
   if (phase === "hidden") return null;
+  if (phase === "active" && paused) return null;
 
   if (phase === "welcome") {
+    const isRecovery = tourId === "recovery";
     return (
       <section className="panel tour-welcome-card" role="dialog" aria-modal="false" aria-label="Hướng dẫn bắt đầu nhanh">
         <div className="flex items-start justify-between gap-2">
           <span className="badge badge-accent">
-            <Sparkles size={13} aria-hidden="true" /> Làm quen nhanh · 4 bước
+            <Sparkles size={13} aria-hidden="true" /> {isRecovery ? "Hướng dẫn Tiến độ · 4 bước" : "Làm quen nhanh · 5 bước"}
           </span>
           <button type="button" className="button quiet icon-button" aria-label="Đóng thẻ chào" onClick={onDismiss}>
             <X size={15} aria-hidden="true" />
           </button>
         </div>
-        <h3 className="mt-2 text-base font-semibold">Tạo lịch đầu tiên cùng ConstraintLens</h3>
+        <h3 className="mt-2 text-base font-semibold">
+          {isRecovery ? "Cập nhật thực tế & lập lại lịch" : "Tạo lịch đầu tiên cùng ConstraintLens"}
+        </h3>
         <p className="helper mt-1">
-          Khung sáng chuyển động sẽ trỏ trực tiếp từng nút trên màn hình giúp bạn nạp mẫu và chạy tối ưu CP-SAT trong ~20 giây.
+          {isRecovery
+            ? "Hướng dẫn nhanh cách đổi trạng thái trên Kanban, điền ngày báo cáo và đối chiếu lịch mới đề xuất."
+            : "Khung sáng chuyển động sẽ giới thiệu các luồng tạo việc (thủ công hoặc AI) và dẫn từng bước tới biểu đồ Gantt hoàn chỉnh."}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button type="button" className="button primary" onClick={onStart}>
@@ -190,24 +215,34 @@ export function OnboardingTour({
   }
 
   if (phase === "complete") {
+    const isRecovery = tourId === "recovery";
     return (
       <section className="panel tour-welcome-card is-complete" role="status" aria-label="Hoàn thành hướng dẫn">
         <div className="flex items-start justify-between gap-2">
           <span className="badge badge-success">
-            <CheckCircle2 size={13} aria-hidden="true" /> Hoàn thành 4/4 bước
+            <CheckCircle2 size={13} aria-hidden="true" /> Hoàn thành {steps.length}/{steps.length} bước
           </span>
           <button type="button" className="button quiet icon-button" aria-label="Đóng thông báo hoàn thành" onClick={onDismiss}>
             <X size={15} aria-hidden="true" />
           </button>
         </div>
-        <h3 className="mt-2 text-base font-semibold">Bạn đã tạo xong lịch đầu tiên!</h3>
+        <h3 className="mt-2 text-base font-semibold">
+          {isRecovery ? "Bạn đã nắm trọn quy trình Tiến độ!" : "Bạn đã tạo xong lịch đầu tiên!"}
+        </h3>
         <p className="helper mt-1">
-          Hãy thử bấm vào từng thẻ trên biểu đồ Gantt để xem chuỗi phụ thuộc, hoặc sang tab Tiến độ khi cập nhật thực tế.
+          {isRecovery
+            ? "Bạn có thể tiếp tục cập nhật Kanban, điều chỉnh ngày báo cáo và xem lịch sử các bản lịch đã chấp nhận."
+            : "Hãy bấm vào từng thẻ trên biểu đồ Gantt để xem chuỗi phụ thuộc, hoặc chuyển sang tab Tiến độ khi dự án bắt đầu thực thi."}
         </p>
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <button type="button" className="button primary" onClick={onDismiss}>
             Bắt đầu làm việc
           </button>
+          {!isRecovery && onStartNextTour && (
+            <button type="button" className="button" onClick={onStartNextTour}>
+              Hướng dẫn Tiến độ <ArrowRight size={14} aria-hidden="true" />
+            </button>
+          )}
         </div>
       </section>
     );
@@ -219,7 +254,7 @@ export function OnboardingTour({
   const placement: PopoverPlacement = computePopoverPlacement(spotlight, viewport, popoverSize);
 
   function goToStep(nextIndex: number) {
-    const targetStep = TOUR_STEPS[nextIndex];
+    const targetStep = steps[nextIndex];
     if (!targetStep) return;
     if (targetStep.workspace !== workspace) {
       onNavigateWorkspace(targetStep.workspace);
@@ -258,9 +293,9 @@ export function OnboardingTour({
         )}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="eyebrow">Bước {stepIndex + 1} / {TOUR_STEPS.length}</span>
+            <span className="eyebrow">Bước {stepIndex + 1} / {steps.length}</span>
             <div className="tour-progress-dots" aria-hidden="true">
-              {TOUR_STEPS.map((item, idx) => (
+              {steps.map((item, idx) => (
                 <span key={item.id} className={`tour-dot ${idx === stepIndex ? "is-active" : ""}`} />
               ))}
             </div>
@@ -271,6 +306,19 @@ export function OnboardingTour({
         </div>
         <h4 className="mt-2 text-base font-semibold">{step.title}</h4>
         <p className="helper mt-1">{step.description}</p>
+        {step.paths && step.paths.length > 0 && (
+          <ul className="tour-paths">
+            {step.paths.map((option) => (
+              <li key={option.label} className={`tour-path-item ${option.primary ? "is-primary" : ""}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="tour-path-title">{option.label}</span>
+                  {option.primary && <span className="badge badge-accent">Cơ bản</span>}
+                </div>
+                <p className="helper mt-0.5">{option.detail}</p>
+              </li>
+            ))}
+          </ul>
+        )}
         <p className="tour-hint mt-2">
           {usingFallback && step.fallbackHint ? step.fallbackHint : step.hint}
         </p>
@@ -284,7 +332,7 @@ export function OnboardingTour({
                 <ArrowLeft size={14} aria-hidden="true" /> Quay lại
               </button>
             )}
-            {stepIndex < TOUR_STEPS.length - 1 ? (
+            {stepIndex < steps.length - 1 ? (
               <button type="button" className="button primary" onClick={() => goToStep(stepIndex + 1)}>
                 Tiếp theo <ArrowRight size={14} aria-hidden="true" />
               </button>

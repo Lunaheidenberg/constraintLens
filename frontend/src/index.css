@@ -1144,6 +1144,17 @@
     font-size: 0.75rem;
     line-height: 1.4;
   }
+  .tour-paths { display: grid; gap: 0.375rem; margin-top: 0.5rem; }
+  .tour-path-item {
+    padding: 0.45rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: var(--control-radius);
+    background: var(--inset);
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+  .tour-path-item.is-primary { border-color: var(--accent-border); background: var(--accent-soft); }
+  .tour-path-title { font-weight: 600; color: var(--text); }
 
   @media (max-width: 759px) {
     :root { --control-height: 2.75rem; }

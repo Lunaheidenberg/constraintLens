@@ -5,6 +5,7 @@ export const STORAGE_KEY = "constraintlens.workspace.v1";
 export const QUICKSTART_STORAGE_KEY = "constraintlens.quickstart.collapsed";
 export const THEME_STORAGE_KEY = "constraintlens.theme";
 export const ONBOARDING_STORAGE_KEY = "constraintlens.onboarding.v1";
+export const RECOVERY_ONBOARDING_STORAGE_KEY = "constraintlens.onboarding.recovery.v1";
 export type ThemeMode = "dark" | "light";
 
 export interface StoredWorkspace {
@@ -259,6 +260,22 @@ export function loadOnboardingSeen(): boolean {
 export function saveOnboardingSeen(seen: boolean): void {
   try {
     globalThis.localStorage?.setItem(ONBOARDING_STORAGE_KEY, seen ? "1" : "0");
+  } catch {
+    // Bỏ qua lỗi lưu trữ trình duyệt.
+  }
+}
+
+export function loadRecoveryOnboardingSeen(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(RECOVERY_ONBOARDING_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function saveRecoveryOnboardingSeen(seen: boolean): void {
+  try {
+    globalThis.localStorage?.setItem(RECOVERY_ONBOARDING_STORAGE_KEY, seen ? "1" : "0");
   } catch {
     // Bỏ qua lỗi lưu trữ trình duyệt.
   }

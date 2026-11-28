@@ -46,7 +46,7 @@ export function ProgressEditor(props: ProgressEditorProps) {
   const reportDateDisplay = canUseReportDate ? formatDate(asOf) : "";
   const taskById = new Map(tasks.map((item) => [item.id, item]));
   return (
-    <section className="panel section-pad space-y-3" aria-labelledby="progress-heading">
+    <section className="panel section-pad space-y-3" data-tour="progress-editor" aria-labelledby="progress-heading">
       <h3 id="progress-heading" tabIndex={-1} className="section-title">
         <ClipboardList size={16} className="section-icon" aria-hidden="true" /> Báo cáo tiến độ
       </h3>
@@ -221,7 +221,7 @@ export function ProgressEditor(props: ProgressEditorProps) {
               </div>
             </section>
           )}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2" data-tour="progress-actions">
             <button className="button primary schedule-action" disabled={!props.canRequest || needsReview}
               aria-describedby={needsReview ? "progress-review-heading" : undefined} onClick={() => props.onRequest(true)}>
               {replanning && <LoaderCircle size={15} className="busy-icon" aria-hidden="true" />}

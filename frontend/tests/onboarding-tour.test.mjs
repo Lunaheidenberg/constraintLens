@@ -1,11 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { loadOnboardingSeen, ONBOARDING_STORAGE_KEY, saveOnboardingSeen } from "../src/projectStorage.ts";
+import {
+  loadOnboardingSeen,
+  loadRecoveryOnboardingSeen,
+  ONBOARDING_STORAGE_KEY,
+  RECOVERY_ONBOARDING_STORAGE_KEY,
+  saveOnboardingSeen,
+  saveRecoveryOnboardingSeen,
+} from "../src/projectStorage.ts";
 import {
   computeAutoAdvance,
   computePopoverPlacement,
   computeSpotlightRect,
-  TOUR_STEPS,
+  GETTING_STARTED_STEPS,
+  RECOVERY_TOUR_STEPS,
 } from "../src/onboarding.ts";
 
 function installMemoryStorage() {
@@ -25,15 +33,23 @@ function installMemoryStorage() {
   };
 }
 
-test("loadOnboardingSeen and saveOnboardingSeen persist seen flag safely", () => {
+test("onboarding storage helpers persist both Getting Started and Recovery seen flags safely", () => {
   const restore = installMemoryStorage();
   try {
     assert.equal(loadOnboardingSeen(), false);
+    assert.equal(loadRecoveryOnboardingSeen(), false);
+
     saveOnboardingSeen(true);
+    saveRecoveryOnboardingSeen(true);
     assert.equal(globalThis.localStorage.getItem(ONBOARDING_STORAGE_KEY), "1");
+    assert.equal(globalThis.localStorage.getItem(RECOVERY_ONBOARDING_STORAGE_KEY), "1");
     assert.equal(loadOnboardingSeen(), true);
+    assert.equal(loadRecoveryOnboardingSeen(), true);
+
     saveOnboardingSeen(false);
+    saveRecoveryOnboardingSeen(false);
     assert.equal(loadOnboardingSeen(), false);
+    assert.equal(loadRecoveryOnboardingSeen(), false);
   } finally {
     restore();
   }
@@ -47,43 +63,85 @@ test("loadOnboardingSeen and saveOnboardingSeen persist seen flag safely", () =>
   });
   try {
     assert.equal(loadOnboardingSeen(), false);
+    assert.equal(loadRecoveryOnboardingSeen(), false);
     assert.doesNotThrow(() => saveOnboardingSeen(true));
+    assert.doesNotThrow(() => saveRecoveryOnboardingSeen(true));
   } finally {
     if (original) Object.defineProperty(globalThis, "localStorage", original);
     else delete globalThis.localStorage;
   }
 });
 
-test("computeAutoAdvance is edge-triggered across all 4 onboarding steps", () => {
-  assert.equal(TOUR_STEPS.length, 4);
-  const base = {
+test("both tours are production-safe without test preset dependency and highlight multi-path options", () => {
+  assert.equal(GETTING_STARTED_STEPS.length, 5);
+  assert.equal(RECOVERY_TOUR_STEPS.length, 4);
+  assert.equal(GETTING_STARTED_STEPS.some((step) => step.selector.includes("preset-select")), false);
+  assert.equal(GETTING_STARTED_STEPS[0].paths?.length, 2);
+  assert.equal(RECOVERY_TOUR_STEPS[0].paths?.length, 2);
+});
+
+test("computeAutoAdvance handles edge-triggered transitions for Getting Started and Recovery tours", () => {
+  const empty = {
     workspace: "setup",
+    taskCount: 0,
     setupReady: false,
-    hasProposal: false,
+    hasPlanningProposal: false,
     hasAccepted: false,
-    presetSelectCount: 0,
+    hasProgressStatusChange: false,
+    hasReportDate: false,
+    hasRecoveryProposal: false,
+    acceptedRevision: 0,
   };
 
-  assert.equal(computeAutoAdvance(0, base, base), null);
-  assert.equal(computeAutoAdvance(0, base, { ...base, setupReady: true }), 1);
+  // Getting Started: manual task added -> step 1 (calendar/members)
+  assert.equal(computeAutoAdvance("getting-started", 0, empty, empty), null);
+  assert.equal(computeAutoAdvance("getting-started", 0, empty, { ...empty, taskCount: 1 }), 1);
+  // If taskCount + setupReady become true together -> jump straight to step 2 (goto-planning)
+  assert.equal(computeAutoAdvance("getting-started", 0, empty, { ...empty, taskCount: 1, setupReady: true }), 2);
 
-  const alreadyReady = { ...base, setupReady: true };
-  assert.equal(computeAutoAdvance(0, alreadyReady, alreadyReady), null);
-  assert.equal(computeAutoAdvance(0, alreadyReady, { ...alreadyReady, presetSelectCount: 1 }), 1);
+  // Replay on already-ready workspace must NOT auto-skip
+  const ready = { ...empty, taskCount: 3, setupReady: true };
+  assert.equal(computeAutoAdvance("getting-started", 0, ready, ready), null);
 
+  assert.equal(computeAutoAdvance("getting-started", 1, { ...empty, taskCount: 1 }, { ...empty, taskCount: 1, setupReady: true }), 2);
+  assert.equal(computeAutoAdvance("getting-started", 2, ready, { ...ready, workspace: "planning" }), 3);
   assert.equal(
-    computeAutoAdvance(1, alreadyReady, { ...alreadyReady, workspace: "planning" }),
+    computeAutoAdvance("getting-started", 3, { ...ready, workspace: "planning" }, { ...ready, workspace: "planning", hasPlanningProposal: true }),
+    4,
+  );
+  assert.equal(
+    computeAutoAdvance(
+      "getting-started",
+      4,
+      { ...ready, workspace: "planning", hasPlanningProposal: true, hasAccepted: false, acceptedRevision: 0 },
+      { ...ready, workspace: "planning", hasPlanningProposal: false, hasAccepted: true, acceptedRevision: 1 },
+    ),
+    "complete",
+  );
+
+  // Recovery tour
+  const recBase = { ...ready, workspace: "recovery", hasAccepted: true, acceptedRevision: 1 };
+  assert.equal(computeAutoAdvance("recovery", 0, recBase, recBase), null);
+  assert.equal(computeAutoAdvance("recovery", 0, recBase, { ...recBase, hasProgressStatusChange: true }), 1);
+  assert.equal(
+    computeAutoAdvance("recovery", 1, { ...recBase, hasProgressStatusChange: true }, { ...recBase, hasProgressStatusChange: true, hasReportDate: true }),
     2,
   );
   assert.equal(
-    computeAutoAdvance(2, { ...alreadyReady, workspace: "planning" }, { ...alreadyReady, workspace: "planning", hasProposal: true }),
+    computeAutoAdvance(
+      "recovery",
+      2,
+      { ...recBase, hasProgressStatusChange: true, hasReportDate: true },
+      { ...recBase, hasProgressStatusChange: true, hasReportDate: true, hasRecoveryProposal: true },
+    ),
     3,
   );
   assert.equal(
     computeAutoAdvance(
+      "recovery",
       3,
-      { ...alreadyReady, workspace: "planning", hasProposal: true, hasAccepted: false },
-      { ...alreadyReady, workspace: "planning", hasProposal: false, hasAccepted: true },
+      { ...recBase, hasRecoveryProposal: true, acceptedRevision: 1 },
+      { ...recBase, hasRecoveryProposal: false, acceptedRevision: 2 },
     ),
     "complete",
   );
@@ -103,7 +161,7 @@ test("computeSpotlightRect clamps safely within viewport edges", () => {
 
 test("computePopoverPlacement positions below, flips top near bottom, and centers without spotlight", () => {
   const viewport = { width: 1280, height: 800 };
-  const size = { width: 344, height: 220 };
+  const size = { width: 356, height: 240 };
 
   const below = computePopoverPlacement({ top: 100, left: 200, width: 160, height: 40 }, viewport, size);
   assert.equal(below.side, "bottom");
@@ -112,14 +170,15 @@ test("computePopoverPlacement positions below, flips top near bottom, and center
 
   const above = computePopoverPlacement({ top: 680, left: 200, width: 160, height: 40 }, viewport, size);
   assert.equal(above.side, "top");
-  assert.equal(above.top, 446);
+  assert.equal(above.top, 426);
 
+  const mobileSize = { width: 336, height: 240 };
   const mobile = computePopoverPlacement(
     { top: 120, left: 240, width: 110, height: 36 },
     { width: 360, height: 640 },
-    size,
+    mobileSize,
   );
-  assert.ok(mobile.left >= 12 && mobile.left + size.width <= 360);
+  assert.ok(mobile.left >= 12 && mobile.left + mobileSize.width <= 360);
 
   const centered = computePopoverPlacement(null, viewport, size);
   assert.equal(centered.side, "center");

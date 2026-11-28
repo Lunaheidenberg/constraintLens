@@ -13,7 +13,7 @@ import { DeadlineWarning } from "./DeadlineWarning";
 import { readyDemoPresets, type ReadyDemoPreset } from "./demoPresets";
 import { DraftEditor } from "./DraftEditor";
 import { OnboardingTour } from "./OnboardingTour";
-import type { TourPhase } from "./onboarding";
+import type { TourId, TourPhase } from "./onboarding";
 import { PlanComparison } from "./PlanComparison";
 import { PlanningInput, usePlanningAssistant } from "./PlanningAssistant";
 import { mergeConfirmedMembers, planningApplyBlock } from "./planning";
@@ -22,8 +22,8 @@ import { ProgressEditor } from "./ProgressEditor";
 import { collectTaskProgress, hasProgressReportEdits, matchesReportedStatuses, parseRemainingDuration, progressFromPlan } from "./progressReport";
 import { hasUnscheduledStatusChanges, todoTasksDueForReview } from "./progressReview";
 import {
-  clearStoredWorkspace, exportFileName, loadOnboardingSeen, loadQuickStartCollapsed, loadStoredTheme, loadStoredWorkspace,
-  parseWorkspaceJson, saveOnboardingSeen, saveQuickStartCollapsed, saveStoredTheme, saveStoredWorkspace, serializeWorkspace,
+  clearStoredWorkspace, exportFileName, loadOnboardingSeen, loadQuickStartCollapsed, loadRecoveryOnboardingSeen, loadStoredTheme, loadStoredWorkspace,
+  parseWorkspaceJson, saveOnboardingSeen, saveQuickStartCollapsed, saveRecoveryOnboardingSeen, saveStoredTheme, saveStoredWorkspace, serializeWorkspace,
   type ThemeMode,
 } from "./projectStorage";
 import { RecoveryAssistant } from "./RecoveryAssistant";
@@ -475,8 +475,8 @@ export default function App() {
   const [tourPhase, setTourPhase] = useState<TourPhase>(() =>
     !restored && !loadOnboardingSeen() && readWorkspaceFromUrl() === "setup" ? "welcome" : "hidden",
   );
+  const [activeTourId, setActiveTourId] = useState<TourId>("getting-started");
   const [tourStepIndex, setTourStepIndex] = useState(0);
-  const [presetSelectCount, setPresetSelectCount] = useState(0);
   const [renamingProject, setRenamingProject] = useState(false);
   const [projectNameDraft, setProjectNameDraft] = useState("");
   const [byok, setByok] = useState<ByokConfig>({ enabled: false, apiKey: "", model: DEFAULT_BYOK_MODEL });
@@ -815,7 +815,6 @@ export default function App() {
     if (!confirmDiscardContent(`Nạp "${demo.ir.project_name}" và thay thế dữ liệu hiện tại?`)) return;
     assistant.cancelRequest();
     loadProject(demo.ir, `ready:${demo.id}`, demo.dateInputs);
-    setPresetSelectCount((count) => count + 1);
     setSetupNotice({
       kind: "success",
       message: `Đã nạp "${demo.ir.project_name}" kèm ngày bắt đầu, hạn chót, ${demo.ir.members?.length ?? 0} thành viên và phân công sẵn.`,
@@ -1205,15 +1204,24 @@ export default function App() {
       ? "Gemini: Đang kiểm tra…"
       : geminiConfigured ? "Gemini: Sẵn sàng" : "Gemini: Chưa cấu hình key";
   const startOnboardingTour = useCallback(() => {
+    setActiveTourId("getting-started");
     setTourStepIndex(0);
     setTourPhase("active");
     if (workspace !== "setup") goTo("setup");
   }, [workspace]);
 
+  const startRecoveryTour = useCallback(() => {
+    setActiveTourId("recovery");
+    setTourStepIndex(0);
+    setTourPhase("active");
+    if (workspace !== "recovery") goTo("recovery");
+  }, [workspace]);
+
   const dismissOnboardingTour = useCallback(() => {
     setTourPhase("hidden");
-    saveOnboardingSeen(true);
-  }, []);
+    if (activeTourId === "recovery") saveRecoveryOnboardingSeen(true);
+    else saveOnboardingSeen(true);
+  }, [activeTourId]);
 
   const softHideOnboardingTour = useCallback(() => {
     setTourPhase("hidden");
@@ -1221,8 +1229,17 @@ export default function App() {
 
   const completeOnboardingTour = useCallback(() => {
     setTourPhase("complete");
-    saveOnboardingSeen(true);
-  }, []);
+    if (activeTourId === "recovery") saveRecoveryOnboardingSeen(true);
+    else saveOnboardingSeen(true);
+  }, [activeTourId]);
+
+  useEffect(() => {
+    if (workspace === "recovery" && accepted && tourPhase === "hidden" && !loadRecoveryOnboardingSeen()) {
+      setActiveTourId("recovery");
+      setTourStepIndex(0);
+      setTourPhase("welcome");
+    }
+  }, [workspace, accepted, tourPhase]);
 
   const stepDone: Record<Workspace, boolean> = {
     setup: setupReady,
@@ -1416,7 +1433,7 @@ export default function App() {
               </div>
             )}
             <div className="setup-grid">
-              <section className="setup-source" aria-labelledby="source-heading">
+              <section className="setup-source" data-tour="setup-source" aria-labelledby="source-heading">
                 <div className="section-bar">
                   <SectionTitle id="source-heading" icon={ListTodo}>Khởi tạo công việc</SectionTitle>
                   <button className="button" aria-label="Thêm công việc thủ công" onClick={() => openTaskEditor("new")}>
@@ -1424,7 +1441,7 @@ export default function App() {
                   </button>
                 </div>
                 <label className="field">Kịch bản & mẫu chạy thử
-                  <select className="control w-full" data-tour="preset-select" value={selectedPreset} onChange={(event) => {
+                  <select className="control w-full" value={selectedPreset} onChange={(event) => {
                     const key = event.target.value;
                     if (key.startsWith("ready:")) {
                       const demo = readyDemos.find((item) => `ready:${item.id}` === key);
@@ -1434,7 +1451,6 @@ export default function App() {
                     if (presets[key] && confirmReplace()) {
                       assistant.cancelRequest();
                       loadProject(presets[key], key);
-                      setPresetSelectCount((count) => count + 1);
                     }
                   }}>
                     <option value="" disabled>Chọn mẫu chạy thử hoặc kịch bản mẫu</option>
@@ -1468,7 +1484,7 @@ export default function App() {
                   <PlanningInput assistant={assistant} applyBlocked={applyBlocked} onResetProject={resetProject} />
                 )}
               </section>
-              <div className="setup-details">
+              <div className="setup-details" data-tour="setup-details">
                 <section aria-labelledby="calendar-heading">
                   <SectionTitle id="calendar-heading" icon={CalendarDays}>Lịch dự án</SectionTitle>
                   <div className="setup-calendar-fields">
@@ -1575,7 +1591,7 @@ export default function App() {
                 </div>
               )}
             </section>
-            <section aria-labelledby="tasks-heading" className="space-y-2">
+            <section aria-labelledby="tasks-heading" data-tour="planning-tasks" className="space-y-2">
               <div className="section-bar">
                 <SectionTitle id="tasks-heading" icon={ListTodo}>Công việc</SectionTitle>
                 {unassigned > 0 && <span className="badge badge-warning">{unassigned} chưa phân công</span>}
@@ -1622,9 +1638,14 @@ export default function App() {
                 <h2 id="recovery-heading" tabIndex={-1}>Tiến độ và lập lại lịch</h2>
                 <p>Cập nhật công việc thực tế và xem tác động đến lịch dự án.</p>
               </div>
-              {accepted && <a className="button" href="#progress-heading">Báo cáo tiến độ <ArrowDown size={15} aria-hidden="true" /></a>}
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" className="button quiet" onClick={startRecoveryTour}>
+                  <Compass size={15} aria-hidden="true" /> Hướng dẫn tiến độ
+                </button>
+                {accepted && <a className="button" href="#progress-heading">Báo cáo tiến độ <ArrowDown size={15} aria-hidden="true" /></a>}
+              </div>
             </div>
-            <section aria-labelledby="kanban-heading" className="space-y-3">
+            <section aria-labelledby="kanban-heading" data-tour="recovery-kanban" className="space-y-3">
               <div className="section-bar">
                 <SectionTitle id="kanban-heading" icon={LayoutGrid}>Bảng Kanban</SectionTitle>
                 <p className="helper">Kéo thẻ hoặc chọn Di chuyển để cập nhật trạng thái.</p>
@@ -1645,7 +1666,7 @@ export default function App() {
               onDateChange={changeProgressDate}
               onEntryChange={changeProgressEntry}
               onRequest={(solve) => void requestRecovery(solve)} />
-            <section aria-labelledby="recovery-comparison-heading" className="space-y-3">
+            <section aria-labelledby="recovery-comparison-heading" data-tour="recovery-comparison" className="space-y-3">
               <div className="section-bar">
                 <SectionTitle id="recovery-comparison-heading" icon={ChartGantt}>So sánh kế hoạch</SectionTitle>
                 <div className="flex flex-wrap items-center gap-3">
@@ -1686,22 +1707,31 @@ export default function App() {
         />
       )}
       <OnboardingTour
+        tourId={activeTourId}
         phase={tourPhase}
         stepIndex={tourStepIndex}
         workspace={workspace}
+        paused={editing !== null || aiSettingsOpen}
         signals={{
           workspace,
+          taskCount: ir.tasks.length,
           setupReady,
-          hasProposal: Boolean(proposal),
+          hasPlanningProposal: proposal?.source === "planning",
           hasAccepted: Boolean(accepted),
-          presetSelectCount,
+          hasProgressStatusChange:
+            ir.tasks.some((task) => task.status === "Doing" || task.status === "Done") ||
+            !matchesReportedStatuses(ir.tasks, planningProgress),
+          hasReportDate: Boolean(asOf),
+          hasRecoveryProposal: proposal?.source === "progress",
+          acceptedRevision: plans.acceptedRevision ?? 0,
         }}
-        onStart={startOnboardingTour}
+        onStart={activeTourId === "recovery" ? startRecoveryTour : startOnboardingTour}
         onDismiss={dismissOnboardingTour}
         onSoftHide={softHideOnboardingTour}
         onStepChange={setTourStepIndex}
         onComplete={completeOnboardingTour}
         onNavigateWorkspace={(view) => goTo(view)}
+        onStartNextTour={activeTourId === "getting-started" ? startRecoveryTour : undefined}
       />
     </div>
   );
