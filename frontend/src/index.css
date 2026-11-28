@@ -905,6 +905,78 @@
   .gantt-lane { position: relative; min-height: 2.75rem; border-left: 1px solid var(--line); }
   .gantt-lane.gantt-lane-card { min-height: 4.625rem; }
   .gantt-lane.gantt-lane-swim { min-height: 3.875rem; }
+  .gantt-lane.gantt-lane-compare { min-height: 4.75rem; }
+  .gantt-axis .gantt-lane.has-flags { min-height: 3.25rem; }
+  .gantt-axis-tick { position: absolute; top: 0.5rem; }
+  .gantt-axis .gantt-lane.has-flags .gantt-axis-tick { top: auto; bottom: 0.35rem; }
+  .gantt-axis-flag {
+    position: absolute;
+    top: 0.25rem;
+    z-index: 15;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    border-radius: 999px;
+    padding: 0.05rem 0.45rem;
+    font-size: 0.625rem;
+    font-weight: 650;
+    line-height: 1.35;
+    pointer-events: none;
+  }
+  .gantt-axis-flag.is-right-aligned { transform: translateX(-100%); margin-left: -4px; }
+  .gantt-axis-flag.is-deadline { background: var(--warning-soft); border: 1px solid var(--warning-border); color: var(--warning); }
+  .gantt-axis-flag.is-today { background: var(--success-soft); border: 1px solid var(--success-border); color: var(--success); }
+  .gantt-axis-flag.is-replan { background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent); }
+  .gantt-today-line { border-left: 2px solid var(--success); opacity: 0.72; }
+  .gantt-cmp-bar {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    overflow: hidden;
+    min-width: 4px;
+    border-radius: 6px;
+    padding-inline: 0.375rem;
+  }
+  .gantt-cmp-bar.is-previous {
+    bottom: calc(50% + 0.175rem);
+    height: 1.4rem;
+    border: 1px dashed var(--line-strong);
+    background: var(--inset);
+    color: var(--muted);
+  }
+  .gantt-cmp-bar.is-revised {
+    top: calc(50% + 0.175rem);
+    height: 1.625rem;
+    border: 1px solid var(--card-5-border);
+    background: var(--card-5-bg);
+    color: var(--card-5-ink);
+  }
+  .gantt-cmp-label {
+    position: relative;
+    z-index: 2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.6875rem;
+    font-weight: 600;
+  }
+  .gantt-cmp-swatch { display: inline-block; width: 1rem; height: 0.75rem; border-radius: 4px; }
+  .gantt-cmp-swatch.is-previous { border: 1px dashed var(--line-strong); background: var(--inset); }
+  .gantt-cmp-swatch.is-revised { border: 1px solid var(--card-5-border); background: var(--card-5-bg); }
+  .gantt-chain-chip {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 0.1rem 0.5rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+  .gantt-chain-chip.is-pre { border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+  .gantt-chain-chip.is-suc { border: 1px solid var(--success-border); background: var(--success-soft); color: var(--success); }
+  .gantt-chain-chip:hover { filter: brightness(1.08); }
   .gantt-lane:focus-visible { outline-offset: -2px; }
   .gantt-bar { border-color: var(--timeline-border); background: var(--timeline-fill); }
   .gantt-bar-overdue {
@@ -1069,6 +1141,32 @@
 .member-dot[data-tone="3"] { border-color: var(--member-3-border); background: var(--member-3-bg); }
 .member-dot[data-tone="4"] { border-color: var(--member-4-border); background: var(--member-4-bg); }
 .member-dot[data-tone="5"] { border-color: var(--member-5-border); background: var(--member-5-bg); }
+
+.gantt-task-card[data-relation="prerequisite"],
+.gantt-swimlane-card[data-relation="prerequisite"] {
+  z-index: 12;
+  outline: 2px dashed var(--accent);
+  outline-offset: 1px;
+}
+
+.gantt-task-card[data-relation="successor"],
+.gantt-swimlane-card[data-relation="successor"] {
+  z-index: 12;
+  outline: 2px solid var(--success);
+  outline-offset: 1px;
+}
+
+.gantt-task-card[data-relation="dimmed"],
+.gantt-swimlane-card[data-relation="dimmed"] {
+  opacity: 0.36;
+  filter: saturate(0.65);
+}
+
+.gantt-task-card[data-relation="dimmed"]:hover,
+.gantt-swimlane-card[data-relation="dimmed"]:hover {
+  opacity: 0.88;
+  filter: none;
+}
 
 @keyframes busy-spin { to { transform: rotate(360deg); } }
 

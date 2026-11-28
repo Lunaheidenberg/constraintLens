@@ -1,10 +1,26 @@
+import { useState } from "react";
 import { dayOffset, formatDate } from "./calendar";
 import type { ScheduleComparison, TaskComparison } from "./comparison";
 import { splitDeadlineInterval } from "./scheduleView";
-import { timelineAxis } from "./timeline";
+import { timelineAxis, type TimelineScale } from "./timeline";
 
-const previousBar = "border-dashed border-zinc-300 bg-zinc-600/45";
-const revisedBar = "gantt-bar";
+const SCALE_OPTIONS: readonly { value: TimelineScale; label: string }[] = [
+  { value: "auto", label: "Tự động" },
+  { value: "day", label: "1 ngày" },
+  { value: "twoDays", label: "2 ngày" },
+  { value: "week", label: "Tuần" },
+];
+
+function shortDay(iso: string) {
+  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+}
+
+function shortDateRange(startIso: string, endIso: string, baseYear: string) {
+  const [y1, m1, d1] = startIso.split("-");
+  const [y2, m2, d2] = endIso.split("-");
+  if (y1 === baseYear && y2 === baseYear) return `${d1}/${m1}–${d2}/${m2}`;
+  return `${formatDate(startIso)}–${formatDate(endIso)}`;
+}
 
 export function taskTiming(task: TaskComparison["revised"]) {
   if (!task) return "Không có trong lịch";
@@ -17,6 +33,7 @@ export function ComparisonTimeline({ comparison, labels }: {
   comparison: ScheduleComparison;
   labels: { previous: string; revised: string };
 }) {
+  const [scale, setScale] = useState<TimelineScale>("auto");
   const { tasks, previousFinish, revisedFinish, deadline, replanningDate, progressAsOf } = comparison;
   const dates = [previousFinish.finalDate, revisedFinish.finalDate, deadline?.target, replanningDate];
   for (const task of tasks) {
@@ -30,6 +47,7 @@ export function ComparisonTimeline({ comparison, labels }: {
   const last = calendarDates[calendarDates.length - 1];
   const span = dayOffset(start, last) + 1;
   const deadlineBoundaryDay = deadline && deadline.target >= start ? dayOffset(start, deadline.target) + 1 : null;
+  const replanDay = replanningDate && replanningDate >= start ? dayOffset(start, replanningDate) : null;
   const hasOverdueRevised = deadlineBoundaryDay !== null && tasks.some((task) => {
     const interval = task.revised?.interval;
     if (interval) {
@@ -37,8 +55,12 @@ export function ComparisonTimeline({ comparison, labels }: {
     }
     return task.revised?.actualFinish ? dayOffset(start, task.revised.actualFinish) + 1 > deadlineBoundaryDay : false;
   });
-  const { width, ticks, position: percent } = timelineAxis(start, span);
+  const { width, ticks, position: percent } = timelineAxis(start, span, scale);
   const position = (date: string, fraction = 0) => percent(dayOffset(start, date) + fraction);
+  const laneTrackPx = Math.max(480, width - 208);
+  const hasFlags = Boolean(deadline || replanningDate);
+  const baseYear = start.slice(0, 4);
+
   const grid = <>
     {ticks.slice(1).map(({ day }) => (
       <span key={day} className="absolute inset-y-0 border-l border-zinc-700/60" style={{ left: percent(day) }} />
@@ -50,33 +72,60 @@ export function ComparisonTimeline({ comparison, labels }: {
   </>;
 
   return (
-    <div className="space-y-2">
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-300" aria-label="Chú giải biểu đồ">
-        <li className="flex items-center gap-1.5"><span aria-hidden="true" className={`h-2.5 w-4 rounded-sm border ${previousBar}`} />{labels.previous}</li>
-        <li className="flex items-center gap-1.5"><span aria-hidden="true" className={`h-2.5 w-4 rounded-sm border ${revisedBar}`} />{labels.revised}</li>
-        {hasOverdueRevised && (
-          <li className="flex items-center gap-1.5"><span aria-hidden="true" className="gantt-bar-overdue h-2.5 w-4 rounded-sm border" />Vượt hạn chót</li>
-        )}
-        {tasks.some((task) => task.previous?.actualFinish || task.revised?.actualFinish) && (
-          <li className="flex items-center gap-1.5"><span aria-hidden="true" className="mx-1 size-2 rotate-45 bg-emerald-400" />Ngày hoàn thành thực tế</li>
-        )}
-        {deadline && <li className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="mx-1.5 h-3 border-l border-dashed border-amber-400" />Hết hạn ngày {formatDate(deadline.target)}
-        </li>}
-        {replanningDate && <li className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="mx-1.5 h-3 border-l-2 border-sky-400" />
-          Lập lại lịch từ {formatDate(replanningDate)}{progressAsOf && ` · Tiến độ đến hết ${formatDate(progressAsOf)}`}
-        </li>}
-      </ul>
+    <div className="space-y-3">
+      <div className="gantt-toolbar">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-300" aria-label="Chú giải biểu đồ">
+          <li className="flex items-center gap-1.5"><span aria-hidden="true" className="gantt-cmp-swatch is-previous" />{labels.previous}</li>
+          <li className="flex items-center gap-1.5"><span aria-hidden="true" className="gantt-cmp-swatch is-revised" />{labels.revised}</li>
+          {hasOverdueRevised && (
+            <li className="flex items-center gap-1.5"><span aria-hidden="true" className="gantt-bar-overdue h-3 w-4 rounded border" />Vượt hạn chót</li>
+          )}
+          {tasks.some((task) => task.previous?.actualFinish || task.revised?.actualFinish) && (
+            <li className="flex items-center gap-1.5"><span aria-hidden="true" className="mx-1 size-2 rotate-45 bg-emerald-400" />Ngày hoàn thành thực tế</li>
+          )}
+          {deadline && <li className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="mx-1.5 h-3 border-l border-dashed border-amber-400" />Hết hạn ngày {formatDate(deadline.target)}
+          </li>}
+          {replanningDate && <li className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="mx-1.5 h-3 border-l-2 border-sky-400" />
+            Lập lại lịch từ {formatDate(replanningDate)}{progressAsOf && ` · Tiến độ đến hết ${formatDate(progressAsOf)}`}
+          </li>}
+        </ul>
+        <div className="gantt-segmented" role="group" aria-label="Khoảng chia ngày Gantt so sánh">
+          {SCALE_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className="button quiet gantt-seg-btn"
+              aria-pressed={scale === option.value}
+              onClick={() => setScale(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
       <p className="helper min-[760px]:hidden">Cuộn ngang để xem thêm ngày.</p>
       <div className="panel overflow-x-auto" role="region" aria-label="Biểu đồ Gantt so sánh" tabIndex={0}>
         <div className="divide-y divide-zinc-800" style={{ minWidth: width }}>
-          <div className="gantt-row gantt-axis">
-            <div className="gantt-label px-3 py-2 text-xs font-medium text-zinc-300">Công việc · Người phụ trách</div>
-            <div className="gantt-lane min-h-9 font-mono text-[11px] text-zinc-300">
+          <div className="gantt-row gantt-row-schedule gantt-axis">
+            <div className="gantt-label px-3 py-2.5 text-xs font-semibold text-zinc-300">Công việc · Người phụ trách</div>
+            <div className={`gantt-lane font-mono text-xs text-zinc-300 ${hasFlags ? "has-flags" : "min-h-9"}`}>
               <div aria-hidden="true">{grid}</div>
+              {replanDay !== null && replanningDate && (
+                <span className={`gantt-axis-flag is-replan ${replanDay / span > 0.8 ? "is-right-aligned" : ""}`}
+                  style={{ left: percent(replanDay) }}>
+                  Lập lại {shortDay(replanningDate)}
+                </span>
+              )}
+              {deadlineBoundaryDay !== null && deadline && (
+                <span className={`gantt-axis-flag is-deadline ${deadlineBoundaryDay / span > 0.8 ? "is-right-aligned" : ""}`}
+                  style={deadline.target === last ? { right: "4px" } : { left: percent(deadlineBoundaryDay) }}>
+                  Hạn {shortDay(deadline.target)}
+                </span>
+              )}
               {ticks.map(({ day, label }) => label && (
-                <span key={day} className="absolute top-2 whitespace-nowrap pl-1.5" style={{ left: percent(day) }}>
+                <span key={day} className="gantt-axis-tick whitespace-nowrap pl-1.5" style={{ left: percent(day) }}>
                   {label}
                 </span>
               ))}
@@ -88,38 +137,60 @@ export function ComparisonTimeline({ comparison, labels }: {
             const afterAssignee = task.revised?.assignee ?? "Chưa phân công";
             const assignee = task.assigneeChanged ? `${beforeAssignee} → ${afterAssignee}` : task.revised ? afterAssignee : beforeAssignee;
             return (
-              <div key={task.id} className="gantt-row">
-                <div className="gantt-label px-3 py-2 text-xs">
-                  <div className="font-medium"><span className="mr-1.5 font-mono text-zinc-400">{task.id}</span>{name}</div>
-                  <div className="mt-0.5 text-zinc-400">{assignee}</div>
+              <div key={task.id} className="gantt-row gantt-row-schedule">
+                <div className="gantt-label gantt-label-compact">
+                  <div className="gantt-title-wrap">
+                    <span translate="no" className="gantt-id">{task.id}</span>
+                    <span className="gantt-name">{name}</span>
+                  </div>
+                  <div className="truncate text-xs text-zinc-400">{assignee}</div>
                 </div>
-                <div className="gantt-lane min-h-12" role="img" tabIndex={0}
+                <div className="gantt-lane gantt-lane-compare" role="img" tabIndex={0}
                   aria-label={`${name}. ${labels.previous}: ${taskTiming(task.previous)}. ${labels.revised}: ${taskTiming(task.revised)}.`}>
                   <div aria-hidden="true">{grid}</div>
                   {([["previous", task.previous], ["revised", task.revised]] as const).map(([side, snapshot]) => {
                     const previous = side === "previous";
                     const label = labels[side];
-                    const lane = previous ? "bottom-1/2 mb-0.5" : "top-1/2 mt-0.5";
+                    const lanePos = previous ? "is-previous" : "is-revised";
                     const interval = snapshot?.interval;
                     if (snapshot?.actualFinish) return <span key={side} aria-hidden="true"
-                      className={`absolute ${lane} size-2.5 -translate-x-1/2 rotate-45 rounded-[1px] border border-emerald-300 ${previous ? "bg-[var(--panel)]" : "bg-emerald-400"}`}
+                      className={`absolute ${previous ? "bottom-1/2 mb-1.5" : "top-1/2 mt-1.5"} size-2.5 -translate-x-1/2 rotate-45 rounded-[1px] border border-emerald-300 ${previous ? "bg-[var(--panel)]" : "bg-emerald-400"}`}
                       style={{ left: position(snapshot.actualFinish, 0.5) }} title={`${label} · ${taskTiming(snapshot)}`} />;
                     if (!interval) return null;
-                    if (previous || deadlineBoundaryDay === null) {
-                      return <span key={side} aria-hidden="true"
-                        className={`absolute ${lane} h-3 min-w-px rounded-sm border ${previous ? previousBar : revisedBar}`}
-                        style={{ left: position(interval.start), width: percent(interval.duration) }} title={`${label} · ${taskTiming(snapshot)}`} />;
-                    }
+                    const barPx = (interval.duration / span) * laneTrackPx;
+                    const compactDates = shortDateRange(interval.start, interval.finalWorkDate, baseYear);
+                    const inlineText = barPx >= 115
+                      ? `${compactDates} · ${interval.duration}n`
+                      : barPx >= 72
+                        ? compactDates
+                        : "";
                     const intervalStartDay = dayOffset(start, interval.start);
-                    const split = splitDeadlineInterval(intervalStartDay, intervalStartDay + interval.duration, deadlineBoundaryDay);
-                    return <span key={side} className="contents">
-                      {split.onTime && <span aria-hidden="true"
-                        className={`absolute ${lane} h-3 min-w-px rounded-sm border ${revisedBar}`}
-                        style={{ left: percent(split.onTime.start), width: percent(split.onTime.width) }} title={`${label} · ${taskTiming(snapshot)}`} />}
-                      {split.overdue && <span aria-hidden="true"
-                        className={`absolute ${lane} h-3 min-w-px rounded-sm border gantt-bar-overdue`}
-                        style={{ left: percent(split.overdue.start), width: percent(split.overdue.width) }} title={`${label} · ${taskTiming(snapshot)} (Vượt hạn ${split.overdueDays} ngày)`} />}
-                    </span>;
+                    const split = !previous && deadlineBoundaryDay !== null
+                      ? splitDeadlineInterval(intervalStartDay, intervalStartDay + interval.duration, deadlineBoundaryDay)
+                      : null;
+                    const overdueLeftPct = split?.overdue ? ((split.overdue.start - intervalStartDay) / interval.duration) * 100 : 0;
+                    const overdueWidthPct = split?.overdue ? (split.overdue.width / interval.duration) * 100 : 0;
+                    const barTitle = split?.overdueDays
+                      ? `${label} · ${taskTiming(snapshot)} (Vượt hạn ${split.overdueDays} ngày)`
+                      : `${label} · ${taskTiming(snapshot)}`;
+
+                    return (
+                      <span
+                        key={side}
+                        aria-hidden="true"
+                        className={`gantt-cmp-bar ${lanePos}`}
+                        style={{ left: position(interval.start), width: percent(interval.duration) }}
+                        title={barTitle}
+                      >
+                        {split?.overdue && (
+                          <span
+                            className="gantt-card-overdue-overlay"
+                            style={{ left: `${overdueLeftPct}%`, width: `${overdueWidthPct}%` }}
+                          />
+                        )}
+                        {inlineText && <span className="gantt-cmp-label tabular-nums">{inlineText}</span>}
+                      </span>
+                    );
                   })}
                 </div>
               </div>

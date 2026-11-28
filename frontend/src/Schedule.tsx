@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { dateAtOffset, dayOffset, formatDate } from "./calendar";
+import { localTodayIso } from "./demoPresets";
 import { assessDeadline, type Plan } from "./plans";
 import type { ProjectMember } from "./types";
 import { taskCategory } from "./ProjectEditor";
@@ -19,6 +20,10 @@ function shortDateRange(startIso: string, endIso: string, baseYear: string) {
   const [y2, m2, d2] = endIso.split("-");
   if (y1 === baseYear && y2 === baseYear) return `${d1}/${m1} – ${d2}/${m2}`;
   return `${formatDate(startIso)} – ${formatDate(endIso)}`;
+}
+
+function shortDay(iso: string) {
+  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 }
 
 function memberInitials(name: string): string {
@@ -62,6 +67,16 @@ export function Schedule({ plan, members, deadline }: {
   const selectedScheduled = selectedTaskId
     ? scheduledTasks.find((task) => task.id === selectedTaskId) ?? null
     : null;
+  const directPrereqs = new Set(selectedScheduled?.dependencies ?? []);
+  const directSuccessors = new Set(
+    selectedScheduled
+      ? scheduledTasks.filter((task) => task.dependencies.includes(selectedScheduled.id)).map((task) => task.id)
+      : [],
+  );
+  const todayIso = localTodayIso();
+  const todayOffset = dayOffset(start, todayIso);
+  const todayDay = todayOffset >= 0 && todayOffset < endDay ? todayOffset + 0.5 : null;
+  const hasAxisFlags = deadlineBoundary !== null || todayDay !== null;
   const laneTrackPx = Math.max(480, width - 208);
 
   const metrics = [
@@ -75,6 +90,8 @@ export function Schedule({ plan, members, deadline }: {
     {ticks.slice(1).map(({ day }) => (
       <span key={day} aria-hidden="true" className="absolute inset-y-0 border-l border-zinc-700/60" style={{ left: position(day) }} />
     ))}
+    {todayDay !== null && <span aria-hidden="true" className="gantt-today-line absolute inset-y-0 z-10"
+      style={{ left: position(todayDay) }} />}
     {deadlineBoundary !== null && <span aria-hidden="true" className="absolute inset-y-0 z-10 border-l border-dashed border-amber-400/80"
       style={deadlineBoundary === endDay ? { right: 0 } : { left: position(deadlineBoundary) }} />}
     {replanningDay !== null && <span aria-hidden="true" className="absolute inset-y-0 z-10 border-l-2 border-sky-400/80"
@@ -106,6 +123,15 @@ export function Schedule({ plan, members, deadline }: {
     const showFull = barPx >= 120;
     const showCompact = barPx >= 76;
     const isSelected = selectedTaskId === task.id;
+    const relation = !selectedScheduled
+      ? undefined
+      : isSelected
+        ? "selected"
+        : directPrereqs.has(task.id)
+          ? "prerequisite"
+          : directSuccessors.has(task.id)
+            ? "successor"
+            : "dimmed";
     const overdueLeftPct = split.overdue ? ((split.overdue.start - task.start_day) / spanDays) * 100 : 0;
     const overdueWidthPct = split.overdue ? (split.overdue.width / spanDays) * 100 : 0;
 
@@ -114,6 +140,7 @@ export function Schedule({ plan, members, deadline }: {
         type="button"
         data-tone={tone}
         data-selected={isSelected || undefined}
+        data-relation={relation}
         className={variant === "task" ? "gantt-task-card" : "gantt-swimlane-card"}
         style={{ left: position(task.start_day), width: position(spanDays) }}
         title={tip}
@@ -190,6 +217,7 @@ export function Schedule({ plan, members, deadline }: {
           {hasOverdue && <li className="flex items-center gap-1.5"><span className="gantt-bar-overdue h-3 w-4 rounded border" aria-hidden="true" /> Vượt hạn chót</li>}
           {queueWait > 0 && <li className="flex items-center gap-1.5"><span className="gantt-wait h-3 w-4 rounded" aria-hidden="true" /> Thời gian chờ</li>}
           {!!completedTasks.length && <li className="flex items-center gap-1.5"><span className="mx-1 size-2 rotate-45 bg-emerald-400" aria-hidden="true" /> Hoàn thành thực tế</li>}
+          {todayDay !== null && <li className="flex items-center gap-1.5"><span className="mx-1 h-3 border-l-2 border-emerald-400" aria-hidden="true" /> Hôm nay ({shortDay(todayIso)})</li>}
           {deadlineBoundary !== null && deadline !== null && <li className="flex items-center gap-1.5"><span className="mx-1 h-3 border-l border-dashed border-amber-400" aria-hidden="true" /> Hết hạn ngày {formatDate(deadline)}</li>}
           {recovery?.replanning_start_date && <li className="flex items-center gap-1.5"><span className="mx-1 h-3 border-l-2 border-sky-400" aria-hidden="true" />
             Lập lại lịch từ {formatDate(recovery.replanning_start_date)} · Tiến độ đến hết {formatDate(recovery.progress_as_of_date)}
@@ -224,10 +252,22 @@ export function Schedule({ plan, members, deadline }: {
             <span className="gantt-label px-3 py-2.5 text-xs font-semibold text-zinc-300">
               {viewMode === "members" ? "Thành viên · Khối lượng" : "Công việc"}
             </span>
-            <div className="gantt-lane min-h-9 font-mono text-xs text-zinc-300">
+            <div className={`gantt-lane font-mono text-xs text-zinc-300 ${hasAxisFlags ? "has-flags" : "min-h-9"}`}>
               {grid}
+              {todayDay !== null && (
+                <span className={`gantt-axis-flag is-today ${todayDay / endDay > 0.85 ? "is-right-aligned" : ""}`}
+                  style={{ left: position(todayDay) }}>
+                  Hôm nay
+                </span>
+              )}
+              {deadlineBoundary !== null && deadline !== null && (
+                <span className={`gantt-axis-flag is-deadline ${deadlineBoundary / endDay > 0.8 ? "is-right-aligned" : ""}`}
+                  style={deadlineBoundary === endDay ? { right: "4px" } : { left: position(deadlineBoundary) }}>
+                  Hạn {shortDay(deadline)}
+                </span>
+              )}
               {ticks.map(({ day, label }) => label && (
-                <span key={day} className="absolute top-2 whitespace-nowrap pl-1.5" style={{ left: position(day) }}>{label}</span>
+                <span key={day} className="gantt-axis-tick whitespace-nowrap pl-1.5" style={{ left: position(day) }}>{label}</span>
               ))}
             </div>
           </div>
@@ -371,10 +411,22 @@ export function Schedule({ plan, members, deadline }: {
                 </dd>
               </div>
               <div>
-                <dt className="helper">Tiên quyết &amp; chờ</dt>
-                <dd className="font-medium">
-                  {selectedScheduled.dependencies.length ? selectedScheduled.dependencies.join(", ") : "Không có"}
-                  {selectedScheduled.queue_wait_days > 0 ? ` · Chờ ${selectedScheduled.queue_wait_days} ngày` : ""}
+                <dt className="helper">Chuỗi phụ thuộc &amp; chờ</dt>
+                <dd className="flex flex-wrap items-center gap-1.5 font-medium">
+                  {selectedScheduled.dependencies.map((depId) => (
+                    <button key={`pre-${depId}`} type="button" translate="no" className="gantt-chain-chip is-pre"
+                      onClick={() => scheduledTasks.some((t) => t.id === depId) && setSelectedTaskId(depId)}>
+                      ← {depId}
+                    </button>
+                  ))}
+                  {[...directSuccessors].map((succId) => (
+                    <button key={`suc-${succId}`} type="button" translate="no" className="gantt-chain-chip is-suc"
+                      onClick={() => setSelectedTaskId(succId)}>
+                      → {succId}
+                    </button>
+                  ))}
+                  {!selectedScheduled.dependencies.length && !directSuccessors.size && <span>Độc lập</span>}
+                  {selectedScheduled.queue_wait_days > 0 && <span className="helper">· Chờ {selectedScheduled.queue_wait_days} ngày</span>}
                 </dd>
               </div>
             </dl>
