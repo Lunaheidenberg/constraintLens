@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ChangeEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { flushSync } from "react-dom";
 import {
-  ArrowDown, ArrowRight, CalendarDays, ChartGantt, Check, ChevronDown, ChevronUp, CircleHelp,
+  ArrowDown, ArrowRight, CalendarDays, ChartGantt, Check, ChevronDown, ChevronUp, CircleHelp, Compass,
   Download, ExternalLink, Eye, EyeOff, FilePlus2, FolderOpen, Info, KeyRound, Layers3, LayoutGrid, ListTodo, LoaderCircle, Moon, Pencil, Play, Plus,
   RefreshCw, Settings2, ShieldCheck, Sparkles, Sun, Upload, UsersRound, X,
 } from "lucide-react";
@@ -12,6 +12,8 @@ import { DateField } from "./DateField";
 import { DeadlineWarning } from "./DeadlineWarning";
 import { readyDemoPresets, type ReadyDemoPreset } from "./demoPresets";
 import { DraftEditor } from "./DraftEditor";
+import { OnboardingTour } from "./OnboardingTour";
+import type { TourPhase } from "./onboarding";
 import { PlanComparison } from "./PlanComparison";
 import { PlanningInput, usePlanningAssistant } from "./PlanningAssistant";
 import { mergeConfirmedMembers, planningApplyBlock } from "./planning";
@@ -20,8 +22,8 @@ import { ProgressEditor } from "./ProgressEditor";
 import { collectTaskProgress, hasProgressReportEdits, matchesReportedStatuses, parseRemainingDuration, progressFromPlan } from "./progressReport";
 import { hasUnscheduledStatusChanges, todoTasksDueForReview } from "./progressReview";
 import {
-  clearStoredWorkspace, exportFileName, loadQuickStartCollapsed, loadStoredTheme, loadStoredWorkspace,
-  parseWorkspaceJson, saveQuickStartCollapsed, saveStoredTheme, saveStoredWorkspace, serializeWorkspace,
+  clearStoredWorkspace, exportFileName, loadOnboardingSeen, loadQuickStartCollapsed, loadStoredTheme, loadStoredWorkspace,
+  parseWorkspaceJson, saveOnboardingSeen, saveQuickStartCollapsed, saveStoredTheme, saveStoredWorkspace, serializeWorkspace,
   type ThemeMode,
 } from "./projectStorage";
 import { RecoveryAssistant } from "./RecoveryAssistant";
@@ -470,6 +472,11 @@ export default function App() {
   const [setupNotice, setSetupNotice] = useState<SetupNotice | null>(null);
   const [importError, setImportError] = useState("");
   const [quickStartCollapsed, setQuickStartCollapsed] = useState(() => loadQuickStartCollapsed());
+  const [tourPhase, setTourPhase] = useState<TourPhase>(() =>
+    !restored && !loadOnboardingSeen() && readWorkspaceFromUrl() === "setup" ? "welcome" : "hidden",
+  );
+  const [tourStepIndex, setTourStepIndex] = useState(0);
+  const [presetSelectCount, setPresetSelectCount] = useState(0);
   const [renamingProject, setRenamingProject] = useState(false);
   const [projectNameDraft, setProjectNameDraft] = useState("");
   const [byok, setByok] = useState<ByokConfig>({ enabled: false, apiKey: "", model: DEFAULT_BYOK_MODEL });
@@ -808,6 +815,7 @@ export default function App() {
     if (!confirmDiscardContent(`Nạp "${demo.ir.project_name}" và thay thế dữ liệu hiện tại?`)) return;
     assistant.cancelRequest();
     loadProject(demo.ir, `ready:${demo.id}`, demo.dateInputs);
+    setPresetSelectCount((count) => count + 1);
     setSetupNotice({
       kind: "success",
       message: `Đã nạp "${demo.ir.project_name}" kèm ngày bắt đầu, hạn chót, ${demo.ir.members?.length ?? 0} thành viên và phân công sẵn.`,
@@ -1152,7 +1160,7 @@ export default function App() {
               setProgressFeedback(null);
               focusSection(fromProgress ? "progress-heading" : "schedule-heading");
             }}>Hủy đề xuất</button>
-            <button className="button primary" disabled={!!phase || !canAccept} onClick={() => {
+            <button className="button primary" data-tour="accept-proposal" disabled={!!phase || !canAccept} onClick={() => {
               if (activeRequest.current || !canAccept) return;
               dispatchPlan({ type: "accept" });
               editVersion.current += 1;
@@ -1196,6 +1204,26 @@ export default function App() {
     : aiStatusLoading && !aiStatus
       ? "Gemini: Đang kiểm tra…"
       : geminiConfigured ? "Gemini: Sẵn sàng" : "Gemini: Chưa cấu hình key";
+  const startOnboardingTour = useCallback(() => {
+    setTourStepIndex(0);
+    setTourPhase("active");
+    if (workspace !== "setup") goTo("setup");
+  }, [workspace]);
+
+  const dismissOnboardingTour = useCallback(() => {
+    setTourPhase("hidden");
+    saveOnboardingSeen(true);
+  }, []);
+
+  const softHideOnboardingTour = useCallback(() => {
+    setTourPhase("hidden");
+  }, []);
+
+  const completeOnboardingTour = useCallback(() => {
+    setTourPhase("complete");
+    saveOnboardingSeen(true);
+  }, []);
+
   const stepDone: Record<Workspace, boolean> = {
     setup: setupReady,
     planning: accepted !== null,
@@ -1320,7 +1348,7 @@ export default function App() {
                 <h2 id="setup-heading" tabIndex={-1}>Thiết lập dự án</h2>
                 <p>Chọn điểm bắt đầu, thiết lập ngày và thêm người phụ trách.</p>
               </div>
-              <button className="button primary" onClick={() => goTo("planning")}>Đến kế hoạch <ArrowRight size={15} aria-hidden="true" /></button>
+              <button className="button primary" data-tour="goto-planning" onClick={() => goTo("planning")}>Đến kế hoạch <ArrowRight size={15} aria-hidden="true" /></button>
             </div>
             <section className="panel quickstart-card" aria-labelledby="quickstart-heading">
               <div className="section-bar">
@@ -1334,14 +1362,19 @@ export default function App() {
                     </p>
                   )}
                 </div>
-                <button type="button" className="button quiet" aria-expanded={!quickStartCollapsed}
-                  onClick={() => {
-                    const next = !quickStartCollapsed;
-                    setQuickStartCollapsed(next);
-                    saveQuickStartCollapsed(next);
-                  }}>
-                  {quickStartCollapsed ? <><ChevronDown size={15} aria-hidden="true" /> Mở hướng dẫn</> : <><ChevronUp size={15} aria-hidden="true" /> Thu gọn</>}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" className="button quiet" onClick={startOnboardingTour}>
+                    <Compass size={15} aria-hidden="true" /> Hướng dẫn từng bước
+                  </button>
+                  <button type="button" className="button quiet" aria-expanded={!quickStartCollapsed}
+                    onClick={() => {
+                      const next = !quickStartCollapsed;
+                      setQuickStartCollapsed(next);
+                      saveQuickStartCollapsed(next);
+                    }}>
+                    {quickStartCollapsed ? <><ChevronDown size={15} aria-hidden="true" /> Mở hướng dẫn</> : <><ChevronUp size={15} aria-hidden="true" /> Thu gọn</>}
+                  </button>
+                </div>
               </div>
               {!quickStartCollapsed && (
                 <ol className="quickstart-steps" aria-label="Tiến trình thiết lập và lập lịch">
@@ -1391,7 +1424,7 @@ export default function App() {
                   </button>
                 </div>
                 <label className="field">Kịch bản & mẫu chạy thử
-                  <select className="control w-full" value={selectedPreset} onChange={(event) => {
+                  <select className="control w-full" data-tour="preset-select" value={selectedPreset} onChange={(event) => {
                     const key = event.target.value;
                     if (key.startsWith("ready:")) {
                       const demo = readyDemos.find((item) => `ready:${item.id}` === key);
@@ -1401,6 +1434,7 @@ export default function App() {
                     if (presets[key] && confirmReplace()) {
                       assistant.cancelRequest();
                       loadProject(presets[key], key);
+                      setPresetSelectCount((count) => count + 1);
                     }
                   }}>
                     <option value="" disabled>Chọn mẫu chạy thử hoặc kịch bản mẫu</option>
@@ -1485,7 +1519,7 @@ export default function App() {
                 <div className="flex flex-wrap items-center gap-2">
                   <button className="button" disabled={!!phase || localErrors.length > 0}
                     aria-describedby={localErrors.length ? "solve-requirements" : undefined} onClick={() => void validateProject(false)}>Kiểm tra</button>
-                  <button className="button primary schedule-action" disabled={!!phase || localErrors.length > 0 || planningNeedsReport}
+                  <button className="button primary schedule-action" data-tour="solve-initial" disabled={!!phase || localErrors.length > 0 || planningNeedsReport}
                     aria-describedby={planningNeedsReport ? "planning-progress-required" : localErrors.length ? "solve-requirements" : undefined}
                     onClick={() => void validateProject(true)}>
                     {planningPhase && planningPhase !== "validating" ? <LoaderCircle size={15} className="busy-icon" aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
@@ -1550,7 +1584,7 @@ export default function App() {
                 onInlineUpdate={(index, patch) => updateTask(index, patch)}
                 onAssign={(index, assignee_id) => updateTask(index, { assignee_id })} />
             </section>
-            <section aria-labelledby="schedule-heading" className="space-y-3">
+            <section aria-labelledby="schedule-heading" data-tour="schedule-section" className="space-y-3">
               <SectionTitle id="schedule-heading" icon={ChartGantt}>Gantt · Lịch dự kiến</SectionTitle>
               {plans.stale && <p className="notice warning" role="status">Đã bỏ đề xuất vì dữ liệu thay đổi. Hãy lập lịch lại.</p>}
               {proposal?.source === "planning" && renderProposal()}
@@ -1651,6 +1685,24 @@ export default function App() {
           onClose={() => setAiSettingsOpen(false)}
         />
       )}
+      <OnboardingTour
+        phase={tourPhase}
+        stepIndex={tourStepIndex}
+        workspace={workspace}
+        signals={{
+          workspace,
+          setupReady,
+          hasProposal: Boolean(proposal),
+          hasAccepted: Boolean(accepted),
+          presetSelectCount,
+        }}
+        onStart={startOnboardingTour}
+        onDismiss={dismissOnboardingTour}
+        onSoftHide={softHideOnboardingTour}
+        onStepChange={setTourStepIndex}
+        onComplete={completeOnboardingTour}
+        onNavigateWorkspace={(view) => goTo(view)}
+      />
     </div>
   );
   // Help fields are siblings of the project edit-capture boundary, even when launched from a task dialog.
