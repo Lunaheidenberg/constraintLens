@@ -36,3 +36,21 @@ test("same-year projects up to 16 days show daily DD/MM ticks", () => {
   ]);
   assert.equal(position(3), "25%");
 });
+
+test("explicit day, twoDays, and week scales adjust step size and scrollable width", () => {
+  const daily = timelineAxis("2026-04-01", 30, "day");
+  assert.equal(daily.ticks.length, 30);
+  assert.equal(daily.ticks[0].label, "01/04");
+  assert.equal(daily.ticks[29].label, "30/04");
+  assert.ok(daily.width >= 2000);
+
+  const everyTwo = timelineAxis("2026-04-01", 12, "twoDays");
+  assert.deepEqual(everyTwo.ticks.map(({ day, label }) => [day, label]), [
+    [0, "01/04"], [2, "03/04"], [4, "05/04"], [6, "07/04"], [8, "09/04"], [10, "11/04"],
+  ]);
+
+  const weeklyCrossYear = timelineAxis("2025-12-25", 21, "week");
+  assert.deepEqual(weeklyCrossYear.ticks.map(({ day, label }) => [day, label]), [
+    [0, "25/12/2025"], [7, "01/01/2026"], [14, "08/01/2026"],
+  ]);
+});

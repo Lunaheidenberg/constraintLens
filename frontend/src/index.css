@@ -699,6 +699,28 @@
     .recovery-results { flex: 0 0 auto; min-height: 7rem; max-height: 52dvh; }
   }
   .gantt-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+  .gantt-toolbar-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .gantt-segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.175rem;
+    padding: 0.175rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--inset);
+  }
+  .gantt-seg-btn {
+    min-height: 1.85rem;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.75rem;
+    border: 1px solid transparent;
+  }
+  .gantt-seg-btn[aria-pressed="true"] {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
   .gantt-row { display: grid; grid-template-columns: clamp(12.5rem, 30vw, 18rem) minmax(0, 1fr); }
   .gantt-row-schedule { grid-template-columns: clamp(9.5rem, 21vw, 13.75rem) minmax(0, 1fr); }
   .gantt-label { position: sticky; left: 0; z-index: 20; min-width: 0; background: var(--panel); overflow-wrap: anywhere; }

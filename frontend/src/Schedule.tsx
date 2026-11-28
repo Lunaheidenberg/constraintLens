@@ -5,7 +5,14 @@ import { assessDeadline, type Plan } from "./plans";
 import type { ProjectMember } from "./types";
 import { taskCategory } from "./ProjectEditor";
 import { groupTasksByMember, memberColorIndex, splitDeadlineInterval } from "./scheduleView";
-import { timelineAxis } from "./timeline";
+import { timelineAxis, type TimelineScale } from "./timeline";
+
+const SCALE_OPTIONS: readonly { value: TimelineScale; label: string }[] = [
+  { value: "auto", label: "Tự động" },
+  { value: "day", label: "1 ngày" },
+  { value: "twoDays", label: "2 ngày" },
+  { value: "week", label: "Tuần" },
+];
 
 function shortDateRange(startIso: string, endIso: string, baseYear: string) {
   const [y1, m1, d1] = startIso.split("-");
@@ -27,6 +34,7 @@ export function Schedule({ plan, members, deadline }: {
   deadline: string | null;
 }) {
   const [viewMode, setViewMode] = useState<"tasks" | "members">("tasks");
+  const [scale, setScale] = useState<TimelineScale>("auto");
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const { calendar, recovery, scheduledTasks } = plan;
   const start = calendar.project_start_date;
@@ -35,7 +43,7 @@ export function Schedule({ plan, members, deadline }: {
   // Both reference lines show boundaries. The deadline line is after the inclusive deadline date.
   const deadlineBoundary = deadline === null || deadline < start ? null : dayOffset(start, deadline) + 1;
   const endDay = Math.max(1, finish ?? 0, deadlineBoundary ?? 0, (replanningDay ?? 0) + 1);
-  const { ticks, width, position } = timelineAxis(start, endDay);
+  const { ticks, width, position } = timelineAxis(start, endDay, scale);
   const taskById = new Map(plan.tasks.map((task) => [task.id, task]));
   const allMembers = [...plan.members, ...members];
   const memberById = new Map(allMembers.map((member) => [member.id, member.name]));
@@ -187,11 +195,26 @@ export function Schedule({ plan, members, deadline }: {
             Lập lại lịch từ {formatDate(recovery.replanning_start_date)} · Tiến độ đến hết {formatDate(recovery.progress_as_of_date)}
           </li>}
         </ul>
-        <div className="flex flex-wrap gap-1" role="group" aria-label="Chế độ xem Gantt">
-          <button type="button" className="button aria-pressed:border-[var(--accent-border)] aria-pressed:text-[var(--accent)]"
-            aria-pressed={viewMode === "tasks"} onClick={() => setViewMode("tasks")}>Theo công việc</button>
-          <button type="button" className="button aria-pressed:border-[var(--accent-border)] aria-pressed:text-[var(--accent)]"
-            aria-pressed={viewMode === "members"} onClick={() => setViewMode("members")}>Theo thành viên</button>
+        <div className="gantt-toolbar-controls">
+          <div className="gantt-segmented" role="group" aria-label="Khoảng chia ngày Gantt">
+            {SCALE_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className="button quiet gantt-seg-btn"
+                aria-pressed={scale === option.value}
+                onClick={() => setScale(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <div className="gantt-segmented" role="group" aria-label="Chế độ xem Gantt">
+            <button type="button" className="button quiet gantt-seg-btn"
+              aria-pressed={viewMode === "tasks"} onClick={() => setViewMode("tasks")}>Theo công việc</button>
+            <button type="button" className="button quiet gantt-seg-btn"
+              aria-pressed={viewMode === "members"} onClick={() => setViewMode("members")}>Theo thành viên</button>
+          </div>
         </div>
       </div>
       <p className="helper min-[760px]:hidden">Cuộn ngang để xem thêm ngày.</p>
