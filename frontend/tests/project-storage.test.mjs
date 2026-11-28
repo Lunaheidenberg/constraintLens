@@ -4,8 +4,9 @@ import { parseDateInput } from "../src/calendar.ts";
 import { readyDemoPresets } from "../src/demoPresets.ts";
 import { initialPlans, planReducer } from "../src/plans.ts";
 import {
-  exportFileName, loadQuickStartCollapsed, loadStoredWorkspace, parseWorkspaceJson,
-  saveQuickStartCollapsed, saveStoredWorkspace, serializeWorkspace, clearStoredWorkspace,
+  exportFileName, loadQuickStartCollapsed, loadStoredTheme, loadStoredWorkspace, parseWorkspaceJson,
+  saveQuickStartCollapsed, saveStoredTheme, saveStoredWorkspace, serializeWorkspace, clearStoredWorkspace,
+  THEME_STORAGE_KEY,
 } from "../src/projectStorage.ts";
 
 test("exportFileName normalizes Vietnamese project titles to safe filenames", () => {
@@ -115,7 +116,9 @@ test("storage helpers fail silently when localStorage is unavailable or throws",
     });
     assert.equal(loadStoredWorkspace(), null);
     assert.equal(loadQuickStartCollapsed(), false);
+    assert.equal(loadStoredTheme(), "dark");
     assert.doesNotThrow(() => saveQuickStartCollapsed(true));
+    assert.doesNotThrow(() => saveStoredTheme("light"));
     assert.doesNotThrow(() => clearStoredWorkspace());
     const [demo] = readyDemoPresets("2026-11-26");
     assert.doesNotThrow(() => saveStoredWorkspace({
@@ -127,6 +130,32 @@ test("storage helpers fail silently when localStorage is unavailable or throws",
       entries: [],
       plans: initialPlans,
     }));
+  } finally {
+    if (original === undefined) delete globalThis.localStorage;
+    else Object.defineProperty(globalThis, "localStorage", { configurable: true, value: original });
+  }
+});
+
+test("loadStoredTheme and saveStoredTheme persist dark/light preference safely", () => {
+  const original = globalThis.localStorage;
+  const store = new Map();
+  try {
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: (key) => store.get(key) ?? null,
+        setItem: (key, val) => store.set(key, String(val)),
+        removeItem: (key) => store.delete(key),
+      },
+    });
+    assert.equal(loadStoredTheme(), "dark");
+    saveStoredTheme("light");
+    assert.equal(store.get(THEME_STORAGE_KEY), "light");
+    assert.equal(loadStoredTheme(), "light");
+    store.set(THEME_STORAGE_KEY, "invalid-value");
+    assert.equal(loadStoredTheme(), "dark");
+    saveStoredTheme("dark");
+    assert.equal(loadStoredTheme(), "dark");
   } finally {
     if (original === undefined) delete globalThis.localStorage;
     else Object.defineProperty(globalThis, "localStorage", { configurable: true, value: original });

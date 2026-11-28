@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ChangeEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { flushSync } from "react-dom";
 import {
   ArrowDown, ArrowRight, CalendarDays, ChartGantt, Check, ChevronDown, ChevronUp, CircleHelp,
-  Download, ExternalLink, Eye, EyeOff, FilePlus2, FolderOpen, Info, KeyRound, Layers3, LayoutGrid, ListTodo, LoaderCircle, Pencil, Play, Plus,
-  RefreshCw, Settings2, ShieldCheck, Sparkles, Upload, UsersRound, X,
+  Download, ExternalLink, Eye, EyeOff, FilePlus2, FolderOpen, Info, KeyRound, Layers3, LayoutGrid, ListTodo, LoaderCircle, Moon, Pencil, Play, Plus,
+  RefreshCw, Settings2, ShieldCheck, Sparkles, Sun, Upload, UsersRound, X,
 } from "lucide-react";
 import { ApplicationGuide, HelpButton, type HelpApi } from "./ApplicationGuide";
 import { BYOK_MODEL_PRESETS, DEFAULT_BYOK_MODEL, normalizeModelId, verifyByokKey, type ByokConfig } from "./byokGemini";
@@ -19,8 +20,9 @@ import { ProgressEditor } from "./ProgressEditor";
 import { collectTaskProgress, hasProgressReportEdits, matchesReportedStatuses, parseRemainingDuration, progressFromPlan } from "./progressReport";
 import { hasUnscheduledStatusChanges, todoTasksDueForReview } from "./progressReview";
 import {
-  clearStoredWorkspace, exportFileName, loadQuickStartCollapsed, loadStoredWorkspace,
-  parseWorkspaceJson, saveQuickStartCollapsed, saveStoredWorkspace, serializeWorkspace,
+  clearStoredWorkspace, exportFileName, loadQuickStartCollapsed, loadStoredTheme, loadStoredWorkspace,
+  parseWorkspaceJson, saveQuickStartCollapsed, saveStoredTheme, saveStoredWorkspace, serializeWorkspace,
+  type ThemeMode,
 } from "./projectStorage";
 import { RecoveryAssistant } from "./RecoveryAssistant";
 import { acceptedRecoveryContext, recoveryContext } from "./recoveryContext";
@@ -40,6 +42,14 @@ function readWorkspaceFromUrl(): Workspace {
   } catch {
     return "setup";
   }
+}
+
+function applyThemeToDom(mode: ThemeMode) {
+  const root = document.documentElement;
+  root.dataset.theme = mode;
+  root.classList.toggle("dark", mode === "dark");
+  const meta = document.getElementById("theme-color-meta");
+  if (meta) meta.setAttribute("content", mode === "light" ? "#f4f6fa" : "#101318");
 }
 
 const EMPTY_PROJECT: SchedulingIR = {
@@ -463,6 +473,8 @@ export default function App() {
   const [renamingProject, setRenamingProject] = useState(false);
   const [projectNameDraft, setProjectNameDraft] = useState("");
   const [byok, setByok] = useState<ByokConfig>({ enabled: false, apiKey: "", model: DEFAULT_BYOK_MODEL });
+  const [theme, setTheme] = useState<ThemeMode>(() => loadStoredTheme());
+  const themeResetTimer = useRef<number | null>(null);
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
   const [aiStatusLoading, setAiStatusLoading] = useState(true);
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
@@ -589,7 +601,54 @@ export default function App() {
 
   useEffect(() => () => {
     activeRequest.current?.abort();
+    if (themeResetTimer.current !== null) window.clearTimeout(themeResetTimer.current);
   }, []);
+
+  useEffect(() => {
+    applyThemeToDom(theme);
+  }, [theme]);
+
+  function toggleTheme(event: ReactMouseEvent<HTMLButtonElement>) {
+    const nextTheme: ThemeMode = theme === "dark" ? "light" : "dark";
+    saveStoredTheme(nextTheme);
+    const reducedMotion = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX || rect.left + rect.width / 2;
+    const y = event.clientY || rect.top + rect.height / 2;
+    const maxRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const doc = document as Document & {
+      startViewTransition?: (callback: () => void) => { ready: Promise<void> };
+    };
+
+    if (!reducedMotion && typeof doc.startViewTransition === "function") {
+      try {
+        const transition = doc.startViewTransition(() => {
+          flushSync(() => setTheme(nextTheme));
+          applyThemeToDom(nextTheme);
+        });
+        transition.ready.then(() => {
+          document.documentElement.animate(
+            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${maxRadius}px at ${x}px ${y}px)`] },
+            { duration: 560, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::view-transition-new(root)" },
+          );
+        }).catch(() => {});
+        return;
+      } catch {
+        // Bỏ qua nếu trình duyệt không kích hoạt được View Transitions.
+      }
+    }
+
+    if (!reducedMotion) {
+      document.documentElement.classList.add("theme-transitioning");
+      if (themeResetTimer.current !== null) window.clearTimeout(themeResetTimer.current);
+      themeResetTimer.current = window.setTimeout(() => {
+        document.documentElement.classList.remove("theme-transitioning");
+        themeResetTimer.current = null;
+      }, 360);
+    }
+    setTheme(nextTheme);
+    applyThemeToDom(nextTheme);
+  }
 
   useEffect(() => {
     const onPopState = () => setWorkspace(readWorkspaceFromUrl());
@@ -1226,6 +1285,14 @@ export default function App() {
                 <input ref={importInputRef} type="file" accept=".json,application/json" className="sr-only"
                   aria-label="Chọn tệp dự án JSON" onChange={(event) => void importProjectFile(event)} />
               </div>
+              <button type="button" className="button theme-toggle-btn"
+                aria-label={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+                aria-pressed={theme === "light"}
+                title={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+                onClick={toggleTheme}>
+                {theme === "dark" ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
+                {theme === "dark" ? "Sáng" : "Tối"}
+              </button>
               <button type="button" className="button ai-status-btn" aria-haspopup="dialog"
                 title={byokActive ? `BYOK trực tiếp · Model: ${byok.model}` : aiStatus?.model ? `Model máy chủ: ${aiStatus.model} · Bấm để cấu hình BYOK` : "Cài đặt Gemini AI & BYOK"}
                 onClick={() => setAiSettingsOpen(true)}>

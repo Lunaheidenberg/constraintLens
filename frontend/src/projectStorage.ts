@@ -3,6 +3,8 @@ import type { KanbanStatus, ProjectMember, SchedulingIR, Task } from "./types.ts
 
 export const STORAGE_KEY = "constraintlens.workspace.v1";
 export const QUICKSTART_STORAGE_KEY = "constraintlens.quickstart.collapsed";
+export const THEME_STORAGE_KEY = "constraintlens.theme";
+export type ThemeMode = "dark" | "light";
 
 export interface StoredWorkspace {
   version: 1;
@@ -224,6 +226,22 @@ export function loadQuickStartCollapsed(): boolean {
 export function saveQuickStartCollapsed(collapsed: boolean): void {
   try {
     globalThis.localStorage?.setItem(QUICKSTART_STORAGE_KEY, collapsed ? "1" : "0");
+  } catch {
+    // Bỏ qua lỗi lưu trữ trình duyệt.
+  }
+}
+
+export function loadStoredTheme(): ThemeMode {
+  try {
+    return globalThis.localStorage?.getItem(THEME_STORAGE_KEY) === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
+}
+
+export function saveStoredTheme(theme: ThemeMode): void {
+  try {
+    globalThis.localStorage?.setItem(THEME_STORAGE_KEY, theme);
   } catch {
     // Bỏ qua lỗi lưu trữ trình duyệt.
   }
