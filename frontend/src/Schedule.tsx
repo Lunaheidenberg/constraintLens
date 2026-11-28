@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { X } from "lucide-react";
 import { dateAtOffset, dayOffset, formatDate } from "./calendar";
 import { assessDeadline, type Plan } from "./plans";
 import type { ProjectMember } from "./types";
@@ -13,12 +14,20 @@ function shortDateRange(startIso: string, endIso: string, baseYear: string) {
   return `${formatDate(startIso)} – ${formatDate(endIso)}`;
 }
 
+function memberInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "?";
+  if (words.length === 1) return words[0].slice(0, 1).toUpperCase();
+  return (words[0].slice(0, 1) + words[words.length - 1].slice(0, 1)).toUpperCase();
+}
+
 export function Schedule({ plan, members, deadline }: {
   plan: Plan;
   members: ProjectMember[];
   deadline: string | null;
 }) {
   const [viewMode, setViewMode] = useState<"tasks" | "members">("tasks");
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const { calendar, recovery, scheduledTasks } = plan;
   const start = calendar.project_start_date;
   const finish = calendar.project_finish_day_exclusive;
@@ -38,9 +47,14 @@ export function Schedule({ plan, members, deadline }: {
     scheduledTasks.some((task) => task.end_day > deadlineBoundary) ||
     completedTasks.some((task) => task.actual_end_day_exclusive > deadlineBoundary)
   );
+  const activeMembers = allMembers.length ? members : plan.members;
   const swimlanes = viewMode === "members"
-    ? groupTasksByMember(scheduledTasks, completedTasks, allMembers.length ? members : plan.members, deadlineBoundary)
+    ? groupTasksByMember(scheduledTasks, completedTasks, activeMembers, deadlineBoundary)
     : [];
+  const selectedScheduled = selectedTaskId
+    ? scheduledTasks.find((task) => task.id === selectedTaskId) ?? null
+    : null;
+  const laneTrackPx = Math.max(480, width - 208);
 
   const metrics = [
     [completionLabel, calendar.final_work_date ? formatDate(calendar.final_work_date) : "Chưa rõ"],
@@ -59,6 +73,91 @@ export function Schedule({ plan, members, deadline }: {
       style={{ left: position(replanningDay) }} />}
   </>;
 
+  function renderScheduleCard(
+    task: (typeof scheduledTasks)[number],
+    tone: number,
+    variant: "task" | "swimlane",
+  ) {
+    const plannedTask = taskById.get(task.id);
+    const category = plannedTask ? taskCategory(plannedTask) : task.kanban_stage;
+    const member = memberById.get(task.assignee_id ?? "") ?? "Chưa phân công";
+    const split = splitDeadlineInterval(task.start_day, task.end_day, deadlineBoundary);
+    const startIso = dateAtOffset(start, task.start_day);
+    const endIso = dateAtOffset(start, task.end_day - 1);
+    const dates = `${formatDate(startIso)} – ${formatDate(endIso)}`;
+    const compactDates = shortDateRange(startIso, endIso, start.slice(0, 4));
+    const duration = recovery && plannedTask?.status === "Doing"
+      ? `Còn ${task.duration} ngày · Ước tính ban đầu: ${plannedTask.duration} ngày`
+      : `Dự kiến ${task.duration} ngày`;
+    const compactDuration = recovery && plannedTask?.status === "Doing"
+      ? `Còn ${task.duration} ngày`
+      : `${task.duration} ngày`;
+    const tip = `${task.id} · ${task.name}\n${category} · ${member} · ${dates} (${duration})${task.dependencies.length ? `\nTiên quyết: ${task.dependencies.join(", ")}` : ""}${split.overdueDays > 0 ? `\nVượt hạn chót ${split.overdueDays} ngày` : ""}`;
+    const spanDays = Math.max(1, task.end_day - task.start_day);
+    const barPx = (spanDays / endDay) * laneTrackPx;
+    const showFull = barPx >= 150;
+    const showCompact = barPx >= 76;
+    const isSelected = selectedTaskId === task.id;
+    const overdueLeftPct = split.overdue ? ((split.overdue.start - task.start_day) / spanDays) * 100 : 0;
+    const overdueWidthPct = split.overdue ? (split.overdue.width / spanDays) * 100 : 0;
+
+    return (
+      <button
+        type="button"
+        data-tone={tone}
+        data-selected={isSelected || undefined}
+        className={variant === "task" ? "gantt-task-card" : "gantt-swimlane-card"}
+        style={{ left: position(task.start_day), width: position(spanDays) }}
+        title={tip}
+        aria-pressed={isSelected}
+        aria-label={`${task.id} ${task.name} · ${member} · ${dates} · ${compactDuration}`}
+        onClick={() => setSelectedTaskId((current) => current === task.id ? null : task.id)}
+      >
+        {split.overdue && (
+          <span
+            aria-hidden="true"
+            className="gantt-card-overdue-overlay"
+            style={{ left: `${overdueLeftPct}%`, width: `${overdueWidthPct}%` }}
+          />
+        )}
+        <span className="gantt-card-body">
+          <span className="gantt-card-top">
+            <span className="gantt-card-person">
+              {variant === "task" ? (
+                <span className="gantt-mini-avatar" aria-hidden="true">{memberInitials(member)}</span>
+              ) : (
+                <span translate="no" className="font-mono text-[11px] font-bold opacity-85">{task.id}</span>
+              )}
+              {showCompact ? (
+                <span className="gantt-card-member">
+                  {variant === "task" ? member : task.name}
+                </span>
+              ) : (
+                <span className="gantt-card-member tabular-nums">{task.duration}n</span>
+              )}
+            </span>
+            {variant === "task" && showFull && category && (
+              <span className="gantt-card-tag">{category}</span>
+            )}
+            {variant === "swimlane" && showFull && category && (
+              <span className="gantt-card-tag">{category}</span>
+            )}
+          </span>
+          {showCompact && (
+            <span className="gantt-card-meta">
+              <span className="tabular-nums">
+                {variant === "task" ? `${compactDates} · ${compactDuration}` : compactDates}
+              </span>
+              {showFull && task.dependencies.length > 0 && (
+                <span translate="no" className="gantt-card-deps">← {task.dependencies.join(", ")}</span>
+              )}
+            </span>
+          )}
+        </span>
+      </button>
+    );
+  }
+
   return (
     <div className="space-y-3">
       <dl className="metric-strip">
@@ -74,13 +173,14 @@ export function Schedule({ plan, members, deadline }: {
         Bắt đầu {formatDate(start)} · Tổng số ngày chờ của các công việc: {queueWait} · Thời gian giải: {plan.solveTimeMs.toFixed(1)} ms
         {plan.status === "FEASIBLE" && " · Có lịch khả thi, chưa chứng minh tối ưu"}
         {recovery && ` · Khoảng lịch còn lại: ${recovery.remaining_horizon_days} ngày`}
+        {" · Bấm vào từng thẻ trên biểu đồ để xem chi tiết."}
       </p>
       {recovery?.remaining_horizon_days === 0 && <p className="notice success">Không còn công việc cần lập lịch.</p>}
       <div className="gantt-toolbar">
         <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-zinc-300" aria-label="Chú giải biểu đồ">
-          <li className="flex items-center gap-1.5"><span className="gantt-bar h-2.5 w-4 rounded-sm border" aria-hidden="true" /> Công việc dự kiến</li>
-          {hasOverdue && <li className="flex items-center gap-1.5"><span className="gantt-bar-overdue h-2.5 w-4 rounded-sm border" aria-hidden="true" /> Vượt hạn chót</li>}
-          {queueWait > 0 && <li className="flex items-center gap-1.5"><span className="gantt-wait h-2.5 w-4 rounded-sm" aria-hidden="true" /> Thời gian chờ</li>}
+          <li className="flex items-center gap-1.5"><span className="gantt-legend-swatch h-3 w-4 rounded border" aria-hidden="true" /> Công việc dự kiến</li>
+          {hasOverdue && <li className="flex items-center gap-1.5"><span className="gantt-bar-overdue h-3 w-4 rounded border" aria-hidden="true" /> Vượt hạn chót</li>}
+          {queueWait > 0 && <li className="flex items-center gap-1.5"><span className="gantt-wait h-3 w-4 rounded" aria-hidden="true" /> Thời gian chờ</li>}
           {!!completedTasks.length && <li className="flex items-center gap-1.5"><span className="mx-1 size-2 rotate-45 bg-emerald-400" aria-hidden="true" /> Hoàn thành thực tế</li>}
           {deadlineBoundary !== null && deadline !== null && <li className="flex items-center gap-1.5"><span className="mx-1 h-3 border-l border-dashed border-amber-400" aria-hidden="true" /> Hết hạn ngày {formatDate(deadline)}</li>}
           {recovery?.replanning_start_date && <li className="flex items-center gap-1.5"><span className="mx-1 h-3 border-l-2 border-sky-400" aria-hidden="true" />
@@ -97,11 +197,11 @@ export function Schedule({ plan, members, deadline }: {
       <p className="helper min-[760px]:hidden">Cuộn ngang để xem thêm ngày.</p>
       <div className="panel overflow-x-auto" role="region" aria-label="Biểu đồ Gantt" tabIndex={0}>
         <div className="divide-y divide-zinc-800" style={{ minWidth: width }}>
-          <div className="gantt-row gantt-axis">
-            <span className="gantt-label px-3 py-2 text-xs font-medium text-zinc-300">
-              {viewMode === "members" ? "Thành viên · Khối lượng" : "Công việc · Người phụ trách"}
+          <div className="gantt-row gantt-row-schedule gantt-axis">
+            <span className="gantt-label px-3 py-2.5 text-xs font-semibold text-zinc-300">
+              {viewMode === "members" ? "Thành viên · Khối lượng" : "Công việc"}
             </span>
-            <div className="gantt-lane min-h-9 font-mono text-[11px] text-zinc-300">
+            <div className="gantt-lane min-h-9 font-mono text-xs text-zinc-300">
               {grid}
               {ticks.map(({ day, label }) => label && (
                 <span key={day} className="absolute top-2 whitespace-nowrap pl-1.5" style={{ left: position(day) }}>{label}</span>
@@ -110,11 +210,11 @@ export function Schedule({ plan, members, deadline }: {
           </div>
           {viewMode === "members" ? (
             swimlanes.map((lane) => (
-              <div key={lane.memberId} className="gantt-row">
-                <div className="gantt-label px-3 py-2 text-xs">
+              <div key={lane.memberId} className="gantt-row gantt-row-schedule">
+                <div className="gantt-label gantt-label-compact">
                   <div className="flex items-center gap-1.5 font-semibold">
-                    <span className={`member-dot member-tone-${lane.colorIndex}`} aria-hidden="true" />
-                    <span>{lane.memberName}</span>
+                    <span className="member-dot" data-tone={lane.colorIndex} aria-hidden="true" />
+                    <span className="truncate">{lane.memberName}</span>
                   </div>
                   <div className="mt-0.5 text-zinc-400">
                     {lane.scheduled.length + lane.completed.length} việc · {lane.totalDays} ngày
@@ -124,38 +224,19 @@ export function Schedule({ plan, members, deadline }: {
                     <span className="badge badge-danger mt-1">{lane.overdueTaskCount} việc vượt hạn</span>
                   )}
                 </div>
-                <div className="gantt-lane min-h-12" role="img" tabIndex={0}
+                <div className="gantt-lane gantt-lane-swim" role="region" tabIndex={0}
                   aria-label={`${lane.memberName} · ${lane.scheduled.length + lane.completed.length} công việc · ${lane.totalDays} ngày`}>
                   {grid}
-                  {lane.scheduled.map((task) => {
-                    const split = splitDeadlineInterval(task.start_day, task.end_day, deadlineBoundary);
-                    const dates = `${formatDate(dateAtOffset(start, task.start_day))} – ${formatDate(dateAtOffset(start, task.end_day - 1))}`;
-                    const tip = `${task.id} · ${task.name}\n${dates} (${task.duration} ngày)${task.dependencies.length ? `\nTiên quyết: ${task.dependencies.join(", ")}` : ""}${split.overdueDays > 0 ? `\nVượt hạn ${split.overdueDays} ngày` : ""}`;
-                    return (
-                      <span key={task.id} className="contents">
-                        {task.queue_wait_days > 0 && (
-                          <span className="gantt-wait absolute top-1/2 h-5 -translate-y-1/2 rounded-sm"
-                            title={`${task.id} chờ ${task.queue_wait_days} ngày`}
-                            style={{ left: position(task.earliest_ready_day), width: position(task.queue_wait_days) }} />
-                        )}
-                        {split.onTime && (
-                          <span className={`gantt-bar gantt-swimlane-bar member-tone-${lane.colorIndex} absolute top-1/2 h-5 min-w-px -translate-y-1/2 rounded-sm border`}
-                            title={tip}
-                            style={{ left: position(split.onTime.start), width: position(split.onTime.width) }} />
-                        )}
-                        {split.overdue && (
-                          <span className="gantt-bar-overdue gantt-swimlane-bar absolute top-1/2 h-5 min-w-px -translate-y-1/2 rounded-sm border"
-                            title={tip}
-                            style={{ left: position(split.overdue.start), width: position(split.overdue.width) }} />
-                        )}
-                        <span className="gantt-bar-label absolute top-1/2 -translate-y-1/2 font-mono text-[10px] font-semibold"
-                          title={tip}
-                          style={{ left: position(task.start_day), width: position(task.end_day - task.start_day) }}>
-                          {task.id}
-                        </span>
-                      </span>
-                    );
-                  })}
+                  {lane.scheduled.map((task) => (
+                    <span key={task.id} className="contents">
+                      {task.queue_wait_days > 0 && (
+                        <span className="gantt-wait absolute top-1/2 h-8 -translate-y-1/2 rounded-lg"
+                          title={`${task.id} chờ ${task.queue_wait_days} ngày`}
+                          style={{ left: position(task.earliest_ready_day), width: position(task.queue_wait_days) }} />
+                      )}
+                      {renderScheduleCard(task, lane.colorIndex, "swimlane")}
+                    </span>
+                  ))}
                   {lane.completed.map((task) => (
                     <span key={task.id} aria-hidden="true"
                       className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[1px] bg-emerald-400"
@@ -169,25 +250,17 @@ export function Schedule({ plan, members, deadline }: {
             <>
               {completedTasks.map((task) => {
                 const overdue = deadlineBoundary !== null && task.actual_end_day_exclusive > deadlineBoundary;
-                const plannedTask = taskById.get(task.id);
-                const category = plannedTask ? taskCategory(plannedTask) : "";
                 return (
-                  <div key={task.id} className="gantt-row">
-                    <div className="gantt-label gantt-label-card"
+                  <div key={task.id} className="gantt-row gantt-row-schedule">
+                    <div className="gantt-label gantt-label-compact"
                       title={`${task.id} · ${task.name}\n${memberById.get(task.assignee_id) ?? ""} · Hoàn thành thực tế ${formatDate(task.actual_finish_date)}`}>
-                      <div className="gantt-row-head">
-                        <div className="gantt-title-wrap">
-                          <span className="gantt-id">{task.id}</span>
-                          <span className="gantt-name">{task.name}</span>
-                        </div>
-                        {category && <span className="gantt-cat">{category}</span>}
+                      <div className="gantt-title-wrap">
+                        <span translate="no" className="gantt-id">{task.id}</span>
+                        <span className="gantt-name">{task.name}</span>
                       </div>
-                      <div className="gantt-row-time">
-                        <span className="truncate text-zinc-400">{memberById.get(task.assignee_id)}</span>
-                        <span className={`shrink-0 tabular-nums ${overdue ? "text-rose-300" : "text-emerald-300"}`}>
-                          Done {formatDate(task.actual_finish_date)}
-                        </span>
-                      </div>
+                      <span className={`text-xs tabular-nums ${overdue ? "text-rose-300" : "text-emerald-300"}`}>
+                        Done {formatDate(task.actual_finish_date)}
+                      </span>
                     </div>
                     <div className="gantt-lane" role="img" tabIndex={0} title={`Hoàn thành thực tế · ${formatDate(task.actual_finish_date)}`}
                       aria-label={`${task.name} · Hoàn thành thực tế ${formatDate(task.actual_finish_date)}`}>
@@ -199,69 +272,30 @@ export function Schedule({ plan, members, deadline }: {
                 );
               })}
               {scheduledTasks.map((task) => {
-                const plannedTask = taskById.get(task.id);
-                const category = plannedTask ? taskCategory(plannedTask) : task.kanban_stage;
-                const member = memberById.get(task.assignee_id ?? "") ?? "Chưa phân công";
-                const tone = memberColorIndex(task.assignee_id, members.length ? members : plan.members);
+                const tone = memberColorIndex(task.assignee_id, activeMembers);
                 const split = splitDeadlineInterval(task.start_day, task.end_day, deadlineBoundary);
-                // Solver intervals are [start_day, end_day). Show the last occupied calendar date.
                 const startIso = dateAtOffset(start, task.start_day);
                 const endIso = dateAtOffset(start, task.end_day - 1);
                 const dates = `${formatDate(startIso)} – ${formatDate(endIso)}`;
-                const compactDates = shortDateRange(startIso, endIso, start.slice(0, 4));
-                const duration = recovery && plannedTask?.status === "Doing"
-                  ? `Còn ${task.duration} ngày · Ước tính ban đầu: ${plannedTask.duration} ngày`
-                  : `Dự kiến ${task.duration} ngày`;
-                const compactDuration = recovery && plannedTask?.status === "Doing"
-                  ? `Còn ${task.duration} ngày`
-                  : `${task.duration} ngày`;
-                const timing = `${dates} · ${duration}`;
-                const barTip = `${task.id} · ${task.name}\n${category} · ${member} · ${timing}\n${task.dependencies.length ? `Tiên quyết: ${task.dependencies.join(", ")}` : "Không có công việc tiên quyết"}${split.overdueDays > 0 ? `\nVượt hạn chót ${split.overdueDays} ngày` : ""}`;
                 return (
-                  <div key={task.id} className="gantt-row">
-                    <div className="gantt-label gantt-label-card" title={barTip}>
-                      <div className="gantt-row-head">
-                        <div className="gantt-title-wrap">
-                          <span className="gantt-id">{task.id}</span>
-                          <span className="gantt-name">{task.name}</span>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-1">
-                          <span className="gantt-cat">{category}</span>
-                          {split.overdueDays > 0 && <span className="badge badge-danger">Trễ {split.overdueDays}n</span>}
-                        </div>
+                  <div key={task.id} className="gantt-row gantt-row-schedule">
+                    <div className="gantt-label gantt-label-compact" title={`${task.id} · ${task.name} (${dates})`}>
+                      <div className="gantt-title-wrap">
+                        <span translate="no" className="gantt-id">{task.id}</span>
+                        <span className="gantt-name">{task.name}</span>
                       </div>
-                      <div className="gantt-row-sub">
-                        <span className="flex min-w-0 items-center gap-1.5 text-zinc-300">
-                          <span className={`member-dot member-tone-${tone}`} aria-hidden="true" />
-                          <span className="truncate">{member}</span>
-                        </span>
-                        {task.dependencies.length > 0 && (
-                          <span className="gantt-deps-inline">← {task.dependencies.join(", ")}</span>
-                        )}
-                      </div>
-                      <div className="gantt-row-time">
-                        <span className="tabular-nums text-zinc-400">{compactDates}</span>
-                        <span className="shrink-0 tabular-nums text-zinc-300">{compactDuration}</span>
-                      </div>
+                      {split.overdueDays > 0 && (
+                        <span className="badge badge-danger w-fit">Trễ {split.overdueDays}n</span>
+                      )}
                     </div>
-                    <div className="gantt-lane" role="img" tabIndex={0}
-                      aria-label={`${task.name} · ${member} · ${timing}${task.queue_wait_days ? ` · Chờ ${task.queue_wait_days} ngày` : ""}${split.overdueDays ? ` · Vượt hạn ${split.overdueDays} ngày` : ""}`}>
+                    <div className="gantt-lane gantt-lane-card">
                       {grid}
                       {task.queue_wait_days > 0 && (
-                        <span className="gantt-wait absolute top-1/2 h-4 -translate-y-1/2 rounded-sm"
+                        <span className="gantt-wait absolute top-1/2 h-10 -translate-y-1/2 rounded-lg"
                           title={`Chờ ${task.queue_wait_days} ngày kể từ khi sẵn sàng`}
                           style={{ left: position(task.earliest_ready_day), width: position(task.queue_wait_days) }} />
                       )}
-                      {split.onTime && (
-                        <span className={`gantt-bar member-tone-${tone} absolute top-1/2 h-4 min-w-px -translate-y-1/2 rounded-sm border`}
-                          title={barTip}
-                          style={{ left: position(split.onTime.start), width: position(split.onTime.width) }} />
-                      )}
-                      {split.overdue && (
-                        <span className="gantt-bar-overdue absolute top-1/2 h-4 min-w-px -translate-y-1/2 rounded-sm border"
-                          title={barTip}
-                          style={{ left: position(split.overdue.start), width: position(split.overdue.width) }} />
-                      )}
+                      {renderScheduleCard(task, tone, "task")}
                     </div>
                   </div>
                 );
@@ -270,6 +304,60 @@ export function Schedule({ plan, members, deadline }: {
           )}
         </div>
       </div>
+
+      {selectedScheduled && (() => {
+        const plannedTask = taskById.get(selectedScheduled.id);
+        const category = plannedTask ? taskCategory(plannedTask) : selectedScheduled.kanban_stage;
+        const member = memberById.get(selectedScheduled.assignee_id ?? "") ?? "Chưa phân công";
+        const tone = memberColorIndex(selectedScheduled.assignee_id, activeMembers);
+        const split = splitDeadlineInterval(selectedScheduled.start_day, selectedScheduled.end_day, deadlineBoundary);
+        const startIso = dateAtOffset(start, selectedScheduled.start_day);
+        const endIso = dateAtOffset(start, selectedScheduled.end_day - 1);
+        return (
+          <section className="gantt-detail-card" aria-label={`Chi tiết ${selectedScheduled.id}`}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span data-tone={tone} className="gantt-mini-avatar" style={{ background: "var(--card-avatar-bg)", color: "var(--card-avatar-ink)" }} aria-hidden="true">
+                  {memberInitials(member)}
+                </span>
+                <span translate="no" className="font-mono text-xs text-zinc-400">{selectedScheduled.id}</span>
+                <h5 className="font-semibold">{selectedScheduled.name}</h5>
+                {category && <span className="gantt-cat">{category}</span>}
+                {split.overdueDays > 0 && <span className="badge badge-danger">Vượt hạn {split.overdueDays} ngày</span>}
+              </div>
+              <button type="button" className="button quiet icon-button" aria-label="Đóng chi tiết công việc"
+                onClick={() => setSelectedTaskId(null)}>
+                <X size={15} aria-hidden="true" />
+              </button>
+            </div>
+            <dl className="gantt-detail-grid">
+              <div>
+                <dt className="helper">Người phụ trách</dt>
+                <dd className="font-medium">{member}</dd>
+              </div>
+              <div>
+                <dt className="helper">Khoảng ngày</dt>
+                <dd className="font-medium tabular-nums">{formatDate(startIso)} – {formatDate(endIso)}</dd>
+              </div>
+              <div>
+                <dt className="helper">Thời lượng</dt>
+                <dd className="font-medium tabular-nums">
+                  {recovery && plannedTask?.status === "Doing"
+                    ? `Còn ${selectedScheduled.duration} ngày (ước tính ${plannedTask.duration} ngày)`
+                    : `${selectedScheduled.duration} ngày`}
+                </dd>
+              </div>
+              <div>
+                <dt className="helper">Tiên quyết &amp; chờ</dt>
+                <dd className="font-medium">
+                  {selectedScheduled.dependencies.length ? selectedScheduled.dependencies.join(", ") : "Không có"}
+                  {selectedScheduled.queue_wait_days > 0 ? ` · Chờ ${selectedScheduled.queue_wait_days} ngày` : ""}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        );
+      })()}
     </div>
   );
 }
