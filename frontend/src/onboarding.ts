@@ -1,3 +1,7 @@
+import { formatDate } from "./calendar.ts";
+import type { CompletionDateConflict } from "./progressReport";
+import type { StatusDependencyConflict } from "./progressReview";
+
 export type TourId = "getting-started" | "recovery";
 export type TourStepId =
   | "open-setup"
@@ -58,6 +62,9 @@ export interface TourProgressSignals {
   hasPlanningProposal: boolean;
   hasAccepted: boolean;
   hasProgressStatusChange: boolean;
+  statusDependencyConflict: StatusDependencyConflict | undefined;
+  completionDateConflict: CompletionDateConflict | undefined;
+  lockedTasks: ReadonlySet<string>;
   hasReportDate: boolean;
   hasAllProgressEntries: boolean;
   missingProgressTaskIds: readonly string[];
@@ -70,6 +77,7 @@ export interface StepGuardState {
   ready: boolean;
   warning?: string;
   fixStepId?: TourStepId;
+  fixTask?: { id: string; field: "status" | "finish" };
   fixLabel?: string;
 }
 
@@ -417,7 +425,9 @@ export function computeAutoAdvance(
   }
 
   if (currentIndex === 0) {
-    return !prev.hasProgressStatusChange && next.hasProgressStatusChange ? 1 : null;
+    if (!next.hasAccepted || next.statusDependencyConflict || next.completionDateConflict) return null;
+    return next.hasProgressStatusChange &&
+      (!prev.hasProgressStatusChange || prev.statusDependencyConflict || prev.completionDateConflict) ? 1 : null;
   }
   if (currentIndex === 1) {
     return !prev.hasReportDate && next.hasReportDate ? 2 : null;
@@ -555,6 +565,37 @@ export function evaluateStepGuard(
       ready: false,
       warning: "Cần chấp nhận lịch ban đầu ở tab Kế hoạch trước khi báo cáo tiến độ.",
     };
+  }
+  const checksProgress = stepId === "update-status" || stepId === "propose-recovery";
+  if (checksProgress && signals.statusDependencyConflict) {
+    const { task, dependencies } = signals.statusDependencyConflict;
+    const details = dependencies.slice(0, 3).map(({ id, task: dependency }) =>
+      dependency ? `${id} – ${dependency.name} (${dependency.status ?? "To Do"})` : `${id} (không tồn tại)`,
+    ).join(", ");
+    const more = dependencies.length > 3 ? ` (+${dependencies.length - 3} việc)` : "";
+    return {
+      ready: false,
+      warning: `${task.id} – ${task.name} đang ở ${task.status}, nhưng công việc tiên quyết chưa xong: ${details}${more}.`,
+      fixTask: { id: task.id, field: "status" },
+      fixLabel: `Đến thẻ ${task.id}`,
+    };
+  }
+  if (checksProgress && signals.completionDateConflict) {
+    const { task, finish, referenceDate, reason } = signals.completionDateConflict;
+    const date = formatDate(referenceDate);
+    const requirement = reason === "dependency"
+      ? `phải sau ngày hoàn thành của ${signals.completionDateConflict.dependency.id} – ${signals.completionDateConflict.dependency.name} (${date})`
+      : reason === "before-start"
+        ? `phải từ ngày bắt đầu dự án (${date}) trở đi`
+        : `không được sau ngày báo cáo (${date})`;
+    const warning = `Ngày hoàn thành của ${task.id} – ${task.name} (${formatDate(finish)}) ${requirement}.`;
+    if (!signals.lockedTasks.has(task.id)) {
+      return { ready: false, warning, fixTask: { id: task.id, field: "finish" }, fixLabel: `Đến ngày hoàn thành của ${task.id}` };
+    }
+    if (reason === "after-report") {
+      return { ready: false, warning, fixStepId: "report-date", fixLabel: "Đến ngày báo cáo" };
+    }
+    return { ready: false, warning };
   }
   if (stepId === "report-date" && !signals.hasReportDate) {
     return {

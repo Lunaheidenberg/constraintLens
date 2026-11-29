@@ -67,6 +67,12 @@ export function OnboardingTour({
   const step = steps[stepIndex] ?? steps[0];
   const guard = evaluateStepGuard(tourId, step.id, signals);
   const fixIndex = guard.fixStepId ? steps.findIndex((item) => item.id === guard.fixStepId) : -1;
+  const [focusedSelector, setFocusedSelector] = useState<string>();
+  const fixTask = guard.fixTask;
+  const fixSelector = fixTask && (fixTask.field === "status"
+    ? `[data-tour="recovery-kanban"] [data-kanban-task-id="${CSS.escape(fixTask.id)}"]`
+    : `[data-tour="progress-table"] [data-progress-task-id="${CSS.escape(fixTask.id)}"]`);
+  const focusTarget = focusedSelector === fixSelector ? focusedSelector : undefined;
   const prevSignalsRef = useRef<TourProgressSignals>(signals);
   const popoverRef = useRef<HTMLElement>(null);
   const [spotlight, setSpotlight] = useState<RectBox | null>(null);
@@ -90,6 +96,10 @@ export function OnboardingTour({
       onStepChange(next);
     }
   }, [tourId, phase, stepIndex, workspace, signals, onSoftHide, onComplete, onStepChange]);
+
+  useEffect(() => {
+    if (phase !== "active" || !focusTarget) setFocusedSelector(undefined);
+  }, [phase, focusTarget]);
 
   useEffect(() => {
     if (phase !== "active" && phase !== "welcome" && phase !== "complete") return;
@@ -128,7 +138,7 @@ export function OnboardingTour({
     };
 
     const measure = () => {
-      const primary = findVisibleTarget(step.selector);
+      const primary = findVisibleTarget(focusTarget) ?? findVisibleTarget(step.selector);
       const fallback = !primary ? findVisibleTarget(step.fallbackSelector) : null;
       const target = primary ?? fallback;
       setUsingFallback(!primary && Boolean(fallback));
@@ -214,6 +224,7 @@ export function OnboardingTour({
     step.id,
     step.selector,
     step.fallbackSelector,
+    focusTarget,
   ]);
 
   useLayoutEffect(() => {
@@ -311,6 +322,15 @@ export function OnboardingTour({
     onStepChange(nextIndex);
   }
 
+  function focusTaskField() {
+    const target = findVisibleTarget(fixSelector);
+    const control = target?.querySelector(fixTask?.field === "status" ? "select" : "input");
+    if (!control) return;
+    control.scrollIntoView({ block: "center", inline: "nearest" });
+    control.focus({ preventScroll: true });
+    setFocusedSelector(fixSelector);
+  }
+
   return (
     <>
       {spotlight && (
@@ -373,8 +393,9 @@ export function OnboardingTour({
         ) : !guard.ready && guard.warning ? (
           <div className="tour-guard mt-2" role="status">
             <span>{guard.warning}</span>
-            {fixIndex >= 0 && guard.fixLabel && (
-              <button type="button" className="text-link underline shrink-0" onClick={() => goToStep(fixIndex)}>
+            {(fixSelector || fixIndex >= 0) && guard.fixLabel && (
+              <button type="button" className="text-link underline shrink-0"
+                onClick={fixSelector ? focusTaskField : () => goToStep(fixIndex)}>
                 {guard.fixLabel}
               </button>
             )}

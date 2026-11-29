@@ -2,7 +2,7 @@
 
 ## Current State
 - **Branch:** `main` (local commits ahead of `origin/main`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone:** Soft-guard validation warnings & 1-click fix jumps across both onboarding tours (`evaluateStepGuard` in `onboarding.ts`, `.tour-guard` strip + `Xem trước bước sau` secondary button in `OnboardingTour.tsx`) (verified 2026-11-29).
+- **Latest milestone:** Recovery tour steps 1 and 5 flag unfinished prerequisites and invalid actual finish dates. Fix links focus the relevant Kanban status or progress date field. Step 1 stays open while a conflict exists (verified 2026-11-29).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
@@ -16,7 +16,7 @@
 - **Gantt & Comparison Redesign (`6dbf300`–`abab23e`):** Schedule & comparison cards (`data-tone="0..5"`, click-to-inspect detail card, dependency chain highlighting, day-interval zoom, 1-day Today band + edge-clamped flags), horizontal card breathing insets (`4px`/`3px`) separating bars from vertical day dividers, and synced `[ So sánh trước/sau | Xem lịch mới ]` toggle in `PlanComparison`.
 
 ## Verified Commands & Baseline (Windows PowerShell 5.1)
-- **Frontend build:** `cd frontend; npm.cmd run build` — **PASS**.
+- **Frontend build:** `cd frontend; npm.cmd run build` — **PASS**. Clean `npm ci` and build also passed in a temporary copy because the running Windows dev server had locked binaries in the worktree.
 - **Frontend test suite (Node 24 + Edge):**
   `cd frontend; $env:CONSTRAINTLENS_TEST_BROWSER = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"; node --test --test-concurrency=1` — **101/101 PASS**.
 - **Backend guide contract tests:** `.venv\Scripts\python.exe -m unittest tests/test_application_guide.py` — **14/14 PASS**.

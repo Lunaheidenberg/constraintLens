@@ -19,6 +19,11 @@ import {
   getTourSteps,
   RECOVERY_TOUR_STEPS,
 } from "../src/onboarding.ts";
+import { collectTaskProgress, findCompletionDateConflict } from "../src/progressReport.ts";
+import { statusDependencyConflicts } from "../src/progressReview.ts";
+
+const t5 = { id: "T5", name: "Frontend Checkout", status: "To Do", dependencies: [] };
+const t6 = { id: "T6", name: "Kiểm thử tích hợp", status: "Done", dependencies: ["T5"] };
 
 function installMemoryStorage() {
   const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
@@ -164,6 +169,9 @@ test("computeAutoAdvance handles edge-triggered transitions for Getting Started 
     hasPlanningProposal: false,
     hasAccepted: false,
     hasProgressStatusChange: false,
+    statusDependencyConflict: undefined,
+    completionDateConflict: undefined,
+    lockedTasks: new Set(),
     hasReportDate: false,
     hasAllProgressEntries: false,
     missingProgressTaskIds: [],
@@ -243,6 +251,11 @@ test("computeAutoAdvance handles edge-triggered transitions for Getting Started 
   assert.equal(computeAutoAdvance("recovery", 0, recBase, { ...recBase, hasProgressStatusChange: true }), 1);
 
   const recStatus = { ...recBase, hasProgressStatusChange: true };
+  const conflict = statusDependencyConflicts([t5, t6], recBase.lockedTasks).get("T6");
+  const blocked = { ...recStatus, statusDependencyConflict: conflict };
+  assert.equal(computeAutoAdvance("recovery", 0, recBase, blocked), null);
+  assert.equal(computeAutoAdvance("recovery", 0, blocked, blocked), null);
+  assert.equal(computeAutoAdvance("recovery", 0, blocked, recStatus), 1);
   assert.equal(computeAutoAdvance("recovery", 1, recStatus, { ...recStatus, hasReportDate: true }), 2);
 
   // Partial progress entries keep user on step 2 (report-entries)
@@ -306,6 +319,9 @@ test("evaluateStepGuard reports specific missing prerequisites and 1-click fix t
     hasPlanningProposal: false,
     hasAccepted: false,
     hasProgressStatusChange: false,
+    statusDependencyConflict: undefined,
+    completionDateConflict: undefined,
+    lockedTasks: new Set(),
     hasReportDate: false,
     hasAllProgressEntries: false,
     missingProgressTaskIds: [],
@@ -373,6 +389,54 @@ test("evaluateStepGuard reports specific missing prerequisites and 1-click fix t
     needsTodoConfirmation: false,
   });
   assert.equal(readyPropose.ready, true);
+
+  const recovery = { ...base, workspace: "recovery", hasAccepted: true, hasReportDate: true };
+  const guardedSteps = ["update-status", "propose-recovery"];
+  for (const status of ["Doing", "Done"]) {
+    const statusDependencyConflict = statusDependencyConflicts([t5, { ...t6, status }], recovery.lockedTasks).get("T6");
+    for (const step of guardedSteps) {
+      const guard = evaluateStepGuard("recovery", step, { ...recovery, statusDependencyConflict });
+      assert.equal(guard.ready, false);
+      assert.match(guard.warning, new RegExp(`T6 – Kiểm thử tích hợp đang ở ${status}.*T5 – Frontend Checkout \\(To Do\\)`));
+      assert.deepEqual(guard.fixTask, { id: "T6", field: "status" });
+    }
+  }
+
+  const tasks = [{ ...t5, status: "Done" }, t6];
+  assert.equal(statusDependencyConflicts(tasks, recovery.lockedTasks).size, 0);
+  assert.equal(statusDependencyConflicts([t5, t6], new Set(["T6"])).size, 0);
+
+  const lockedTasks = new Set(["T5"]);
+  const completed = new Map([["T5", { actual_finish_date: "2026-11-26" }]]);
+  const start = "2026-11-20";
+  const reportDate = "2026-11-29";
+  const checkFinish = (finishInput) => {
+    const { taskProgress } = collectTaskProgress(tasks, new Map([["T6", finishInput]]), completed);
+    return findCompletionDateConflict(tasks, taskProgress, start, reportDate);
+  };
+  for (const [finish, expectedWarning] of [
+    ["19/11/2026", /ngày bắt đầu dự án \(20\/11\/2026\)/],
+    ["30/11/2026", /ngày báo cáo \(29\/11\/2026\)/],
+    ["25/11/2026", /T5 – Frontend Checkout \(26\/11\/2026\)/],
+    ["26/11/2026", /T5 – Frontend Checkout \(26\/11\/2026\)/],
+  ]) {
+    const completionDateConflict = checkFinish(finish);
+    for (const step of guardedSteps) {
+      const guard = evaluateStepGuard("recovery", step, { ...recovery, lockedTasks, completionDateConflict });
+      assert.equal(guard.ready, false);
+      assert.match(guard.warning, /T6 – Kiểm thử tích hợp/);
+      assert.match(guard.warning, expectedWarning);
+      assert.deepEqual(guard.fixTask, { id: "T6", field: "finish" });
+    }
+    assert.equal(computeAutoAdvance("recovery", 0, recovery, {
+      ...recovery, hasProgressStatusChange: true, completionDateConflict,
+    }), null);
+  }
+  assert.equal(checkFinish(""), undefined);
+  assert.equal(checkFinish(reportDate.split("-").reverse().join("/")), undefined);
+  assert.equal(checkFinish("27/11/2026"), undefined);
+  const sameDayProgress = { T5: { actual_finish_date: start } };
+  assert.equal(findCompletionDateConflict(tasks, sameDayProgress, start, start), undefined);
 });
 
 test("computeSpotlightRect clamps safely within viewport edges", () => {

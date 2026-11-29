@@ -1,6 +1,6 @@
 # Development instructions
 
-- Work on one approved task at a time in the `feat/react-ui` worktree. Check the branch and Git status before editing. Preserve all local changes and user files.
+- Work on one approved task at a time on `main`. Check the branch and Git status before editing. Preserve all local changes and user files.
 - For explicitly approved implementation tasks, create a local Git commit after successful verification. Before committing, inspect `git status` and the complete staged diff. Stage only files directly related to the current task. Never stage secrets, `.env` files, generated build artifacts, dependency folders, or unrelated user changes. Run relevant tests and checks before committing. If tests fail or unexpected changes are present, do not commit. Report the issue and wait for approval. Use a descriptive Conventional Commit message. Report the commit hash and committed file list. Never push, merge, rebase, reset, clean, or force-push without explicit permission. Do not automatically begin the next task.
 - Use React + Vite, Python FastAPI, Gemini for parsing, Pydantic for data contracts, and Google OR-Tools CP-SAT for scheduling. See [the architecture documentation](.agent/rules/architecture.md) for the current architecture and approved roadmap.
 - Read [the progress checkpoint](.agent/CONTEXT_CHECKPOINT.md) at session start for current status, verified commands, and pitfalls; update it in-place (<= 120 lines) after verified milestones.

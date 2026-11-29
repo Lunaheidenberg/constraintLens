@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { Clock3, GripVertical, Link2, Pencil, Plus, Trash2, UserRound, UsersRound, X } from "lucide-react";
 import { HelpButton } from "./ApplicationGuide";
 import type { EditableTask } from "./draft";
+import type { StatusDependencyConflict } from "./progressReview";
 import type { KanbanStatus, ProjectMember, Task } from "./types";
 
 const STATUSES: KanbanStatus[] = ["To Do", "Doing", "Done"];
@@ -130,7 +131,8 @@ interface TaskListProps {
   onEdit: (index: number) => void;
 }
 
-export function Kanban({ tasks, members, lockedTasks, onEdit, onMove }: TaskListProps & {
+export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, onEdit, onMove }: TaskListProps & {
+  dependencyConflicts: ReadonlyMap<string, StatusDependencyConflict>;
   onMove: (index: number, status: KanbanStatus) => void;
 }) {
   const [dragging, setDragging] = useState<number | null>(null);
@@ -154,7 +156,6 @@ export function Kanban({ tasks, members, lockedTasks, onEdit, onMove }: TaskList
   }
 
   const taskById = new Map(tasks.map((item) => [item.id, item]));
-  const taskStatusById = new Map(tasks.map((item) => [item.id, item.status ?? "To Do"]));
 
   return (
     <>
@@ -195,11 +196,9 @@ export function Kanban({ tasks, members, lockedTasks, onEdit, onMove }: TaskList
                   {columnTasks.map(({ task, index }) => {
                     const member = members.find((item) => item.id === task.assignee_id);
                     const locked = lockedTasks.has(task.id);
-                    const incompleteDeps = !locked && (status === "Doing" || status === "Done")
-                      ? task.dependencies.filter((depId) => taskStatusById.get(depId) !== "Done")
-                      : [];
+                    const conflict = dependencyConflicts.get(task.id);
                     return (
-                      <li key={`${task.id}-${index}`} draggable={!locked}
+                      <li key={`${task.id}-${index}`} draggable={!locked} data-kanban-task-id={task.id}
                         onDragStart={(event) => {
                           if (locked) return;
                           event.dataTransfer.setData("text/plain", task.id);
@@ -249,9 +248,9 @@ export function Kanban({ tasks, members, lockedTasks, onEdit, onMove }: TaskList
                             </div>
                           )}
                         </div>
-                        {incompleteDeps.length > 0 && (
+                        {conflict && (
                           <p className="kanban-dep-warning" role="status">
-                            Cần hoàn thành tiên quyết {incompleteDeps.join(", ")} trước
+                            Cần hoàn thành tiên quyết {conflict.dependencies.map(({ id }) => id).join(", ")} trước
                           </p>
                         )}
                         <div className="mt-2 flex flex-wrap items-center justify-between gap-2" data-status-index={index}>

@@ -70,6 +70,38 @@ export function collectTaskProgress(
   return { taskProgress: Object.fromEntries(progress), errors };
 }
 
+export type CompletionDateConflict = { task: Task; finish: string; referenceDate: string } & (
+  | { reason: "before-start" | "after-report" }
+  | { reason: "dependency"; dependency: Task }
+);
+
+export function findCompletionDateConflict(
+  tasks: readonly Task[], progress: ProgressSnapshot["task_progress"], projectStart: string, reportDate: string,
+): CompletionDateConflict | undefined {
+  const doneTasks = new Map(tasks.filter((task) => task.status === "Done").map((task) => [task.id, task]));
+  const finishFor = (id: string) => {
+    const entry = progress[id];
+    return entry && "actual_finish_date" in entry ? entry.actual_finish_date : undefined;
+  };
+  for (const task of doneTasks.values()) {
+    const finish = finishFor(task.id);
+    if (!finish) continue;
+    if (projectStart && finish < projectStart) {
+      return { task, finish, reason: "before-start", referenceDate: projectStart };
+    }
+    if (reportDate && finish > reportDate) {
+      return { task, finish, reason: "after-report", referenceDate: reportDate };
+    }
+    for (const id of task.dependencies) {
+      const dependency = doneTasks.get(id);
+      const depFinish = finishFor(id);
+      if (dependency && id !== task.id && depFinish && finish <= depFinish) {
+        return { task, finish, dependency, reason: "dependency", referenceDate: depFinish };
+      }
+    }
+  }
+}
+
 export function hasProgressReportEdits(
   asOfInput: string, draft: ReturnType<typeof collectTaskProgress>, confirmed: ProgressSnapshot | null,
 ) {

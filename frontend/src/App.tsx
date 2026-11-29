@@ -19,8 +19,8 @@ import { PlanningInput, usePlanningAssistant } from "./PlanningAssistant";
 import { mergeConfirmedMembers, planningApplyBlock } from "./planning";
 import { assessDeadline, canAcceptProposal, comparisonPair, hasSolution, initialPlans, planReducer, type PlanState } from "./plans";
 import { ProgressEditor } from "./ProgressEditor";
-import { collectTaskProgress, hasProgressReportEdits, matchesReportedStatuses, parseRemainingDuration, progressFromPlan } from "./progressReport";
-import { hasUnscheduledStatusChanges, todoTasksDueForReview } from "./progressReview";
+import { collectTaskProgress, findCompletionDateConflict, hasProgressReportEdits, matchesReportedStatuses, parseRemainingDuration, progressFromPlan } from "./progressReport";
+import { hasUnscheduledStatusChanges, statusDependencyConflicts, todoTasksDueForReview } from "./progressReview";
 import {
   clearStoredWorkspace, exportFileName, loadOnboardingSeen, loadQuickStartCollapsed, loadRecoveryOnboardingSeen, loadStoredTheme, loadStoredWorkspace,
   parseWorkspaceJson, saveOnboardingSeen, saveQuickStartCollapsed, saveRecoveryOnboardingSeen, saveStoredTheme, saveStoredWorkspace, serializeWorkspace,
@@ -570,6 +570,7 @@ export default function App() {
   const statusChanges = hasUnscheduledStatusChanges(accepted, ir.tasks);
   const completed = new Map((confirmedProgress?.completedTasks ?? accepted?.recovery?.completed_tasks ?? []).map((task) => [task.id, task]));
   const lockedTasks = new Set(completed.keys());
+  const dependencyConflicts = statusDependencyConflicts(ir.tasks, lockedTasks);
   const confirmedAsOf = planningProgress?.progress_as_of_date ?? "";
   const minimumAsOf = confirmedAsOf > calendar.project_start_date ? confirmedAsOf : calendar.project_start_date;
   const validReportingDate = !!asOf && asOf >= minimumAsOf && asOf < "9999-12-31";
@@ -1733,6 +1734,7 @@ export default function App() {
               </div>
               {progressNotice}
               <Kanban key={instance} tasks={ir.tasks} members={members} lockedTasks={lockedTasks} onEdit={openTaskEditor}
+                dependencyConflicts={dependencyConflicts}
                 onMove={(index, status) => updateTask(index, { status }, false)} />
             </section>
             <ProgressEditor key={instance} calendar={calendar} tasks={ir.tasks} asOf={asOf} asOfInput={asOfInput} entries={entries} completed={completed}
@@ -2092,6 +2094,11 @@ export default function App() {
               setupReady,
               hasPlanningProposal: proposal?.source === "planning",
               hasAccepted: Boolean(accepted),
+              statusDependencyConflict: dependencyConflicts.values().next().value,
+              completionDateConflict: activeTourId === "recovery" && tourPhase === "active"
+                ? findCompletionDateConflict(ir.tasks, draftProgress.taskProgress, calendar.project_start_date, asOf)
+                : undefined,
+              lockedTasks,
               hasProgressStatusChange:
                 ir.tasks.some((task) => task.status === "Doing" || task.status === "Done") ||
                 !matchesReportedStatuses(ir.tasks, planningProgress),

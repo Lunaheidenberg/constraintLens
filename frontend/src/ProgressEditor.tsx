@@ -96,7 +96,7 @@ export function ProgressEditor(props: ProgressEditorProps) {
                   const invalid = value !== "" && actual === null;
                   const errorId = `remaining-duration-error-${task.id}`;
                   return (
-                    <tr key={task.id} className="align-top">
+                    <tr key={task.id} className="align-top" data-progress-task-id={task.id}>
                       <th scope="row" className="break-words p-2 font-medium">
                         <span className="mr-2 font-mono text-zinc-400">{task.id}</span>{task.name}
                         {status === "Doing" && <span className="helper mt-1 block font-normal">Ước tính ban đầu: {task.duration} ngày</span>}

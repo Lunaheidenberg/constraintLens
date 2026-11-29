@@ -225,11 +225,31 @@ function prepareRecoveryScenario() {
     todoReview().click();
     await waitFor(() => !pending(), "Rechecking the same To Do tasks did not clear the warning");
 
+    await click("Hướng dẫn tiến độ");
+    const moveT2 = () => find('select[aria-label^="Di chuyển T2:"]');
+    change(moveT2(), "Done");
+    await waitFor(() => find(".tour-guard")?.textContent.includes("T1 – Thiết kế biểu mẫu (To Do)"),
+      "Recovery tour did not flag an incomplete prerequisite");
+    check(find(".tour-popover").textContent.includes("Bước 1 / 6"), "Tour advanced despite the dependency conflict");
+    await click("Đến thẻ T2");
+    check(document.activeElement === moveT2(), "Fix button did not focus the blocked task's status");
+    change(moveT2(), "Doing");
     change(find('select[aria-label^="Di chuyển T1:"]'), "Done");
-    change(find('select[aria-label^="Di chuyển T2:"]'), "Doing");
+    await waitFor(() => find(".tour-popover")?.textContent.includes("Bước 2 / 6"), "Tour did not advance after fixing the conflict");
+    await click("Bỏ qua");
     change(find(".progress-dates input"), "21/11/2026");
     const firstFinish = await waitFor(() => actualFinish("T1"), "Missing T1 finish");
     change(firstFinish, "20/11/2026");
+    change(moveT2(), "Done");
+    const secondFinish = await waitFor(() => actualFinish("T2"), "Missing T2 finish");
+    change(secondFinish, "20/11/2026");
+    await click("Hướng dẫn tiến độ");
+    await waitFor(() => find(".tour-guard")?.textContent.includes("phải sau ngày hoàn thành của T1"),
+      "Recovery tour did not flag same-day prerequisite completion");
+    await click("Đến ngày hoàn thành của T2");
+    check(document.activeElement === secondFinish, "Fix button did not focus the incorrect finish date");
+    await click("Bỏ qua");
+    change(moveT2(), "Doing");
     await click("Kiểm tra tiến độ");
     await waitFor(() => find("#workspace-recovery").textContent.includes("Tiến độ hợp lệ."), "Progress validation did not finish");
     check(pending() && firstFinish.value === "20/11/2026", "Validation submitted the draft Done date");
