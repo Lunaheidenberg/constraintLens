@@ -1736,13 +1736,5 @@ export default function App() {
     </div>
   );
   // Help fields are siblings of the project edit-capture boundary, even when launched from a task dialog.
-  return (
-    <ApplicationGuide
-      workspace={workspace}
-      api={helpApi}
-      onStartTour={(tourId) => (tourId === "recovery" ? startRecoveryTour() : startOnboardingTour())}
-    >
-      {projectView}
-    </ApplicationGuide>
-  );
+  return <ApplicationGuide workspace={workspace} api={helpApi}>{projectView}</ApplicationGuide>;
 }

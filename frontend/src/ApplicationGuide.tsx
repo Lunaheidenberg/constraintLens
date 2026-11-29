@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { CircleHelp, Compass, LoaderCircle, X } from "lucide-react";
-import type { TourId } from "./onboarding";
+import { CircleHelp, LoaderCircle, X } from "lucide-react";
 import type { HelpAnswer, HelpSuggestion, Workspace } from "./types";
 
 export interface HelpApi {
@@ -23,50 +22,20 @@ export function HelpButton() {
   );
 }
 
-export function ApplicationGuide({
-  workspace,
-  api,
-  onStartTour,
-  children,
-}: {
-  workspace: Workspace;
-  api: HelpApi;
-  onStartTour?: (tourId: TourId) => void;
-  children: ReactNode;
-}) {
+export function ApplicationGuide({ workspace, api, children }: { workspace: Workspace; api: HelpApi; children: ReactNode }) {
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   return (
     <GuideLauncher.Provider value={setTrigger}>
       {children}
-      {trigger && (
-        <GuidePanel
-          workspace={workspace}
-          api={api}
-          onStartTour={onStartTour ? (tourId) => {
-            setTrigger(null);
-            onStartTour(tourId);
-          } : undefined}
-          onClose={() => {
-            setTrigger(null);
-            trigger.focus();
-          }}
-        />
-      )}
+      {trigger && <GuidePanel workspace={workspace} api={api} onClose={() => {
+        setTrigger(null);
+        trigger.focus();
+      }} />}
     </GuideLauncher.Provider>
   );
 }
 
-function GuidePanel({
-  workspace,
-  api,
-  onStartTour,
-  onClose,
-}: {
-  workspace: Workspace;
-  api: HelpApi;
-  onStartTour?: (tourId: TourId) => void;
-  onClose: () => void;
-}) {
+function GuidePanel({ workspace, api, onClose }: { workspace: Workspace; api: HelpApi; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const activeQuestion = useRef<AbortController | null>(null);
@@ -135,33 +104,6 @@ function GuidePanel({
         <p className="assistant-role-note">
           Chỉ giải đáp cách thao tác trong ConstraintLens. Để phân tích tiến độ, nguyên nhân trễ hạn hoặc thay đổi của dự án đang mở, hãy mở Trợ lý phân tích lịch tại phần lịch dự kiến hoặc So sánh kế hoạch.
         </p>
-        {onStartTour && (
-          <div className="guide-tour-box">
-            <span className="eyebrow">Hướng dẫn tương tác từng bước</span>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className="button"
-                onClick={() => {
-                  activeQuestion.current?.abort();
-                  onStartTour("getting-started");
-                }}
-              >
-                <Compass size={14} aria-hidden="true" /> Tạo lịch đầu tiên (5 bước)
-              </button>
-              <button
-                type="button"
-                className="button"
-                onClick={() => {
-                  activeQuestion.current?.abort();
-                  onStartTour("recovery");
-                }}
-              >
-                <Compass size={14} aria-hidden="true" /> Tiến độ &amp; lập lại lịch (4 bước)
-              </button>
-            </div>
-          </div>
-        )}
         <form onSubmit={(event) => { event.preventDefault(); void ask(question); }}>
           <label className="field" htmlFor="application-guide-question">Câu hỏi về cách sử dụng</label>
           <div className="guide-form-row">
