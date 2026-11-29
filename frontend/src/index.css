@@ -81,8 +81,8 @@
 
   :root[data-theme="light"] {
     color-scheme: light;
-    --canvas: #eef0f4;
-    --rail: #ffffff;
+    --canvas: #f7f8fb;
+    --rail: #eef0f4;
     --panel: #ffffff;
     --raised: #f7f8fa;
     --raised-hover: #eef0f5;
@@ -212,6 +212,12 @@
   .nav-indicator { flex: none; margin-left: auto; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--accent); }
   .nav-check + .nav-indicator { margin-left: 0.25rem; }
   .project-bar { background: var(--rail); border-bottom: 1px solid var(--line); }
+  :root[data-theme="light"] .project-bar { background: var(--panel); }
+  :root[data-theme="light"] .workspace-link[aria-current] {
+    background: #e5e6fb;
+    border-color: #c9ccf2;
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
   .project-bar-inner {
     display: flex;
     flex-wrap: wrap;
