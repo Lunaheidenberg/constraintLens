@@ -79,7 +79,7 @@ function prepareRecoveryScenario() {
   }
 
   window.fetch = async (url, options) => {
-    const path = new URL(url).pathname;
+    const path = new URL(url, window.location.href).pathname;
     const payload = options?.body && JSON.parse(options.body);
     if (path === "/api/presets") return json({ Mẫu: preset, Khác: { ...preset, project_name: "Dự án khác" } });
     if (path === "/api/validate" || path === "/api/reschedule/validate") return json({ valid: true, errors: [] });

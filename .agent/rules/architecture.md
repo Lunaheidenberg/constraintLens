@@ -6,7 +6,7 @@ React and Vite provide the scheduling interface. `frontend/src/main.tsx` mounts 
 
 The task table, Kanban board, and `ProgressEditor.tsx` read the same task statuses. Moving a task to **Done** does not assign an actual date. `Schedule.tsx` renders planned intervals in calendar dates and confirmed completions as points with no inferred start or historical duration. The first accepted schedule is the baseline. `plans.ts` keeps the baseline, accepted schedule, and current proposal separate. Only explicit acceptance of a current, solved proposal that meets the optional deadline replaces the accepted schedule. Input edits cancel in-flight requests and discard proposals. Project start and structural edits mark the accepted plan outdated. Status edits leave its intervals intact. Deadline edits re-evaluate the accepted finish against the current due date and can expose an existing late schedule for revision. The accepted schedule remains available for reference.
 
-The UI sends HTTP/JSON requests to FastAPI. `App.tsx` currently uses the absolute base URL `http://localhost:8000`. Vite serves the frontend on port 5173 and defines a proxy for relative `/api` requests. The absolute calls bypass that proxy. `run_dev.bat` starts Uvicorn on port 8000 and Vite for local development.
+The UI sends HTTP/JSON requests to FastAPI. `App.tsx` uses relative `/api` requests by default, which Vite proxies to the backend on port 8000. `VITE_API_BASE_URL` can set a separate API origin at frontend build time. `run_dev.bat` starts Uvicorn on port 8000 and Vite for local development.
 
 | Endpoint | Behavior |
 |---|---|

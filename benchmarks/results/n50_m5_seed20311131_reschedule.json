@@ -1,0 +1,922 @@
+{
+  "metadata": {
+    "case_id": "n50_m5_seed20311131",
+    "instance_sha256": "d1e139c4d6a0a942d5580a4728cea2f5687380bc86433668d58f064c8b6ce6aa",
+    "mode": "reschedule",
+    "task_count": 50,
+    "member_count": 5,
+    "seed": 20311131,
+    "repetition": 3,
+    "time_limit_sec": 2.0,
+    "deterministic_solver": true,
+    "solver_num_search_workers": 1,
+    "solver_random_seed": 20311131,
+    "status": "OPTIMAL",
+    "makespan_or_finish_day": 83,
+    "solve_time_ms": 15.364,
+    "wall_time_ms": 15.864,
+    "scheduled_task_count": 50,
+    "invariant_violations": "",
+    "base_commit_sha": "538cd3c9177b7908df6d051d46d5fe5d3f48e553",
+    "ortools_version": "9.15.6755",
+    "working_tree_diff_sha256": "b8008edff08645d72e699636a5617f3b785f514b77c0b2a950400cf0b0a3f69e",
+    "benchmark_script_sha256": "71eedfc90809456e7a2558c7bf6172e1e0e0bade5453a865c9462ae47b00bd97",
+    "python_version": "3.13.7",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "cpu": "12th Gen Intel(R) Core(TM) i5-1235U",
+    "lower_bound": 70,
+    "optimality_certified": true,
+    "solution_sha256": "3856f74307c1b0c5d05f67198e7d9f8674ba79ddca213e058dd931fda3959728"
+  },
+  "result": {
+    "project_start_date": "2025-12-31",
+    "target_deadline_date": null,
+    "project_finish_day_exclusive": 83,
+    "project_finish_date_exclusive": "2026-03-24",
+    "final_work_date": "2026-03-23",
+    "deadline_status": null,
+    "days_late": null,
+    "status": "OPTIMAL",
+    "progress_as_of_date": "2026-01-01",
+    "replanning_start_day": 2,
+    "replanning_start_date": "2026-01-02",
+    "remaining_horizon_days": 81,
+    "solve_time_ms": 15.364,
+    "scheduled_tasks": [
+      {
+        "id": "T1",
+        "name": "Synthetic task 1",
+        "kanban_stage": "Work",
+        "duration": 2,
+        "dependencies": [],
+        "start_day": 4,
+        "end_day": 6,
+        "assignee_id": "M1",
+        "earliest_ready_day": 2,
+        "queue_wait_days": 2,
+        "start_date": "2026-01-04",
+        "final_work_date": "2026-01-05",
+        "end_date_exclusive": "2026-01-06"
+      },
+      {
+        "id": "T2",
+        "name": "Synthetic task 2",
+        "kanban_stage": "Work",
+        "duration": 3,
+        "dependencies": [],
+        "start_day": 2,
+        "end_day": 5,
+        "assignee_id": "M5",
+        "earliest_ready_day": 2,
+        "queue_wait_days": 0,
+        "start_date": "2026-01-02",
+        "final_work_date": "2026-01-04",
+        "end_date_exclusive": "2026-01-05"
+      },
+      {
+        "id": "T3",
+        "name": "Synthetic task 3",
+        "kanban_stage": "Work",
+        "duration": 3,
+        "dependencies": [
+          "T1",
+          "T2"
+        ],
+        "start_day": 6,
+        "end_day": 9,
+        "assignee_id": "M1",
+        "earliest_ready_day": 6,
+        "queue_wait_days": 0,
+        "start_date": "2026-01-06",
+        "final_work_date": "2026-01-08",
+        "end_date_exclusive": "2026-01-09"
+      },
+      {
+        "id": "T4",
+        "name": "Synthetic task 4",
+        "kanban_stage": "Work",
+        "duration": 5,
+        "dependencies": [
+          "T1",
+          "T2",
+          "T3"
+        ],
+        "start_day": 21,
+        "end_day": 26,
+        "assignee_id": "M5",
+        "earliest_ready_day": 9,
+        "queue_wait_days": 12,
+        "start_date": "2026-01-21",
+        "final_work_date": "2026-01-25",
+        "end_date_exclusive": "2026-01-26"
+      },
+      {
+        "id": "T5",
+        "name": "Synthetic task 5",
+        "kanban_stage": "Work",
+        "duration": 6,
+        "dependencies": [
+          "T2",
+          "T3"
+        ],
+        "start_day": 9,
+        "end_day": 15,
+        "assignee_id": "M5",
+        "earliest_ready_day": 9,
+        "queue_wait_days": 0,
+        "start_date": "2026-01-09",
+        "final_work_date": "2026-01-14",
+        "end_date_exclusive": "2026-01-15"
+      },
+      {
+        "id": "T6",
+        "name": "Synthetic task 6",
+        "kanban_stage": "Work",
+        "duration": 4,
+        "dependencies": [
+          "T1",
+          "T3"
+        ],
+        "start_day": 11,
+        "end_day": 15,
+        "assignee_id": "M1",
+        "earliest_ready_day": 9,
+        "queue_wait_days": 2,
+        "start_date": "2026-01-11",
+        "final_work_date": "2026-01-14",
+        "end_date_exclusive": "2026-01-15"
+      },
+      {
+        "id": "T7",
+        "name": "Synthetic task 7",
+        "kanban_stage": "Work",
+        "duration": 2,
+        "dependencies": [],
+        "start_day": 2,
+        "end_day": 4,
+        "assignee_id": "M1",
+        "earliest_ready_day": 2,
+        "queue_wait_days": 0,
+        "start_date": "2026-01-02",
+        "final_work_date": "2026-01-03",
+        "end_date_exclusive": "2026-01-04"
+      },
+      {
+        "id": "T8",
+        "name": "Synthetic task 8",
+        "kanban_stage": "Work",
+        "duration": 1,
+        "dependencies": [
+          "T7"
+        ],
+        "start_day": 4,
+        "end_day": 5,
+        "assignee_id": "M4",
+        "earliest_ready_day": 4,
+        "queue_wait_days": 0,
+        "start_date": "2026-01-04",
+        "final_work_date": "2026-01-04",
+        "end_date_exclusive": "2026-01-05"
+      },
+      {
+        "id": "T9",
+        "name": "Synthetic task 9",
+        "kanban_stage": "Work",
+        "duration": 1,
+        "dependencies": [
+          "T1",
+          "T3",
+          "T8"
+        ],
+        "start_day": 9,
+        "end_day": 10,
+        "assignee_id": "M3",
+        "earliest_ready_day": 9,
+        "queue_wait_days": 0,
+        "start_date": "2026-01-09",
+        "final_work_date": "2026-01-09",
+        "end_date_exclusive": "2026-01-10"
+      },
+      {
+        "id": "T10",
+        "name": "Synthetic task 10",
+        "kanban_stage": "Work",
+        "duration": 6,
+        "dependencies": [
+          "T6",
+          "T8"
+        ],
+        "start_day": 15,
+        "end_day": 21,
+        "assignee_id": "M5",
+        "earliest_ready_day": 15,
+        "queue_wait_days": 0,
+        "start_date": "2026-01-15",
+        "final_work_date": "2026-01-20",
+        "end_date_exclusive": "2026-01-21"
+      },
+      {
+        "id": "T11",
+        "name": "Synthetic task 11",
+        "kanban_stage": "Work",
+        "duration": 7,
+        "dependencies": [
+          "T3",
+          "T5",
+          "T7"
+        ],
+        "start_day": 18,
+        "end_day": 25,
+        "assignee_id": "M3",
+        "earliest_ready_day": 15,
+        "queue_wait_days": 3,
+        "start_date": "2026-01-18",
+        "final_work_date": "2026-01-24",
+        "end_date_exclusive": "2026-01-25"
+      },
+      {
+        "id": "T12",
+        "name": "Synthetic task 12",
+        "kanban_stage": "Work",
+        "duration": 3,
+        "dependencies": [
+          "T11",
+          "T5"
+        ],
+        "start_day": 25,
+        "end_day": 28,
+        "assignee_id": "M4",
+        "earliest_ready_day": 25,
+        "queue_wait_days": 0,
+        "start_date": "2026-01-25",
+        "final_work_date": "2026-01-27",
+        "end_date_exclusive": "2026-01-28"
+      },
+      {
+        "id": "T13",
+        "name": "Synthetic task 13",
+        "kanban_stage": "Work",
+        "duration": 8,
+        "dependencies": [
+          "T9"
+        ],
+        "start_day": 10,
+        "end_day": 18,
+        "assignee_id": "M3",
+        "earliest_ready_day": 10,
+        "queue_wait_days": 0,
+        "start_date": "2026-01-10",
+        "final_work_date": "2026-01-17",
+        "end_date_exclusive": "2026-01-18"
+      },
+      {
+        "id": "T14",
+        "name": "Synthetic task 14",
+        "kanban_stage": "Work",
+        "duration": 1,
+        "dependencies": [],
+        "start_day": 10,
+        "end_day": 11,
+        "assignee_id": "M1",
+        "earliest_ready_day": 2,
+        "queue_wait_days": 8,
+        "start_date": "2026-01-10",
+        "final_work_date": "2026-01-10",
+        "end_date_exclusive": "2026-01-11"
+      },
+      {
+        "id": "T15",
+        "name": "Synthetic task 15",
+        "kanban_stage": "Work",
+        "duration": 5,
+        "dependencies": [
+          "T10",
+          "T14",
+          "T7"
+        ],
+        "start_day": 25,
+        "end_day": 30,
+        "assignee_id": "M3",
+        "earliest_ready_day": 21,
+        "queue_wait_days": 4,
+        "start_date": "2026-01-25",
+        "final_work_date": "2026-01-29",
+        "end_date_exclusive": "2026-01-30"
+      },
+      {
+        "id": "T16",
+        "name": "Synthetic task 16",
+        "kanban_stage": "Work",
+        "duration": 2,
+        "dependencies": [
+          "T12",
+          "T14",
+          "T15"
+        ],
+        "start_day": 31,
+        "end_day": 33,
+        "assignee_id": "M2",
+        "earliest_ready_day": 30,
+        "queue_wait_days": 1,
+        "start_date": "2026-01-31",
+        "final_work_date": "2026-02-01",
+        "end_date_exclusive": "2026-02-02"
+      },
+      {
+        "id": "T17",
+        "name": "Synthetic task 17",
+        "kanban_stage": "Work",
+        "duration": 3,
+        "dependencies": [],
+        "start_day": 2,
+        "end_day": 5,
+        "assignee_id": "M2",
+        "earliest_ready_day": 2,
+        "queue_wait_days": 0,
+        "start_date": "2026-01-02",
+        "final_work_date": "2026-01-04",
+        "end_date_exclusive": "2026-01-05"
+      },
+      {
+        "id": "T18",
+        "name": "Synthetic task 18",
+        "kanban_stage": "Work",
+        "duration": 6,
+        "dependencies": [
+          "T11",
+          "T13",
+          "T17"
+        ],
+        "start_day": 25,
+        "end_day": 31,
+        "assignee_id": "M2",
+        "earliest_ready_day": 25,
+        "queue_wait_days": 0,
+        "start_date": "2026-01-25",
+        "final_work_date": "2026-01-30",
+        "end_date_exclusive": "2026-01-31"
+      },
+      {
+        "id": "T19",
+        "name": "Synthetic task 19",
+        "kanban_stage": "Work",
+        "duration": 3,
+        "dependencies": [
+          "T11",
+          "T16"
+        ],
+        "start_day": 33,
+        "end_day": 36,
+        "assignee_id": "M2",
+        "earliest_ready_day": 33,
+        "queue_wait_days": 0,
+        "start_date": "2026-02-02",
+        "final_work_date": "2026-02-04",
+        "end_date_exclusive": "2026-02-05"
+      },
+      {
+        "id": "T20",
+        "name": "Synthetic task 20",
+        "kanban_stage": "Work",
+        "duration": 1,
+        "dependencies": [
+          "T15",
+          "T18",
+          "T19"
+        ],
+        "start_day": 36,
+        "end_day": 37,
+        "assignee_id": "M2",
+        "earliest_ready_day": 36,
+        "queue_wait_days": 0,
+        "start_date": "2026-02-05",
+        "final_work_date": "2026-02-05",
+        "end_date_exclusive": "2026-02-06"
+      },
+      {
+        "id": "T21",
+        "name": "Synthetic task 21",
+        "kanban_stage": "Work",
+        "duration": 4,
+        "dependencies": [
+          "T13",
+          "T16",
+          "T17"
+        ],
+        "start_day": 33,
+        "end_day": 37,
+        "assignee_id": "M1",
+        "earliest_ready_day": 33,
+        "queue_wait_days": 0,
+        "start_date": "2026-02-02",
+        "final_work_date": "2026-02-05",
+        "end_date_exclusive": "2026-02-06"
+      },
+      {
+        "id": "T22",
+        "name": "Synthetic task 22",
+        "kanban_stage": "Work",
+        "duration": 8,
+        "dependencies": [
+          "T16",
+          "T18",
+          "T19"
+        ],
+        "start_day": 48,
+        "end_day": 56,
+        "assignee_id": "M5",
+        "earliest_ready_day": 36,
+        "queue_wait_days": 12,
+        "start_date": "2026-02-17",
+        "final_work_date": "2026-02-24",
+        "end_date_exclusive": "2026-02-25"
+      },
+      {
+        "id": "T23",
+        "name": "Synthetic task 23",
+        "kanban_stage": "Work",
+        "duration": 8,
+        "dependencies": [
+          "T16",
+          "T19"
+        ],
+        "start_day": 40,
+        "end_day": 48,
+        "assignee_id": "M5",
+        "earliest_ready_day": 36,
+        "queue_wait_days": 4,
+        "start_date": "2026-02-09",
+        "final_work_date": "2026-02-16",
+        "end_date_exclusive": "2026-02-17"
+      },
+      {
+        "id": "T24",
+        "name": "Synthetic task 24",
+        "kanban_stage": "Work",
+        "duration": 8,
+        "dependencies": [],
+        "start_day": 15,
+        "end_day": 23,
+        "assignee_id": "M1",
+        "earliest_ready_day": 2,
+        "queue_wait_days": 13,
+        "start_date": "2026-01-15",
+        "final_work_date": "2026-01-22",
+        "end_date_exclusive": "2026-01-23"
+      },
+      {
+        "id": "T25",
+        "name": "Synthetic task 25",
+        "kanban_stage": "Work",
+        "duration": 7,
+        "dependencies": [
+          "T20",
+          "T24"
+        ],
+        "start_day": 37,
+        "end_day": 44,
+        "assignee_id": "M1",
+        "earliest_ready_day": 37,
+        "queue_wait_days": 0,
+        "start_date": "2026-02-06",
+        "final_work_date": "2026-02-12",
+        "end_date_exclusive": "2026-02-13"
+      },
+      {
+        "id": "T26",
+        "name": "Synthetic task 26",
+        "kanban_stage": "Work",
+        "duration": 3,
+        "dependencies": [
+          "T18",
+          "T20"
+        ],
+        "start_day": 37,
+        "end_day": 40,
+        "assignee_id": "M5",
+        "earliest_ready_day": 37,
+        "queue_wait_days": 0,
+        "start_date": "2026-02-06",
+        "final_work_date": "2026-02-08",
+        "end_date_exclusive": "2026-02-09"
+      },
+      {
+        "id": "T27",
+        "name": "Synthetic task 27",
+        "kanban_stage": "Work",
+        "duration": 5,
+        "dependencies": [
+          "T26"
+        ],
+        "start_day": 40,
+        "end_day": 45,
+        "assignee_id": "M4",
+        "earliest_ready_day": 40,
+        "queue_wait_days": 0,
+        "start_date": "2026-02-09",
+        "final_work_date": "2026-02-13",
+        "end_date_exclusive": "2026-02-14"
+      },
+      {
+        "id": "T28",
+        "name": "Synthetic task 28",
+        "kanban_stage": "Work",
+        "duration": 6,
+        "dependencies": [
+          "T21",
+          "T23",
+          "T27"
+        ],
+        "start_day": 48,
+        "end_day": 54,
+        "assignee_id": "M2",
+        "earliest_ready_day": 48,
+        "queue_wait_days": 0,
+        "start_date": "2026-02-17",
+        "final_work_date": "2026-02-22",
+        "end_date_exclusive": "2026-02-23"
+      },
+      {
+        "id": "T29",
+        "name": "Synthetic task 29",
+        "kanban_stage": "Work",
+        "duration": 2,
+        "dependencies": [
+          "T23",
+          "T25"
+        ],
+        "start_day": 48,
+        "end_day": 50,
+        "assignee_id": "M4",
+        "earliest_ready_day": 48,
+        "queue_wait_days": 0,
+        "start_date": "2026-02-17",
+        "final_work_date": "2026-02-18",
+        "end_date_exclusive": "2026-02-19"
+      },
+      {
+        "id": "T30",
+        "name": "Synthetic task 30",
+        "kanban_stage": "Work",
+        "duration": 6,
+        "dependencies": [
+          "T22",
+          "T28"
+        ],
+        "start_day": 57,
+        "end_day": 63,
+        "assignee_id": "M1",
+        "earliest_ready_day": 56,
+        "queue_wait_days": 1,
+        "start_date": "2026-02-26",
+        "final_work_date": "2026-03-03",
+        "end_date_exclusive": "2026-03-04"
+      },
+      {
+        "id": "T31",
+        "name": "Synthetic task 31",
+        "kanban_stage": "Work",
+        "duration": 2,
+        "dependencies": [
+          "T27",
+          "T29",
+          "T30"
+        ],
+        "start_day": 63,
+        "end_day": 65,
+        "assignee_id": "M4",
+        "earliest_ready_day": 63,
+        "queue_wait_days": 0,
+        "start_date": "2026-03-04",
+        "final_work_date": "2026-03-05",
+        "end_date_exclusive": "2026-03-06"
+      },
+      {
+        "id": "T32",
+        "name": "Synthetic task 32",
+        "kanban_stage": "Work",
+        "duration": 5,
+        "dependencies": [],
+        "start_day": 4,
+        "end_day": 9,
+        "assignee_id": "M3",
+        "earliest_ready_day": 2,
+        "queue_wait_days": 2,
+        "start_date": "2026-01-04",
+        "final_work_date": "2026-01-08",
+        "end_date_exclusive": "2026-01-09"
+      },
+      {
+        "id": "T33",
+        "name": "Synthetic task 33",
+        "kanban_stage": "Work",
+        "duration": 3,
+        "dependencies": [
+          "T25",
+          "T26",
+          "T31"
+        ],
+        "start_day": 68,
+        "end_day": 71,
+        "assignee_id": "M1",
+        "earliest_ready_day": 65,
+        "queue_wait_days": 3,
+        "start_date": "2026-03-09",
+        "final_work_date": "2026-03-11",
+        "end_date_exclusive": "2026-03-12"
+      },
+      {
+        "id": "T34",
+        "name": "Synthetic task 34",
+        "kanban_stage": "Work",
+        "duration": 7,
+        "dependencies": [
+          "T29"
+        ],
+        "start_day": 50,
+        "end_day": 57,
+        "assignee_id": "M1",
+        "earliest_ready_day": 50,
+        "queue_wait_days": 0,
+        "start_date": "2026-02-19",
+        "final_work_date": "2026-02-25",
+        "end_date_exclusive": "2026-02-26"
+      },
+      {
+        "id": "T35",
+        "name": "Synthetic task 35",
+        "kanban_stage": "Work",
+        "duration": 2,
+        "dependencies": [
+          "T31"
+        ],
+        "start_day": 65,
+        "end_day": 67,
+        "assignee_id": "M5",
+        "earliest_ready_day": 65,
+        "queue_wait_days": 0,
+        "start_date": "2026-03-06",
+        "final_work_date": "2026-03-07",
+        "end_date_exclusive": "2026-03-08"
+      },
+      {
+        "id": "T36",
+        "name": "Synthetic task 36",
+        "kanban_stage": "Work",
+        "duration": 1,
+        "dependencies": [
+          "T35"
+        ],
+        "start_day": 67,
+        "end_day": 68,
+        "assignee_id": "M5",
+        "earliest_ready_day": 67,
+        "queue_wait_days": 0,
+        "start_date": "2026-03-08",
+        "final_work_date": "2026-03-08",
+        "end_date_exclusive": "2026-03-09"
+      },
+      {
+        "id": "T37",
+        "name": "Synthetic task 37",
+        "kanban_stage": "Work",
+        "duration": 7,
+        "dependencies": [
+          "T35"
+        ],
+        "start_day": 72,
+        "end_day": 79,
+        "assignee_id": "M2",
+        "earliest_ready_day": 67,
+        "queue_wait_days": 5,
+        "start_date": "2026-03-13",
+        "final_work_date": "2026-03-19",
+        "end_date_exclusive": "2026-03-20"
+      },
+      {
+        "id": "T38",
+        "name": "Synthetic task 38",
+        "kanban_stage": "Work",
+        "duration": 1,
+        "dependencies": [
+          "T31",
+          "T35"
+        ],
+        "start_day": 67,
+        "end_day": 68,
+        "assignee_id": "M1",
+        "earliest_ready_day": 67,
+        "queue_wait_days": 0,
+        "start_date": "2026-03-08",
+        "final_work_date": "2026-03-08",
+        "end_date_exclusive": "2026-03-09"
+      },
+      {
+        "id": "T39",
+        "name": "Synthetic task 39",
+        "kanban_stage": "Work",
+        "duration": 7,
+        "dependencies": [
+          "T32"
+        ],
+        "start_day": 9,
+        "end_day": 16,
+        "assignee_id": "M4",
+        "earliest_ready_day": 9,
+        "queue_wait_days": 0,
+        "start_date": "2026-01-09",
+        "final_work_date": "2026-01-15",
+        "end_date_exclusive": "2026-01-16"
+      },
+      {
+        "id": "T40",
+        "name": "Synthetic task 40",
+        "kanban_stage": "Work",
+        "duration": 4,
+        "dependencies": [
+          "T38"
+        ],
+        "start_day": 68,
+        "end_day": 72,
+        "assignee_id": "M2",
+        "earliest_ready_day": 68,
+        "queue_wait_days": 0,
+        "start_date": "2026-03-09",
+        "final_work_date": "2026-03-12",
+        "end_date_exclusive": "2026-03-13"
+      },
+      {
+        "id": "T41",
+        "name": "Synthetic task 41",
+        "kanban_stage": "Work",
+        "duration": 1,
+        "dependencies": [
+          "T37"
+        ],
+        "start_day": 79,
+        "end_day": 80,
+        "assignee_id": "M5",
+        "earliest_ready_day": 79,
+        "queue_wait_days": 0,
+        "start_date": "2026-03-20",
+        "final_work_date": "2026-03-20",
+        "end_date_exclusive": "2026-03-21"
+      },
+      {
+        "id": "T42",
+        "name": "Synthetic task 42",
+        "kanban_stage": "Work",
+        "duration": 2,
+        "dependencies": [
+          "T34",
+          "T40"
+        ],
+        "start_day": 72,
+        "end_day": 74,
+        "assignee_id": "M4",
+        "earliest_ready_day": 72,
+        "queue_wait_days": 0,
+        "start_date": "2026-03-13",
+        "final_work_date": "2026-03-14",
+        "end_date_exclusive": "2026-03-15"
+      },
+      {
+        "id": "T43",
+        "name": "Synthetic task 43",
+        "kanban_stage": "Work",
+        "duration": 3,
+        "dependencies": [
+          "T36",
+          "T40",
+          "T42"
+        ],
+        "start_day": 74,
+        "end_day": 77,
+        "assignee_id": "M1",
+        "earliest_ready_day": 74,
+        "queue_wait_days": 0,
+        "start_date": "2026-03-15",
+        "final_work_date": "2026-03-17",
+        "end_date_exclusive": "2026-03-18"
+      },
+      {
+        "id": "T44",
+        "name": "Synthetic task 44",
+        "kanban_stage": "Work",
+        "duration": 2,
+        "dependencies": [
+          "T36",
+          "T39"
+        ],
+        "start_day": 68,
+        "end_day": 70,
+        "assignee_id": "M4",
+        "earliest_ready_day": 68,
+        "queue_wait_days": 0,
+        "start_date": "2026-03-09",
+        "final_work_date": "2026-03-10",
+        "end_date_exclusive": "2026-03-11"
+      },
+      {
+        "id": "T45",
+        "name": "Synthetic task 45",
+        "kanban_stage": "Work",
+        "duration": 6,
+        "dependencies": [
+          "T43"
+        ],
+        "start_day": 77,
+        "end_day": 83,
+        "assignee_id": "M3",
+        "earliest_ready_day": 77,
+        "queue_wait_days": 0,
+        "start_date": "2026-03-18",
+        "final_work_date": "2026-03-23",
+        "end_date_exclusive": "2026-03-24"
+      },
+      {
+        "id": "T46",
+        "name": "Synthetic task 46",
+        "kanban_stage": "Work",
+        "duration": 1,
+        "dependencies": [
+          "T39",
+          "T41"
+        ],
+        "start_day": 80,
+        "end_day": 81,
+        "assignee_id": "M4",
+        "earliest_ready_day": 80,
+        "queue_wait_days": 0,
+        "start_date": "2026-03-21",
+        "final_work_date": "2026-03-21",
+        "end_date_exclusive": "2026-03-22"
+      },
+      {
+        "id": "T47",
+        "name": "Synthetic task 47",
+        "kanban_stage": "Work",
+        "duration": 8,
+        "dependencies": [],
+        "start_day": 30,
+        "end_day": 38,
+        "assignee_id": "M3",
+        "earliest_ready_day": 2,
+        "queue_wait_days": 28,
+        "start_date": "2026-01-30",
+        "final_work_date": "2026-02-06",
+        "end_date_exclusive": "2026-02-07"
+      },
+      {
+        "id": "T48",
+        "name": "Synthetic task 48",
+        "kanban_stage": "Work",
+        "duration": 2,
+        "dependencies": [],
+        "start_day": 2,
+        "end_day": 4,
+        "assignee_id": "M3",
+        "earliest_ready_day": 2,
+        "queue_wait_days": 0,
+        "start_date": "2026-01-02",
+        "final_work_date": "2026-01-03",
+        "end_date_exclusive": "2026-01-04"
+      },
+      {
+        "id": "T49",
+        "name": "Synthetic task 49",
+        "kanban_stage": "Work",
+        "duration": 2,
+        "dependencies": [
+          "T43",
+          "T48"
+        ],
+        "start_day": 77,
+        "end_day": 79,
+        "assignee_id": "M5",
+        "earliest_ready_day": 77,
+        "queue_wait_days": 0,
+        "start_date": "2026-03-18",
+        "final_work_date": "2026-03-19",
+        "end_date_exclusive": "2026-03-20"
+      },
+      {
+        "id": "T50",
+        "name": "Synthetic task 50",
+        "kanban_stage": "Work",
+        "duration": 1,
+        "dependencies": [],
+        "start_day": 9,
+        "end_day": 10,
+        "assignee_id": "M1",
+        "earliest_ready_day": 2,
+        "queue_wait_days": 7,
+        "start_date": "2026-01-09",
+        "final_work_date": "2026-01-09",
+        "end_date_exclusive": "2026-01-10"
+      }
+    ],
+    "completed_tasks": [],
+    "errors": []
+  }
+}

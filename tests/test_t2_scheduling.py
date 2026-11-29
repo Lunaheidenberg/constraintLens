@@ -1,4 +1,5 @@
 import json
+import time
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -8,7 +9,7 @@ from ortools.sat.python import cp_model
 
 from api import app
 from models import KanbanConfig, ProjectMember, SchedulingIR, Task
-from solver import solve_schedule
+from solver import _INT64_MIN, _objective_domain_bounds, _lexicographic_weight, _solve_intervals, solve_schedule
 
 
 def member_project() -> SchedulingIR:
@@ -33,6 +34,53 @@ def unassigned_project() -> SchedulingIR:
 
 
 class MemberSchedulingTests(unittest.TestCase):
+    def test_lexicographic_weight_exceeds_the_full_secondary_objective_swing(self):
+        for boundary, horizon, task_count in ((0, 5, 1), (0, 10, 4), (7, 19, 8)):
+            with self.subTest(boundary=boundary, horizon=horizon, task_count=task_count):
+                secondary_swing = task_count * (horizon - boundary)
+                weight, lower, upper = _objective_domain_bounds(horizon, boundary, task_count)
+                self.assertEqual(weight, secondary_swing + 1)
+                self.assertEqual(lower, boundary * (weight + task_count))
+                self.assertEqual(upper, horizon * (weight + task_count))
+                # Even a worst-case rise in sum(start_times) leaves a strict
+                # objective improvement when makespan drops by one.
+                self.assertGreater(weight - secondary_swing, 0)
+                self.assertGreaterEqual(lower, 0)
+                self.assertLessEqual(upper, (1 << 63) - 1)
+
+    def test_rejects_objective_bounds_that_can_overflow_cp_sat_int64(self):
+        ir = member_project()
+        ir.tasks = [Task(id="Huge", name="Huge", duration=3_100_000_000,
+                         kanban_stage="Build", assignee_id="alex")]
+
+        with patch("solver.cp_model.CpModel") as model:
+            result = solve_schedule(ir, scheduling_mode="member")
+
+        model.assert_not_called()
+        self.assertEqual(result.status, "INVALID_INPUT")
+        self.assertIn("64-bit", " ".join(result.errors))
+
+    def test_rejects_unsupported_negative_boundary_before_model_construction(self):
+        ir = member_project()
+        task = Task(id="Huge", name="Huge", duration=4_000_000_000,
+                    kanban_stage="Build", assignee_id="alex")
+        ir.tasks = [task]
+
+        # B=-3e9 makes the full-domain objective lower bound less than INT64_MIN.
+        weight, lower, upper = _objective_domain_bounds(1_000_000_000, -3_000_000_000, 1)
+        self.assertGreater(weight, 0)
+        self.assertLess(lower, _INT64_MIN)
+        self.assertLessEqual(upper, (1 << 63) - 1)
+        with patch("solver.cp_model.CpModel") as model:
+            result = _solve_intervals(
+                ir, ir.tasks, {task.id: task.duration}, "member", 10.0, time.perf_counter(),
+                boundary=-3_000_000_000,
+            )
+
+        model.assert_not_called()
+        self.assertEqual(result.status, "INVALID_INPUT")
+        self.assertIn("64-bit", " ".join(result.errors))
+
     def test_same_member_tasks_cannot_overlap_across_categories(self):
         ir = member_project()
         ir.tasks[1].assignee_id = "alex"

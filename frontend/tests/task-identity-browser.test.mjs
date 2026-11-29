@@ -19,7 +19,7 @@ function prepareTaskIdentityScenario() {
   const provided = { kind: "description" };
   window.confirm = () => true;
   window.fetch = async (url, options) => {
-    const path = new URL(url).pathname;
+    const path = new URL(url, window.location.href).pathname;
     const body = options?.body && JSON.parse(options.body);
     if (path === "/api/presets") return json({
       Bookstore: preset, Other: { ...preset, project_name: "Other" }, Empty: { ...preset, project_name: "Empty", tasks: [] },

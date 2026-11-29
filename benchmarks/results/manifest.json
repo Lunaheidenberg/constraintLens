@@ -1,0 +1,83 @@
+{
+  "synthetic_data": true,
+  "seed_base": 20261129,
+  "repetitions": 3,
+  "time_limit_sec": 2.0,
+  "base_commit_sha": "538cd3c9177b7908df6d051d46d5fe5d3f48e553",
+  "ortools_version": "9.15.6755",
+  "deterministic_solver": true,
+  "solver_num_search_workers": 1,
+  "working_tree_diff_sha256": "b8008edff08645d72e699636a5617f3b785f514b77c0b2a950400cf0b0a3f69e",
+  "benchmark_script_sha256": "71eedfc90809456e7a2558c7bf6172e1e0e0bade5453a865c9462ae47b00bd97",
+  "artifact_sha256": {
+    "summary.csv": "8078f0f13d7431dfa14ae5bbaa77d1296caecb06ff91ccbc7b895290d9cbda09",
+    "instances/n100_m10_seed20361129.json": "7ccd59020dbff9d93c8351362a56859f5a2205dee2ac1a889d9c89e95733b632",
+    "instances/n100_m10_seed20361130.json": "e8d4cc3c37447b3c996b5f525f29b14933dabc5cd8f5fa0294a226fdf7e4573d",
+    "instances/n100_m10_seed20361131.json": "98978365a2e3be1283c74359220c16c2e62071fe03f31117c6d5dea8dad4c79b",
+    "instances/n10_m3_seed20271129.json": "52b9a1e5cb857cf5ba0f5ec351120c76634fdf63f0c89037e96fe1c699285e72",
+    "instances/n10_m3_seed20271130.json": "b04ef1cfe15fd3537c62a94a2eca4ffd2690a36cb7dce100fed73f3260f73682",
+    "instances/n10_m3_seed20271131.json": "91c362769575d20bc2717e6a28e35ff0d412002b1a052aa9c73f37d30133cc56",
+    "instances/n20_m5_seed20281129.json": "c67211f33613eefc1a8565e8610505f6619715a2ca7e8cc61c14927f47678fd0",
+    "instances/n20_m5_seed20281130.json": "28cd59e1daa01e6070aedd62e14f18b7224758036c8622feeef6bb0a761be660",
+    "instances/n20_m5_seed20281131.json": "bd5677e6c80c6d12833497aa7d8895d60ae23aa30e851499e1f7dd9a003033a3",
+    "instances/n50_m5_seed20311129.json": "daac9f7ce3e0687626f6755a6cac570f8462eeb981cbd3d736f670d57a9691c3",
+    "instances/n50_m5_seed20311130.json": "3ecfff6e78ef2667ed2e1558f43fb75b4b664ee4fe05af70eeadd13679cb88f4",
+    "instances/n50_m5_seed20311131.json": "4103818cc2037b575fa6707c6944a0c495ee56903ec679a8096eef3bb6f0bee3",
+    "n100_m10_seed20361129_initial.json": "38f7d05f66b5844116556b17fb05db0e649b0478ecc16cceeef67f4c9beac52f",
+    "n100_m10_seed20361129_reschedule.json": "1042a6286cb58ad5af6be7da83c0e05dc9849c7b1eeb1596859bbc344b13a894",
+    "n100_m10_seed20361130_initial.json": "8f63a76c559cc9ec80dddabd151a6490f5175f49044bd73d56ae85ac79fc7dd6",
+    "n100_m10_seed20361130_reschedule.json": "0740d2643f80e50e5d5f0e75c248d05ce36a66292943acd4631d87e47af0557a",
+    "n100_m10_seed20361131_initial.json": "70c83f1752aa55dd106a44332778e928e44df4aa7240f1cc0637042c125b9243",
+    "n100_m10_seed20361131_reschedule.json": "fb7aaaf66b5df381946a4bb85f532577b0531266198bc11066e83b03d0b4f764",
+    "n10_m3_seed20271129_initial.json": "37b1adb445776387973dbef2d70dd0c8a51ee079dae124bc3f4d9977409485a5",
+    "n10_m3_seed20271129_reschedule.json": "1e5705855241c60cbd82115766516f5172b4b04243bb585070ff2b5b9bda5507",
+    "n10_m3_seed20271130_initial.json": "8ae27f5de7d2418adfd35926498e521d10665158a592d08a9198a0bf21c14d6a",
+    "n10_m3_seed20271130_reschedule.json": "39463481d49d4673ea84f6327571de1d641ac043d7ed7d4676534cf37db4d01f",
+    "n10_m3_seed20271131_initial.json": "9880254327cd52f2935515ce4812f0b40ae3742672ea5aae2b59b2a9486ce55a",
+    "n10_m3_seed20271131_reschedule.json": "d4baf8c87a5aaf2e35f18cfa2e0e27826c015c763123eddf673f0706a2eaf65c",
+    "n20_m5_seed20281129_initial.json": "c7efcb719c6a7d38e181f006418c4a4eef7e9480f26ed30184eea7024fe2ca52",
+    "n20_m5_seed20281129_reschedule.json": "9ef9bde4cdce7d03c75d0e53c2d386ee1cdb705343249275aa4644ebe6fc422f",
+    "n20_m5_seed20281130_initial.json": "28c01c919caf0ed8828ee5f6a2fff95f7a065ad709668800c85ab9a97d5c36c1",
+    "n20_m5_seed20281130_reschedule.json": "85a2e36947e66ea021474ff52fe1dd7a3a84ee37f959af1e4a0d55b0e8e32fe0",
+    "n20_m5_seed20281131_initial.json": "f2d8d16e3de9cb7de6ba58d2d364f334a085854e48594c341721eb53b438aa2c",
+    "n20_m5_seed20281131_reschedule.json": "060eb686a3bbdb9d8116c504be3d56ad534af9e0fad3b0899d4afc4cd62abd05",
+    "n50_m5_seed20311129_initial.json": "ae936fff7d94431b3e76fcf4f76cb1673adb62b798c96a0a772da4e6c67f4b1f",
+    "n50_m5_seed20311129_reschedule.json": "116d5544ec8b1dfe8be7ca9086ac33be674be3b0fb1d5234b4e1bcf911dfa8d4",
+    "n50_m5_seed20311130_initial.json": "6669c93995e18f1bbcfc5c16752f288617abe137722c1ade6557bd87c369a4b2",
+    "n50_m5_seed20311130_reschedule.json": "9a79340f8b907ff19d4ad2eb6571a766b6dd5f36a14c4f390a0a818a60b352d7",
+    "n50_m5_seed20311131_initial.json": "9340e92711a11f57e8121388d310100be3ba5c03aa0834ec0c02de3967511137",
+    "n50_m5_seed20311131_reschedule.json": "2bb9e1bcdb415f5a0346d5a2ca648999cd334beaeebd048a60f8ea9e5f8ac05e"
+  },
+  "supporting_file_sha256": {
+    "benchmarks/README.md": "de96fa5dbd9a27d62b65c33070119c56215eee2e8dc864151d3559d4969d1c93",
+    "tests/test_benchmarks.py": "7e30a7f48053f1dbee72d0b320505abc7f9198342e60c7ca6411dcb1758fdf93",
+    "solver.py": "beee26596e761029cb65f200448a77ee43c60d277a3920abf09c6fb378a43a30",
+    "models.py": "8dbe3c7cec8f8e76534a80d126bc64c8d9c853f9a8a609448303e7eaa4471359",
+    "project_calendar.py": "5389b16d546c10bf6fb4ea90dc7117f343eafc56c76458a6d211efee5d5c9c3d",
+    "pyproject.toml": "bbfce3add83742e1fd3b36856b3a9e5858e1ebf6b9ba081318868d4f7d88e330",
+    "uv.lock": "7dc20fba4a527bfa8e4e5f5a3cc4d7f26b754c1b5f3d5402ce344cf8c8b62cce"
+  },
+  "python_version": "3.13.7",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "cpu": "12th Gen Intel(R) Core(TM) i5-1235U",
+  "sizes": [
+    [
+      10,
+      3
+    ],
+    [
+      20,
+      5
+    ],
+    [
+      50,
+      5
+    ],
+    [
+      100,
+      10
+    ]
+  ],
+  "case_count": 24,
+  "raw_output": "one JSON file per run"
+}

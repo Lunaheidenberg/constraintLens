@@ -19,7 +19,7 @@ import { Kanban, Members, TaskDialog, TaskTable, taskCategory } from "./ProjectE
 import { Schedule } from "./Schedule";
 import type { PresetsMap, ProgressSnapshot, ProjectCalendar, RescheduleRequest, RescheduleResult, SchedulingIR, SolveRequest, SolveResponse, Task, ValidateResponse, Workspace } from "./types";
 
-const API_BASE = "http://localhost:8000";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 
 const EMPTY_PROJECT: SchedulingIR = {
   project_name: "Dự án mới",
@@ -61,7 +61,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     response = await fetch(API_BASE + path, options);
   } catch (error) {
     if (options?.signal?.aborted) throw error;
-    throw new Error("Không kết nối được API. Kiểm tra máy chủ tại cổng 8000 rồi thử lại.");
+    throw new Error("Không kết nối được API. Kiểm tra máy chủ rồi thử lại.");
   }
   if (!response.ok) {
     const data = await response.json().catch(() => null);

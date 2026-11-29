@@ -1,5 +1,44 @@
 # ConstraintLens scheduling
 
+## Local setup
+
+Requirements: Python 3.13 (managed by `uv` from `.python-version`), `uv`, Node.js 24, and npm. From the repository root:
+
+```bash
+uv sync --locked
+uv run uvicorn api:app --reload --port 8000
+```
+
+In another terminal, start the React application:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open the Vite URL shown in the terminal. Vite proxies `/api` to `http://localhost:8000`. Configure `GEMINI_API_KEY` in the backend environment only for Gemini-backed planning and help; presets, validation, scheduling, and local FAQs work without it. For the full endpoint and model settings, see the sections below.
+
+## Verification and synthetic benchmark
+
+```bash
+uv run --locked python -m unittest discover -s tests
+uv run --locked python validator.py
+uv run --locked python solver.py
+cd frontend
+npm ci
+npm test
+npm run build
+```
+
+`npm test` uses Node.js 24; browser regression cases run only when `CONSTRAINTLENS_TEST_BROWSER` points to a supported browser executable. The deterministic synthetic benchmark runs four task/member sizes and writes reproducible JSON instances, per-run raw results, a CSV summary, and environment metadata:
+
+```bash
+uv run --locked python benchmarks/run_benchmarks.py --repetitions 3 --time-limit 2
+```
+
+Benchmark inputs are synthetic diagnostics, not real-world project results. Solver `OPTIMAL` indicates CP-SAT certified the model objective; `FEASIBLE` is not an optimality proof.
+
 `POST /api/solve` accepts a `SchedulingIR` directly or under `ir`. Both forms accept `scheduling_mode`, `target_deadline`, and `time_limit_sec` alongside the other top-level fields.
 
 - `scheduling_mode: "member"` requires a valid `assignee_id` on every task. Assignment and dependency errors come back as `result.status: "INVALID_INPUT"` with task-specific details in `result.errors`. Use `POST /api/validate?require_assignments=true` to check the same rules before solving.
@@ -10,6 +49,8 @@
 ## React planning workflow
 
 Load a preset or create a Gemini draft, add members, and choose a member for each task. React validates the project with `require_assignments=true` and sends the confirmed input with `scheduling_mode: "member"`. Gantt shows planned intervals, and the Kanban board tracks progress independently. The legacy Streamlit workflow and API compatibility fields remain available.
+
+The React client uses relative `/api` requests by default, so local Vite development uses the configured proxy and same-origin deployments need no frontend setting. For a separate API host, set `VITE_API_BASE_URL` at frontend build time (for example, `https://api.example.com`); do not include a trailing slash.
 
 The FastAPI draft and planning endpoints read `GEMINI_API_KEY` on the server. They use `gemini-3.6-flash` when `GEMINI_DRAFT_MODEL` is unset or blank. Set it to a model ID to override the default.
 

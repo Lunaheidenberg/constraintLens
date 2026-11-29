@@ -94,6 +94,18 @@ class RescheduleTests(unittest.TestCase):
         self.assertLessEqual(first.end_day, second.start_day)
         self.assertEqual(result.remaining_horizon_days, 6)
 
+    def test_multiple_doing_tasks_on_same_member_use_remaining_durations_without_overlap(self):
+        ir = project(task("A", 3, status="Doing"), task("B", 4, status="Doing"))
+        progress = snapshot(A={"remaining_duration": 2}, B={"remaining_duration": 3})
+
+        result = reschedule_project(ir, CALENDAR, progress)
+
+        self.assertEqual(result.status, "OPTIMAL")
+        self.assertEqual({item.id: item.duration for item in result.scheduled_tasks}, {"A": 2, "B": 3})
+        first, second = sorted(result.scheduled_tasks, key=lambda item: item.start_day)
+        self.assertGreaterEqual(first.start_day, result.replanning_start_day)
+        self.assertLessEqual(first.end_day, second.start_day)
+
     def test_r5_different_members_can_run_in_parallel(self):
         result = reschedule_project(project(task("A", 3), task("B", 3, "an")), CALENDAR, snapshot())
         self.assertEqual([t.start_day for t in result.scheduled_tasks], [3, 3])

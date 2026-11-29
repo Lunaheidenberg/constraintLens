@@ -1,0 +1,179 @@
+{
+  "metadata": {
+    "case_id": "n10_m3_seed20271129",
+    "instance_sha256": "cfb9cb945e46aae9a2dfb303b183e4380c30be173f1120add8fe62ac4e6b1645",
+    "mode": "initial",
+    "task_count": 10,
+    "member_count": 3,
+    "seed": 20271129,
+    "repetition": 1,
+    "time_limit_sec": 2.0,
+    "deterministic_solver": true,
+    "solver_num_search_workers": 1,
+    "solver_random_seed": 20271129,
+    "status": "OPTIMAL",
+    "makespan_or_finish_day": 19,
+    "solve_time_ms": 5.601,
+    "wall_time_ms": 5.783,
+    "scheduled_task_count": 10,
+    "invariant_violations": "",
+    "base_commit_sha": "538cd3c9177b7908df6d051d46d5fe5d3f48e553",
+    "ortools_version": "9.15.6755",
+    "working_tree_diff_sha256": "b8008edff08645d72e699636a5617f3b785f514b77c0b2a950400cf0b0a3f69e",
+    "benchmark_script_sha256": "71eedfc90809456e7a2558c7bf6172e1e0e0bade5453a865c9462ae47b00bd97",
+    "python_version": "3.13.7",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "cpu": "12th Gen Intel(R) Core(TM) i5-1235U",
+    "lower_bound": 19,
+    "optimality_certified": true,
+    "solution_sha256": "518d37327b5b4960f660a653029a0c7330ea60b23dd1cb0dfb25e268ae238ba0"
+  },
+  "result": {
+    "scheduling_mode": "member",
+    "status": "OPTIMAL",
+    "makespan": 19,
+    "solve_time_ms": 5.601,
+    "scheduled_tasks": [
+      {
+        "id": "T1",
+        "name": "Synthetic task 1",
+        "kanban_stage": "Work",
+        "duration": 4,
+        "dependencies": [],
+        "start_day": 0,
+        "end_day": 4,
+        "assignee_id": "M1",
+        "earliest_ready_day": 0,
+        "queue_wait_days": 0
+      },
+      {
+        "id": "T2",
+        "name": "Synthetic task 2",
+        "kanban_stage": "Work",
+        "duration": 3,
+        "dependencies": [],
+        "start_day": 0,
+        "end_day": 3,
+        "assignee_id": "M3",
+        "earliest_ready_day": 0,
+        "queue_wait_days": 0
+      },
+      {
+        "id": "T3",
+        "name": "Synthetic task 3",
+        "kanban_stage": "Work",
+        "duration": 3,
+        "dependencies": [
+          "T1",
+          "T2"
+        ],
+        "start_day": 4,
+        "end_day": 7,
+        "assignee_id": "M1",
+        "earliest_ready_day": 4,
+        "queue_wait_days": 0
+      },
+      {
+        "id": "T4",
+        "name": "Synthetic task 4",
+        "kanban_stage": "Work",
+        "duration": 3,
+        "dependencies": [
+          "T3"
+        ],
+        "start_day": 7,
+        "end_day": 10,
+        "assignee_id": "M1",
+        "earliest_ready_day": 7,
+        "queue_wait_days": 0
+      },
+      {
+        "id": "T5",
+        "name": "Synthetic task 5",
+        "kanban_stage": "Work",
+        "duration": 4,
+        "dependencies": [],
+        "start_day": 0,
+        "end_day": 4,
+        "assignee_id": "M2",
+        "earliest_ready_day": 0,
+        "queue_wait_days": 0
+      },
+      {
+        "id": "T6",
+        "name": "Synthetic task 6",
+        "kanban_stage": "Work",
+        "duration": 3,
+        "dependencies": [],
+        "start_day": 10,
+        "end_day": 13,
+        "assignee_id": "M1",
+        "earliest_ready_day": 0,
+        "queue_wait_days": 10
+      },
+      {
+        "id": "T7",
+        "name": "Synthetic task 7",
+        "kanban_stage": "Work",
+        "duration": 8,
+        "dependencies": [
+          "T2",
+          "T5"
+        ],
+        "start_day": 4,
+        "end_day": 12,
+        "assignee_id": "M2",
+        "earliest_ready_day": 4,
+        "queue_wait_days": 0
+      },
+      {
+        "id": "T8",
+        "name": "Synthetic task 8",
+        "kanban_stage": "Work",
+        "duration": 5,
+        "dependencies": [
+          "T2",
+          "T7"
+        ],
+        "start_day": 13,
+        "end_day": 18,
+        "assignee_id": "M1",
+        "earliest_ready_day": 12,
+        "queue_wait_days": 1
+      },
+      {
+        "id": "T9",
+        "name": "Synthetic task 9",
+        "kanban_stage": "Work",
+        "duration": 7,
+        "dependencies": [
+          "T5",
+          "T7"
+        ],
+        "start_day": 12,
+        "end_day": 19,
+        "assignee_id": "M2",
+        "earliest_ready_day": 12,
+        "queue_wait_days": 0
+      },
+      {
+        "id": "T10",
+        "name": "Synthetic task 10",
+        "kanban_stage": "Work",
+        "duration": 5,
+        "dependencies": [
+          "T3",
+          "T5"
+        ],
+        "start_day": 7,
+        "end_day": 12,
+        "assignee_id": "M3",
+        "earliest_ready_day": 7,
+        "queue_wait_days": 0
+      }
+    ],
+    "stage_metrics": [],
+    "bottleneck_stages": [],
+    "errors": []
+  }
+}
