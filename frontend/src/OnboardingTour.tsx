@@ -22,6 +22,17 @@ function findVisibleTarget(selector: string | undefined): HTMLElement | null {
   return el;
 }
 
+function sameRect(a: RectBox | null, b: RectBox | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    Math.abs(a.top - b.top) < 0.5 &&
+    Math.abs(a.left - b.left) < 0.5 &&
+    Math.abs(a.width - b.width) < 0.5 &&
+    Math.abs(a.height - b.height) < 0.5
+  );
+}
+
 export function OnboardingTour({
   tourId,
   phase,
@@ -95,13 +106,32 @@ export function OnboardingTour({
       return;
     }
 
+    let rafId = 0;
+    let trackUntil = 0;
+    let observedTarget: HTMLElement | null = null;
+    let observer: ResizeObserver | null = null;
+
+    const observeTargetChain = (target: HTMLElement | null) => {
+      if (!observer || target === observedTarget) return;
+      observedTarget = target;
+      observer.disconnect();
+      observer.observe(document.body);
+      let node: HTMLElement | null = target;
+      while (node) {
+        observer.observe(node);
+        if (node === document.body) break;
+        node = node.parentElement;
+      }
+    };
+
     const measure = () => {
       const primary = findVisibleTarget(step.selector);
       const fallback = !primary ? findVisibleTarget(step.fallbackSelector) : null;
       const target = primary ?? fallback;
       setUsingFallback(!primary && Boolean(fallback));
+      observeTargetChain(target);
       if (!target) {
-        setSpotlight(null);
+        setSpotlight((prev) => (prev === null ? prev : null));
         return null;
       }
       const rect = target.getBoundingClientRect();
@@ -109,9 +139,28 @@ export function OnboardingTour({
         { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
         { width: window.innerWidth, height: window.innerHeight },
       );
-      setSpotlight(box);
+      setSpotlight((prev) => (sameRect(prev, box) ? prev : box));
       return target;
     };
+
+    const tick = () => {
+      rafId = 0;
+      measure();
+      if (performance.now() < trackUntil) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const trackFor = (durationMs: number) => {
+      measure();
+      const nextDeadline = performance.now() + durationMs;
+      if (nextDeadline > trackUntil) trackUntil = nextDeadline;
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => trackFor(320)) : null;
 
     const targetEl = measure();
     if (targetEl) {
@@ -130,29 +179,20 @@ export function OnboardingTour({
       }
     }
 
-    let rafId = 0;
-    const startTime = performance.now();
-    const tick = () => {
-      measure();
-      if (performance.now() - startTime < 420) {
-        rafId = window.requestAnimationFrame(tick);
-      }
-    };
-    rafId = window.requestAnimationFrame(tick);
+    trackFor(560);
 
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => measure()) : null;
-    if (observer) {
-      if (targetEl) observer.observe(targetEl);
-      observer.observe(document.body);
-    }
-
+    const handleMotionEnd = () => trackFor(180);
     window.addEventListener("scroll", measure, true);
-    window.addEventListener("resize", measure);
+    window.addEventListener("resize", handleMotionEnd);
+    window.addEventListener("animationend", handleMotionEnd, true);
+    window.addEventListener("transitionend", handleMotionEnd, true);
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
       observer?.disconnect();
       window.removeEventListener("scroll", measure, true);
-      window.removeEventListener("resize", measure);
+      window.removeEventListener("resize", handleMotionEnd);
+      window.removeEventListener("animationend", handleMotionEnd, true);
+      window.removeEventListener("transitionend", handleMotionEnd, true);
     };
   }, [
     tourId,
