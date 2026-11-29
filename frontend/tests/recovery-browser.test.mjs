@@ -180,6 +180,8 @@ function prepareRecoveryScenario() {
     await click("Thiết lập dự án");
     change(find(".setup-calendar-fields input"), "20/11/2026");
     change(find(".setup-calendar-fields .date-field:nth-child(2) input"), "26/11/2026");
+    find('button[aria-label="Đóng cửa sổ thiết lập"]')?.click();
+    await pause();
     await go("recovery");
     check(!button("Trợ lý phân tích lịch"), "Empty project offered Recovery without a schedule");
     await go("planning");
@@ -437,8 +439,11 @@ function prepareRecoveryScenario() {
     await go("setup");
     change(find(".setup-source select"), "Mẫu");
     await pause();
+    await click("Thiết lập dự án");
     change(find(".setup-calendar-fields input"), "20/11/2026");
     change(find(".setup-calendar-fields .date-field:nth-child(2) input"), "26/11/2026");
+    find('button[aria-label="Đóng cửa sổ thiết lập"]')?.click();
+    await pause();
     await go("planning");
     await click("Tính lịch ban đầu");
     await waitFor(proposal, "Initial desktop proposal missing");

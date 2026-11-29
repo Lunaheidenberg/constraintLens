@@ -268,10 +268,12 @@ function prepareBrowserScenario() {
     await waitFor(() => find("#project-heading").textContent === "Trang nhận đơn", "Validated draft was not applied");
     check(calls.filter(({ path }) => path === "/api/parse/confirm")[1].payload.tasks[1].duration === 2,
       "Reopening the draft lost the manual edit");
-    check(find(".setup-calendar-fields input").value === "20/11/2026" && find(".member-list").textContent.includes("Minh"),
+    check(find(".planning-calendar-fields input").value === "20/11/2026" && find(".project-counts").textContent.includes("1 thành viên"),
       "Applying a draft discarded the calendar or member roster");
 
     await click("Thiết lập");
+    await click("Tạo công việc");
+    await click("Mô tả cho AI");
     await describe("Lỗi nhà cung cấp");
     await waitFor(() => find('[role="alert"]')?.textContent.includes("Gemini tạm thời"), "Provider error was not shown");
     check(find("#planning-description").value === "Lỗi nhà cung cấp", "Provider error cleared the description");
@@ -285,11 +287,14 @@ function prepareBrowserScenario() {
     await editingGuide.close();
     check(name.closest("dialog").open && name.value === "Việc tạo thủ công", "Help reset or closed the task being edited");
     await click("Lưu công việc");
+    find('button[aria-label="Đóng cửa sổ thiết lập"]')?.click();
+    await pause();
     await click("Kế hoạch");
     await waitFor(() => find("#workspace-planning").textContent.includes("Việc tạo thủ công"), "Manual task was not saved");
     check(calls.slice(callsBeforeManual).every(({ path }) => path.startsWith("/api/help/")), "Manual entry depended on Gemini");
 
     await click("Thiết lập");
+    await click("Tạo công việc");
     await click("Mô tả cho AI");
     await waitFor(() => find("#planning-apply-blocked")?.textContent.includes("chưa có công việc"), "Early apply-blocked notice missing");
     check(find(".ai-status-btn")?.textContent.includes("Gemini: Sẵn sàng"), "Gemini status badge missing");
@@ -299,9 +304,13 @@ function prepareBrowserScenario() {
     finishDraftFailure();
     await waitFor(() => find('[role="alert"]')?.textContent.includes("quá thời gian"), "Active project request did not show failure");
     check(confirms === 2 && find("#project-heading").textContent === "Trang nhận đơn", "Failed generation replaced the active project");
+    find('button[aria-label="Đóng cửa sổ thiết lập"]')?.click();
+    await pause();
     await click("Kế hoạch");
     await waitFor(() => find("#workspace-planning").textContent.includes("Việc tạo thủ công"), "Failed generation removed an existing task");
     await click("Thiết lập");
+    await click("Tạo công việc");
+    await click("Mô tả cho AI");
     await click("Sửa mô tả");
     await describe("Thử lại với dự án mới.");
     await click("Bỏ qua tất cả");
@@ -312,8 +321,10 @@ function prepareBrowserScenario() {
     check(button("Áp dụng bản nháp").disabled, "Active project was not protected");
     check(confirms === 2 && find("#project-heading").textContent === "Trang nhận đơn", "Preview modified the active project");
 
-    await click("1. Thành viên & Ngày");
+    await click("Thiết lập dự án");
     change(find('.setup-calendar-fields .date-field:nth-child(2) input'), "30/11/2026");
+    find('button[aria-label="Đóng cửa sổ thiết lập"]')?.click();
+    await pause();
     await click("Kế hoạch");
     for (const select of document.querySelectorAll('#workspace-planning select[aria-label^="Người phụ trách"]')) {
       change(select, select.options[1].value);

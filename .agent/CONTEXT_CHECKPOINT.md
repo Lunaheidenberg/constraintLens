@@ -2,14 +2,14 @@
 
 ## Current State
 - **Branch:** `main` (local commits ahead of `origin/main`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone:** 2-step Setup wizard + `Tạo khung dự án` task scaffolding + collapsed test-preset disclosure (verified 2026-11-29).
+- **Latest milestone:** Animated 2-step Setup modal wizard (gated on basics + sliding-pill transitions) + JSON in Setup + direct header `Dự án mới` (verified 2026-11-29).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
   - [docs/ui-ux-contract.md](../docs/ui-ux-contract.md) — UI labels, 5 states, and UX invariants.
 
 ## Completed Milestones (Verified Locally)
-- **Setup & Persistence (`21c9986`, `a863b8b`, `6544842`, `8e11362`, `82dca2d`, `827b644`, current):** Compact Setup Hub (`Thiết lập dự án` 2-step wizard: Step 1 Members & Calendar → Step 2 Manual `[Tạo khung dự án (count/list, projectScaffold.ts) + Thêm thủ công]` or `Mô tả cho AI`, collapsed test-presets `<details>`), `localStorage` auto-save, JSON export/import (`projectStorage.ts`), `DateField` quick controls, and 2 production-safe interactive spotlight tours (`onboarding.ts`, `OnboardingTour.tsx`).
+- **Setup & Persistence (`21c9986`, `a863b8b`, `6544842`, `8e11362`, `82dca2d`, `827b644`, `8921240`, current):** Compact Setup Hub (`Nhập JSON` / `Xuất JSON` inline, summary strip, collapsed test-presets `<details>`), direct header `Dự án mới` button, animated 2-step Setup modal (Step 1 Members & Start Date gates Step 2 Manual `[Tạo khung dự án / Thêm thủ công]` ↔ `Mô tả cho AI` with sliding-pill & stage transitions), `localStorage` auto-save, `DateField` quick controls, and 2 interactive spotlight tours (`onboarding.ts`, `OnboardingTour.tsx`).
 - **Planning, Kanban & Progress (`85d35ad`–`08f1fa1`):** Inline table edits (name/duration/category/deps/assignee), full-card Kanban drag with prerequisite hover tooltips, explicit 1-click Done/Doing quick-fill (never auto-assigning `actual_finish_date`), sticky proposal actions, split `ApplicationGuide` vs. `RecoveryAssistant` side drawer with `TL;DR`.
 - **AI Planning & BYOK (`3e9a017`, `0ef014f`, `fe77552`):** `/api/ai/status`, flexible dotenv, Zero-Server-Knowledge direct-browser BYOK (`byokGemini.ts`, React memory only, Gemini 3.x models only).
 - **UI Polish & Light/Dark Theme (`04f10ab`, `dc1ad90`):** Header `Tệp dự án` dropdown, `?tab=` URL sync, WCAG touch targets/a11y polish, Light/Dark toggle with `document.startViewTransition` circular reveal & anti-FOUC script in `frontend/index.html`.
