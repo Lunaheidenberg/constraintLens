@@ -77,6 +77,8 @@ export function OnboardingTour({
   const finishedWithoutAcceptance = phase === "complete-without-acceptance";
   const tourCompleted = phase === "complete" || finishedWithoutAcceptance;
   const guard = evaluateStepGuard(tourId, step.id, signals);
+  const canFinishWithoutAcceptance = comparingRecovery &&
+    (!signals.hasRecoveryProposal || (showingAcceptance && guard.revisePlan));
   const fixIndex = guard.fixStepId ? steps.findIndex((item) => item.id === guard.fixStepId) : -1;
   const [focusedSelector, setFocusedSelector] = useState<string>();
   const fixTask = guard.fixTask;
@@ -318,7 +320,9 @@ export function OnboardingTour({
             : isRecovery ? "Bạn đã nắm trọn quy trình Tiến độ!" : "Bạn đã tạo xong lịch đầu tiên!"}
         </h3>
         <p className="helper mt-1">
-          {finishedWithoutAcceptance ? "Lịch đề xuất chưa được áp dụng." : isRecovery
+          {finishedWithoutAcceptance
+            ? signals.hasRecoveryProposal ? "Lịch đề xuất chưa được áp dụng." : "Bạn có thể mở lại hướng dẫn trong tab Tiến độ."
+            : isRecovery
             ? "Bạn có thể tiếp tục cập nhật Kanban, điều chỉnh ngày báo cáo và xem lịch sử các bản lịch đã chấp nhận."
             : "Hãy bấm vào từng thẻ trên biểu đồ Gantt để xem chuỗi phụ thuộc, hoặc chuyển sang tab Tiến độ khi dự án bắt đầu thực thi."}
         </p>
@@ -462,9 +466,10 @@ export function OnboardingTour({
                 Tiếp tục <ArrowRight size={14} aria-hidden="true" />
               </button>
             )}
-            {showingAcceptance && guard.revisePlan && (
-              <button type="button" className="button" onClick={() => onComplete("complete-without-acceptance")}>
-                Kết thúc hướng dẫn
+            {canFinishWithoutAcceptance && (
+              <button type="button" className={signals.hasRecoveryProposal ? "button" : "button primary"}
+                onClick={() => onComplete("complete-without-acceptance")}>
+                {signals.hasRecoveryProposal ? "Kết thúc hướng dẫn" : "Hoàn thành hướng dẫn"}
               </button>
             )}
           </div>

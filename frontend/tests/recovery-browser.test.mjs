@@ -198,6 +198,15 @@ function prepareRecoveryScenario() {
     await pause();
     await go("recovery");
     check(!button("Trợ lý phân tích lịch"), "Empty project offered Recovery without a schedule");
+    await showComparisonStep();
+    await click("Hoàn thành hướng dẫn");
+    const completionWithoutProposal = await waitFor(() => find(".tour-welcome-card.is-complete"),
+      "The final step did not let the user finish without a proposal");
+    check(completionWithoutProposal.textContent.includes("Bạn đã xem hết hướng dẫn.") &&
+      !completionWithoutProposal.textContent.includes("Lịch đề xuất chưa được áp dụng.") &&
+      !proposal() && schedules.length === 0 && !button("Chấp nhận lịch"),
+      "Finishing the guide without a proposal implied or changed a schedule");
+    await click("Bắt đầu làm việc");
     await go("planning");
     await click("Tính lịch ban đầu");
     const initial = await launch();
