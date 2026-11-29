@@ -2,13 +2,14 @@
 
 ## Current State
 - **Branch:** `main` (local commits ahead of `origin/main`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone:** Recovery tour steps 1 and 5 flag unfinished prerequisites and invalid actual finish dates. Fix links focus the relevant Kanban status or progress date field. Step 1 stays open while a conflict exists (verified 2026-11-29).
+- **Latest milestone:** Recovery tour step 6 follows the proposal acceptance button. A late proposal shows the deadline, delay, and the existing plan adjustment action. The tour completes after the proposal becomes the accepted plan (verified 2026-11-29).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
   - [docs/ui-ux-contract.md](../docs/ui-ux-contract.md) — UI labels, 5 states, and UX invariants.
 
 ## Completed Milestones (Verified Locally)
+- **Recovery tour validation (`2c928b0`):** Steps 1 and 5 flag unfinished prerequisites and invalid actual finish dates. Fix links focus the relevant Kanban status or progress date field. Step 1 stays open while a conflict exists.
 - **Setup & Persistence (`21c9986`–`c116848`, current):** Single-CTA Setup Hub (`Thiết lập dự án →`, `Nhập JSON` / `Xuất JSON` inline, summary strip, collapsed test-presets `<details>`), direct header `Dự án mới` button, animated 2-step Setup modal, `localStorage` auto-save, `DateField` quick controls, and 2 Soft-guard spotlight tours (12-step Manual / 11-step AI Setup→Planning + 6-step Recovery with prerequisite warnings, `Xem trước bước sau` preview button, and 1-click fix jumps in `onboarding.ts`, `OnboardingTour.tsx`, `ProgressEditor.tsx`).
 - **Planning, Kanban & Progress (`85d35ad`–`08f1fa1`):** Inline table edits (name/duration/category/deps/assignee), full-card Kanban drag with prerequisite hover tooltips, explicit 1-click Done/Doing quick-fill (never auto-assigning `actual_finish_date`), sticky proposal actions, split `ApplicationGuide` vs. `RecoveryAssistant` side drawer with `TL;DR`.
 - **AI Planning & BYOK (`3e9a017`, `0ef014f`, `fe77552`):** `/api/ai/status`, flexible dotenv, Zero-Server-Knowledge direct-browser BYOK (`byokGemini.ts`, React memory only, Gemini 3.x models only).
@@ -18,7 +19,7 @@
 ## Verified Commands & Baseline (Windows PowerShell 5.1)
 - **Frontend build:** `cd frontend; npm.cmd run build` — **PASS**. Clean `npm ci` and build also passed in a temporary copy because the running Windows dev server had locked binaries in the worktree.
 - **Frontend test suite (Node 24 + Edge):**
-  `cd frontend; $env:CONSTRAINTLENS_TEST_BROWSER = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"; node --test --test-concurrency=1` — **101/101 PASS**.
+  `cd frontend; $env:CONSTRAINTLENS_TEST_BROWSER = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"; node --test --test-concurrency=1` — **102/102 PASS**.
 - **Backend guide contract tests:** `.venv\Scripts\python.exe -m unittest tests/test_application_guide.py` — **14/14 PASS**.
 - **Full backend suite:** `.venv\Scripts\python.exe -m unittest discover -s tests` — **140/140 PASS** (at `271aefb`; no Python backend changes since; restore `.venv` via `uv sync --locked` if missing).
 

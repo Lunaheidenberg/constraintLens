@@ -1,4 +1,5 @@
 import { formatDate } from "./calendar.ts";
+import type { assessDeadline, Plan } from "./plans";
 import type { CompletionDateConflict } from "./progressReport";
 import type { StatusDependencyConflict } from "./progressReview";
 
@@ -70,7 +71,10 @@ export interface TourProgressSignals {
   missingProgressTaskIds: readonly string[];
   needsTodoConfirmation: boolean;
   hasRecoveryProposal: boolean;
-  acceptedRevision: number;
+  acceptProposalEnabled: boolean;
+  proposalDeadline: ReturnType<typeof assessDeadline>;
+  proposalPlan: Plan | null;
+  acceptedPlan: Plan | null;
 }
 
 export interface StepGuardState {
@@ -78,6 +82,7 @@ export interface StepGuardState {
   warning?: string;
   fixStepId?: TourStepId;
   fixTask?: { id: string; field: "status" | "finish" };
+  revisePlan?: boolean;
   fixLabel?: string;
 }
 
@@ -345,8 +350,8 @@ export const RECOVERY_TOUR_STEPS: readonly TourStep[] = [
     workspace: "recovery",
     selector: '[data-tour="recovery-comparison"]',
     title: "So sánh trước/sau & Chấp nhận lịch mới",
-    description: "Đối chiếu ngày hoàn thành cũ – mới trên biểu đồ, bật «Xem lịch mới» để xem dạng Gantt đầy đủ, hỏi «Trợ lý phân tích lịch» lý do trễ, rồi bấm «Chấp nhận lịch» khi đồng ý.",
-    hint: "Nếu chưa ưng ý, bạn có thể bấm «Hủy đề xuất» để điều chỉnh lại báo cáo.",
+    description: "Đối chiếu ngày hoàn thành cũ – mới trên biểu đồ. Bạn có thể bật «Xem lịch mới» để xem Gantt hoặc hỏi «Trợ lý phân tích lịch» về thay đổi.",
+    hint: "Bấm «Chấp nhận lịch» để áp dụng lịch mới và hoàn tất hướng dẫn. Nếu cần sửa báo cáo, bấm «Hủy đề xuất».",
   },
 ];
 
@@ -445,7 +450,8 @@ export function computeAutoAdvance(
     return !prev.hasRecoveryProposal && next.hasRecoveryProposal ? 5 : null;
   }
   if (currentIndex === 5) {
-    return prev.hasRecoveryProposal && !next.hasRecoveryProposal && next.acceptedRevision > prev.acceptedRevision
+    return prev.proposalPlan && !next.proposalPlan &&
+      next.acceptedPlan === prev.proposalPlan && next.acceptedPlan !== prev.acceptedPlan
       ? "complete"
       : null;
   }
@@ -641,13 +647,27 @@ export function evaluateStepGuard(
       };
     }
   }
-  if (stepId === "compare-recovery" && !signals.hasRecoveryProposal) {
-    return {
-      ready: false,
-      warning: "Chưa có lịch đề xuất mới để so sánh.",
-      fixStepId: "propose-recovery",
-      fixLabel: "Quay lại Đề xuất lịch",
-    };
+  if (stepId === "compare-recovery") {
+    if (!signals.hasRecoveryProposal) {
+      return {
+        ready: false,
+        warning: "Chưa có lịch đề xuất mới để so sánh.",
+        fixStepId: "propose-recovery",
+        fixLabel: "Quay lại Đề xuất lịch",
+      };
+    }
+    if (!signals.acceptProposalEnabled) {
+      const deadline = signals.proposalDeadline;
+      if (deadline && deadline.daysLate > 0) {
+        return {
+          ready: false,
+          warning: `Lịch đề xuất hoàn thành ngày ${formatDate(deadline.finalDate)}, trễ ${deadline.daysLate} ngày so với hạn chót ${formatDate(deadline.deadline)}.`,
+          revisePlan: true,
+          fixLabel: "Điều chỉnh kế hoạch",
+        };
+      }
+      return { ready: false, warning: "Chưa thể chấp nhận lịch đề xuất hiện tại. Kiểm tra trạng thái đề xuất để biết thêm chi tiết." };
+    }
   }
   return { ready: true };
 }

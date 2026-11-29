@@ -177,7 +177,10 @@ test("computeAutoAdvance handles edge-triggered transitions for Getting Started 
     missingProgressTaskIds: [],
     needsTodoConfirmation: false,
     hasRecoveryProposal: false,
-    acceptedRevision: 0,
+    acceptProposalEnabled: false,
+    proposalDeadline: null,
+    proposalPlan: null,
+    acceptedPlan: null,
   };
 
   // Step 0 (open-setup) -> 1 (or 4 if opened straight to step 2)
@@ -239,14 +242,14 @@ test("computeAutoAdvance handles edge-triggered transitions for Getting Started 
     computeAutoAdvance(
       "getting-started",
       11,
-      { ...ready, workspace: "planning", hasPlanningProposal: true, hasAccepted: false, acceptedRevision: 0 },
-      { ...ready, workspace: "planning", hasPlanningProposal: false, hasAccepted: true, acceptedRevision: 1 },
+      { ...ready, workspace: "planning", hasPlanningProposal: true, hasAccepted: false },
+      { ...ready, workspace: "planning", hasPlanningProposal: false, hasAccepted: true },
     ),
     "complete",
   );
 
   // Recovery tour: update-status -> report-date -> report-entries -> (confirm-todo if needed) -> propose-recovery -> compare-recovery
-  const recBase = { ...ready, workspace: "recovery", hasAccepted: true, acceptedRevision: 1 };
+  const recBase = { ...ready, workspace: "recovery", hasAccepted: true };
   assert.equal(computeAutoAdvance("recovery", 0, recBase, recBase), null);
   assert.equal(computeAutoAdvance("recovery", 0, recBase, { ...recBase, hasProgressStatusChange: true }), 1);
 
@@ -292,15 +295,18 @@ test("computeAutoAdvance handles edge-triggered transitions for Getting Started 
     ),
     5,
   );
-  assert.equal(
-    computeAutoAdvance(
-      "recovery",
-      5,
-      { ...recDated, hasAllProgressEntries: true, hasRecoveryProposal: true, acceptedRevision: 1 },
-      { ...recDated, hasAllProgressEntries: true, hasRecoveryProposal: false, acceptedRevision: 2 },
-    ),
-    "complete",
-  );
+  const acceptedPlan = {};
+  const proposalPlan = {};
+  const comparing = { ...recDated, hasRecoveryProposal: true, proposalPlan, acceptedPlan };
+  const afterRemoval = { ...comparing, hasRecoveryProposal: false, proposalPlan: null };
+  assert.equal(computeAutoAdvance("recovery", 5, comparing, comparing), null);
+  assert.equal(computeAutoAdvance("recovery", 5, comparing, afterRemoval), null);
+  assert.equal(computeAutoAdvance("recovery", 5, comparing, { ...afterRemoval, acceptedPlan: {} }), null);
+  assert.equal(computeAutoAdvance("recovery", 5, comparing, { ...afterRemoval, acceptedPlan: proposalPlan }), "complete");
+  const planningComparison = { ...comparing, workspace: "planning", hasRecoveryProposal: false };
+  assert.equal(computeAutoAdvance("recovery", 5, planningComparison, {
+    ...afterRemoval, workspace: "planning", acceptedPlan: proposalPlan,
+  }), "complete");
 });
 
 test("evaluateStepGuard reports specific missing prerequisites and 1-click fix targets for Soft-guard", () => {
@@ -327,7 +333,10 @@ test("evaluateStepGuard reports specific missing prerequisites and 1-click fix t
     missingProgressTaskIds: [],
     needsTodoConfirmation: false,
     hasRecoveryProposal: false,
-    acceptedRevision: 0,
+    acceptProposalEnabled: false,
+    proposalDeadline: null,
+    proposalPlan: null,
+    acceptedPlan: null,
   };
 
   assert.equal(evaluateStepGuard("getting-started", "setup-calendar", base).ready, false);
@@ -437,6 +446,23 @@ test("evaluateStepGuard reports specific missing prerequisites and 1-click fix t
   assert.equal(checkFinish("27/11/2026"), undefined);
   const sameDayProgress = { T5: { actual_finish_date: start } };
   assert.equal(findCompletionDateConflict(tasks, sameDayProgress, start, start), undefined);
+});
+
+test("Recovery comparison warns about a late proposal and uses the acceptance button state", () => {
+  const proposal = { hasRecoveryProposal: true, acceptProposalEnabled: false };
+  const guard = (signals) => evaluateStepGuard("recovery", "compare-recovery", signals);
+  assert.equal(guard({ hasRecoveryProposal: false }).fixStepId, "propose-recovery");
+  assert.deepEqual(guard({
+    ...proposal,
+    proposalDeadline: { deadline: "2026-12-10", finalDate: "2026-12-11", daysLate: 1 },
+  }), {
+    ready: false,
+    warning: "Lịch đề xuất hoàn thành ngày 11/12/2026, trễ 1 ngày so với hạn chót 10/12/2026.",
+    revisePlan: true,
+    fixLabel: "Điều chỉnh kế hoạch",
+  });
+  assert.equal(guard({ ...proposal, proposalDeadline: { daysLate: 0 } }).ready, false);
+  assert.equal(guard({ ...proposal, acceptProposalEnabled: true }).ready, true);
 });
 
 test("computeSpotlightRect clamps safely within viewport edges", () => {

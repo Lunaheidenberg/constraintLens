@@ -39,7 +39,7 @@ export function OnboardingTour({
   phase,
   stepIndex,
   workspace,
-  paused = false,
+  paused: pausedByApp = false,
   signals,
   onStart,
   onDismiss,
@@ -47,6 +47,7 @@ export function OnboardingTour({
   onStepChange,
   onComplete,
   onNavigateWorkspace,
+  onRevisePlan,
   onStartNextTour,
 }: {
   tourId: TourId;
@@ -61,10 +62,14 @@ export function OnboardingTour({
   onStepChange: (nextIndex: number) => void;
   onComplete: () => void;
   onNavigateWorkspace: (view: "setup" | "planning" | "recovery") => void;
+  onRevisePlan: () => void;
   onStartNextTour?: () => void;
 }) {
   const steps = getTourSteps(tourId, signals.taskCreateMode);
   const step = steps[stepIndex] ?? steps[0];
+  const comparingRecovery = step.id === "compare-recovery";
+  const comparisonAway = comparingRecovery && workspace !== step.workspace;
+  const paused = pausedByApp || comparisonAway;
   const guard = evaluateStepGuard(tourId, step.id, signals);
   const fixIndex = guard.fixStepId ? steps.findIndex((item) => item.id === guard.fixStepId) : -1;
   const [focusedSelector, setFocusedSelector] = useState<string>();
@@ -103,6 +108,7 @@ export function OnboardingTour({
 
   useEffect(() => {
     if (phase !== "active" && phase !== "welcome" && phase !== "complete") return;
+    if (phase === "active" && comparisonAway) return;
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         onDismiss();
@@ -110,7 +116,7 @@ export function OnboardingTour({
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [phase, onDismiss]);
+  }, [phase, comparisonAway, onDismiss]);
 
   useLayoutEffect(() => {
     if (phase !== "active" || paused) {
@@ -393,9 +399,9 @@ export function OnboardingTour({
         ) : !guard.ready && guard.warning ? (
           <div className="tour-guard mt-2" role="status">
             <span>{guard.warning}</span>
-            {(fixSelector || fixIndex >= 0) && guard.fixLabel && (
+            {(guard.revisePlan || fixSelector || fixIndex >= 0) && guard.fixLabel && (
               <button type="button" className="text-link underline shrink-0"
-                onClick={fixSelector ? focusTaskField : () => goToStep(fixIndex)}>
+                onClick={guard.revisePlan ? onRevisePlan : fixSelector ? focusTaskField : () => goToStep(fixIndex)}>
                 {guard.fixLabel}
               </button>
             )}
@@ -421,7 +427,7 @@ export function OnboardingTour({
               >
                 {guard.ready ? "Tiếp theo" : "Xem trước bước sau"} <ArrowRight size={14} aria-hidden="true" />
               </button>
-            ) : (
+            ) : !comparingRecovery && (
               <button type="button" className="button primary" onClick={onComplete}>
                 Hoàn tất
               </button>

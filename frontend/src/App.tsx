@@ -585,6 +585,10 @@ export default function App() {
     todoConfirmed !== todoWasConfirmed
   );
   const hasCurrentProposal = proposal?.revision === plans.revision && !planningNeedsReport;
+  const proposalDeadline = proposal ? assessDeadline(proposal.plan) : null;
+  const proposalMeetsAcceptanceRules = canAcceptProposal(plans);
+  const canAcceptCurrentProposal = !planningNeedsReport && proposalMeetsAcceptanceRules;
+  const acceptProposalEnabled = !phase && canAcceptCurrentProposal;
   const progressPhase = phase === "checkingProgress" || phase === "rescheduling" || phase === "preparingRecovery" ? phase : null;
   const planningPhase = progressPhase ? null : phase;
   const editedTask = editing === "new" ? newTask(ir, usedTaskIds) : editing === null ? null : ir.tasks[editing];
@@ -1141,10 +1145,7 @@ export default function App() {
   function renderProposal() {
     if (!proposal) return null;
     const fromProgress = proposal.source === "progress";
-    const assessment = assessDeadline(proposal.plan);
-    const late = !!assessment?.daysLate;
-    const deadlineAllowsAcceptance = canAcceptProposal(plans);
-    const canAccept = !planningNeedsReport && deadlineAllowsAcceptance;
+    const late = !!proposalDeadline?.daysLate;
     const recalculating = phase && phase !== "validating" && phase !== "checkingProgress";
     const context = recoveryContext(plans, instance);
     const explain = context ? (
@@ -1155,7 +1156,7 @@ export default function App() {
       <section id="schedule-proposal" tabIndex={-1} className="panel proposal grid-cols-[minmax(0,1fr)] result-enter" aria-labelledby="proposal-heading">
         <div className="section-bar proposal-sticky-bar">
           <div>
-            <span className={`badge ${canAccept ? "badge-accent" : "badge-warning"}`}>{canAccept ? "Chờ chấp nhận" : "Chưa thể chấp nhận"}</span>
+            <span className={`badge ${canAcceptCurrentProposal ? "badge-accent" : "badge-warning"}`}>{canAcceptCurrentProposal ? "Chờ chấp nhận" : "Chưa thể chấp nhận"}</span>
             <h4 id="proposal-heading" className="mt-2 text-base font-semibold">{accepted ? "Lịch mới đề xuất" : "Lịch ban đầu đề xuất"}</h4>
             {accepted && <p className="helper mt-1">Lịch đang áp dụng được giữ đến khi bạn chấp nhận lịch mới.</p>}
           </div>
@@ -1167,8 +1168,8 @@ export default function App() {
               setProgressFeedback(null);
               focusSection(fromProgress ? "progress-heading" : "schedule-heading");
             }}>Hủy đề xuất</button>
-            <button className="button primary" data-tour="accept-proposal" disabled={!!phase || !canAccept} onClick={() => {
-              if (activeRequest.current || !canAccept) return;
+            <button className="button primary" data-tour="accept-proposal" disabled={!acceptProposalEnabled} onClick={() => {
+              if (activeRequest.current || !acceptProposalEnabled) return;
               dispatchPlan({ type: "accept" });
               editVersion.current += 1;
               const message = { message: "Đã chấp nhận lịch.", errors: [] };
@@ -1179,8 +1180,8 @@ export default function App() {
           </div>
         </div>
         {recalculating && <p className="notice notice-info" role="status">Đang tính lại. Bạn đang xem đề xuất từ lần tính trước.</p>}
-        {late && assessment && <DeadlineWarning assessment={assessment} onRevise={revisePlan} />}
-        {!late && !deadlineAllowsAcceptance && <p className="notice warning" role="status">Chưa xác định được lịch có đáp ứng hạn chót. Hãy lập lịch lại.</p>}
+        {late && proposalDeadline && <DeadlineWarning assessment={proposalDeadline} onRevise={revisePlan} />}
+        {!late && !proposalMeetsAcceptanceRules && <p className="notice warning" role="status">Chưa xác định được lịch có đáp ứng hạn chót. Hãy lập lịch lại.</p>}
         {accepted ? <PlanComparison plans={plans} proposalExplanation={explain} /> : <>
           {explain}
           <Schedule plan={proposal.plan} members={members} deadline={proposal.plan.calendar.target_deadline_date} />
@@ -2107,7 +2108,10 @@ export default function App() {
               missingProgressTaskIds,
               needsTodoConfirmation,
               hasRecoveryProposal: proposal?.source === "progress",
-              acceptedRevision: plans.acceptedRevision ?? 0,
+              acceptProposalEnabled,
+              proposalDeadline,
+              proposalPlan: proposal?.plan ?? null,
+              acceptedPlan: accepted,
             }}
             onStart={activeTourId === "recovery" ? startRecoveryTour : startOnboardingTour}
             onDismiss={dismissOnboardingTour}
@@ -2115,6 +2119,7 @@ export default function App() {
             onStepChange={setTourStepIndex}
             onComplete={completeOnboardingTour}
             onNavigateWorkspace={(view) => goTo(view)}
+            onRevisePlan={revisePlan}
             onStartNextTour={activeTourId === "getting-started" ? startRecoveryTour : undefined}
           />
         );

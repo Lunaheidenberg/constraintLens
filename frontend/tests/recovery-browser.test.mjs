@@ -131,6 +131,20 @@ function prepareRecoveryScenario() {
     find(`.workspace-link[aria-controls="workspace-${id}"]`).click();
     await waitFor(() => !find(`#workspace-${id}`).hidden, "Workspace did not change");
   }
+  const compareTour = () => {
+    const popover = find(".tour-popover");
+    return popover?.textContent.includes("Bước 6 / 6") && popover;
+  };
+  async function showComparisonStep() {
+    await click("Hướng dẫn tiến độ");
+    for (let step = 1; step < 6; step++) {
+      const next = await waitFor(() => [...document.querySelectorAll(".tour-popover button")]
+        .find((item) => ["Tiếp theo", "Xem trước bước sau"].includes(item.textContent.trim())),
+        "Missing tour navigation");
+      next.click();
+    }
+    return waitFor(compareTour, "Missing Recovery comparison step");
+  }
   async function holdNextSchedule(label) {
     const index = heldSchedules.length;
     holdSchedule = true;
@@ -257,6 +271,20 @@ function prepareRecoveryScenario() {
     change(remain(), "8");
     await click("Đề xuất lịch mới");
     await waitFor(proposal, "Missing late recovery proposal");
+    const lateTour = await showComparisonStep();
+    check(lateTour.querySelector(".tour-guard")?.textContent.includes("trễ 3 ngày so với hạn chót 26/11/2026") &&
+      !lateTour.textContent.includes("Hoàn tất") && !find(".tour-welcome-card.is-complete"),
+      "Late proposal did not explain the deadline or still offered completion");
+    const revise = lateTour.querySelector(".tour-guard button");
+    check(revise?.textContent.trim() === "Điều chỉnh kế hoạch", "Late tour did not offer the plan adjustment action");
+    revise.click();
+    await waitFor(() => !find("#workspace-planning").hidden && document.activeElement?.id === "tasks-heading",
+      "Tour adjustment action did not open the planning task editor");
+    check(!find(".tour-popover"), "Comparison instructions followed the user into Planning");
+    await go("recovery");
+    await waitFor(compareTour, "Tour did not resume the comparison step");
+    await click("Bỏ qua");
+    await waitFor(() => !find(".tour-popover"), "Skipping did not dismiss the blocked tour");
     const latePanel = await launch();
     const lateProposal = proposal();
     const reportBefore = report();
@@ -364,11 +392,18 @@ function prepareRecoveryScenario() {
 
     await click("Đề xuất lịch mới");
     await waitFor(proposal, "Proposal missing before acceptance test");
+    const validTour = await showComparisonStep();
+    check(!validTour.querySelector(".tour-guard") && !validTour.textContent.includes("Hoàn tất") &&
+      !button("Chấp nhận lịch").disabled && !find(".tour-welcome-card.is-complete"),
+      "An acceptable proposal did not wait for actual acceptance");
     await launch();
     const valid = await ask();
     check(valid.payload.accepted.tasks[1].estimated_duration === 3 && valid.payload.proposal.tasks[1].estimated_duration === 4,
       "Edited task duration overwrote accepted snapshot");
     await click("Chấp nhận lịch");
+    await waitFor(() => find(".tour-welcome-card.is-complete")?.textContent.includes("Hoàn thành 6/6 bước"),
+      "Accepting the new schedule did not complete the tour");
+    await click("Bắt đầu làm việc");
     await waitFor(() => !proposal() && find("#schedule-comparison")?.textContent.includes("Bạn đang xem lịch sử"), "Historical notice missing");
     await noOldAnswer(valid, "Accepting a valid proposal");
     const historyPanel = await launch();
