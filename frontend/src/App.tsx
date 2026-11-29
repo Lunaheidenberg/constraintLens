@@ -26,6 +26,7 @@ import {
   parseWorkspaceJson, saveOnboardingSeen, saveQuickStartCollapsed, saveRecoveryOnboardingSeen, saveStoredTheme, saveStoredWorkspace, serializeWorkspace,
   type ThemeMode,
 } from "./projectStorage";
+import { buildScaffoldTasks, MAX_SCAFFOLD_TASKS, parseScaffoldCount, parseScaffoldDuration, parseScaffoldLines } from "./projectScaffold";
 import { RecoveryAssistant } from "./RecoveryAssistant";
 import { acceptedRecoveryContext, recoveryContext } from "./recoveryContext";
 import { durationDeadlineWarnings } from "./scheduleView";
@@ -472,6 +473,14 @@ export default function App() {
   const [setupNotice, setSetupNotice] = useState<SetupNotice | null>(null);
   const [importError, setImportError] = useState("");
   const [quickStartCollapsed, setQuickStartCollapsed] = useState(() => loadQuickStartCollapsed());
+  const [setupWizardOpen, setSetupWizardOpen] = useState(false);
+  const [setupStep, setSetupStep] = useState<1 | 2>(1);
+  const [taskCreateMode, setTaskCreateMode] = useState<"manual" | "ai">("manual");
+  const [scaffoldMode, setScaffoldMode] = useState<"count" | "list">("count");
+  const [scaffoldCountInput, setScaffoldCountInput] = useState("4");
+  const [scaffoldDurationInput, setScaffoldDurationInput] = useState("1");
+  const [scaffoldNamesInput, setScaffoldNamesInput] = useState("");
+  const [scaffoldError, setScaffoldError] = useState("");
   const [tourPhase, setTourPhase] = useState<TourPhase>(() =>
     !restored && !loadOnboardingSeen() && readWorkspaceFromUrl() === "setup" ? "welcome" : "hidden",
   );
@@ -1195,7 +1204,8 @@ export default function App() {
       </button>
     </div>
   );
-  const setupReady = ir.tasks.length > 0 && members.length > 0 && !!calendar.project_start_date && !dateErrors.length;
+  const hasBasicsReady = members.length > 0 && !!calendar.project_start_date && !dateErrors.length;
+  const setupReady = ir.tasks.length > 0 && hasBasicsReady;
   const byokActive = byok.enabled && Boolean(byok.apiKey.trim());
   const geminiConfigured = byokActive || Boolean(aiStatus?.configured);
   const aiStatusText = byokActive
@@ -1203,10 +1213,45 @@ export default function App() {
     : aiStatusLoading && !aiStatus
       ? "Gemini: Đang kiểm tra…"
       : geminiConfigured ? "Gemini: Sẵn sàng" : "Gemini: Chưa cấu hình key";
+
+  function handleCreateScaffold() {
+    const parsedCount = parseScaffoldCount(scaffoldCountInput);
+    const parsedLines = parseScaffoldLines(scaffoldNamesInput);
+    if (scaffoldMode === "count" && parsedCount === null) {
+      setScaffoldError(`Nhập số lượng công việc từ 1 đến ${MAX_SCAFFOLD_TASKS}.`);
+      return;
+    }
+    if (scaffoldMode === "list" && parsedLines.length === 0) {
+      setScaffoldError("Nhập ít nhất 1 dòng tên công việc.");
+      return;
+    }
+    const created = buildScaffoldTasks({
+      existingTasks: ir.tasks,
+      usedTaskIds,
+      defaultCategory: ir.kanban_config.stages[0] ?? "Coding",
+      mode: scaffoldMode,
+      count: parsedCount ?? 1,
+      lines: parsedLines,
+      defaultDuration: parseScaffoldDuration(scaffoldDurationInput),
+    });
+    if (created.length === 0) return;
+    changeProject((current) => ({ ...current, tasks: [...current.tasks, ...created] }));
+    setScaffoldError("");
+    setScaffoldNamesInput("");
+    setSetupWizardOpen(false);
+    setFeedback({
+      message: `Đã tạo khung ${created.length} công việc (${created[0].id}–${created[created.length - 1].id}). Bạn có thể sửa tên, thời lượng và gán người phụ trách ngay trên bảng.`,
+      errors: [],
+    });
+    goTo("planning", "tasks-heading");
+  }
+
   const startOnboardingTour = useCallback(() => {
     setActiveTourId("getting-started");
     setTourStepIndex(0);
     setTourPhase("active");
+    setSetupWizardOpen(true);
+    setSetupStep(1);
     if (workspace !== "setup") goTo("setup");
   }, [workspace]);
 
@@ -1232,6 +1277,18 @@ export default function App() {
     if (activeTourId === "recovery") saveRecoveryOnboardingSeen(true);
     else saveOnboardingSeen(true);
   }, [activeTourId]);
+
+  useEffect(() => {
+    if (tourPhase === "active" && activeTourId === "getting-started") {
+      if (tourStepIndex === 0) {
+        setSetupWizardOpen(true);
+        setSetupStep(1);
+      } else if (tourStepIndex === 1) {
+        setSetupWizardOpen(true);
+        setSetupStep(2);
+      }
+    }
+  }, [tourPhase, activeTourId, tourStepIndex]);
 
   useEffect(() => {
     if (workspace === "recovery" && accepted && tourPhase === "hidden" && !loadRecoveryOnboardingSeen()) {
@@ -1432,14 +1489,241 @@ export default function App() {
                 </div>
               </div>
             )}
-            <div className="setup-grid">
-              <section className="setup-source" data-tour="setup-source" aria-labelledby="source-heading">
-                <div className="section-bar">
-                  <SectionTitle id="source-heading" icon={ListTodo}>Khởi tạo công việc</SectionTitle>
-                  <button className="button" aria-label="Thêm công việc thủ công" onClick={() => openTaskEditor("new")}>
-                    <Plus size={15} aria-hidden="true" /> Thêm thủ công
-                  </button>
-                </div>
+            <section className="panel setup-hub-card" data-tour="setup-hub" aria-labelledby="setup-hub-heading">
+              {!setupWizardOpen ? (
+                <>
+                  <div className="section-bar">
+                    <div>
+                      <h3 id="setup-hub-heading" className="section-title">
+                        <Layers3 size={16} aria-hidden="true" className="section-icon" /> Thiết lập dự án
+                      </h3>
+                      <p className="helper mt-1">
+                        Đi qua 2 bước ngắn: (1) Thành viên &amp; ngày dự án, sau đó (2) Tạo khung công việc thủ công hoặc nhờ AI lập bản nháp.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {(members.length > 0 || !!calendar.project_start_date || ir.tasks.length > 0) && (
+                        <button type="button" className="button" onClick={() => {
+                          setSetupWizardOpen(true);
+                          setSetupStep(2);
+                        }}>
+                          Tạo công việc
+                        </button>
+                      )}
+                      <button type="button" className="button primary" onClick={() => {
+                        setSetupWizardOpen(true);
+                        setSetupStep(1);
+                      }}>
+                        Thiết lập dự án <ArrowRight size={15} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                  <dl className="setup-summary-strip">
+                    <div className="setup-summary-item">
+                      <dt>Thành viên</dt>
+                      <dd className="tabular-nums">{members.length > 0 ? `${members.length} người` : "Chưa thêm"}</dd>
+                    </div>
+                    <div className="setup-summary-item">
+                      <dt>Ngày bắt đầu</dt>
+                      <dd className="tabular-nums">{calendar.project_start_date ? formatDate(calendar.project_start_date) : "Chưa đặt"}</dd>
+                    </div>
+                    <div className="setup-summary-item">
+                      <dt>Hạn chót</dt>
+                      <dd className="tabular-nums">{calendar.target_deadline_date ? formatDate(calendar.target_deadline_date) : "Tùy chọn"}</dd>
+                    </div>
+                    <div className="setup-summary-item">
+                      <dt>Công việc</dt>
+                      <dd className="tabular-nums">{ir.tasks.length} việc</dd>
+                    </div>
+                  </dl>
+                </>
+              ) : (
+                <>
+                  <div className="setup-stepper">
+                    <div className="setup-step-tabs" role="tablist" aria-label="Các bước thiết lập dự án">
+                      <button type="button" className="setup-step-btn" aria-current={setupStep === 1 ? "step" : undefined}
+                        onClick={() => setSetupStep(1)}>
+                        <span>1. Thành viên &amp; Ngày</span>
+                        {hasBasicsReady && <Check size={14} aria-hidden="true" className="text-[var(--success)]" />}
+                      </button>
+                      <button type="button" className="setup-step-btn" aria-current={setupStep === 2 ? "step" : undefined}
+                        onClick={() => setSetupStep(2)}>
+                        <span>2. Tạo công việc</span>
+                        {ir.tasks.length > 0 && <span className="badge badge-success">{ir.tasks.length} việc</span>}
+                      </button>
+                    </div>
+                    <button type="button" className="button quiet" onClick={() => setSetupWizardOpen(false)}>
+                      Thu gọn thiết lập
+                    </button>
+                  </div>
+
+                  <div hidden={setupStep !== 1} data-tour="setup-step-1" className="setup-wizard-panel">
+                    <section aria-labelledby="calendar-heading">
+                      <SectionTitle id="calendar-heading" icon={CalendarDays}>Lịch dự án</SectionTitle>
+                      <div className="setup-calendar-fields">
+                        <DateField label="Ngày bắt đầu dự án" value={dateInputs.start} required quickToday
+                          onChange={(value) => changeCalendar("start", value)} />
+                        <DateField label="Hạn chót (tùy chọn)" value={dateInputs.deadline} min={calendar.project_start_date || undefined}
+                          onChange={(value) => changeCalendar("deadline", value)} />
+                      </div>
+                      <p className="helper mt-2">Lịch tính theo ngày dương lịch, kể cả cuối tuần.</p>
+                    </section>
+                    <div className="section-rule">
+                      <Members key={instance} members={members} tasks={ir.tasks} onAdd={addMember}
+                        onRename={(id, name) => {
+                          if (members.find((member) => member.id === id)?.name === name) return;
+                          changeProject((current) => ({
+                            ...current,
+                            members: current.members?.map((member) => member.id === id ? { ...member, name } : member),
+                          }), false);
+                        }}
+                        onRemove={(id) => {
+                          if (ir.tasks.some((task) => task.assignee_id === id)) return;
+                          changeProject((current) => ({ ...current, members: current.members?.filter((member) => member.id !== id) }));
+                        }} />
+                    </div>
+                    <div className="setup-wizard-footer">
+                      <span className="helper">Xong ngày &amp; thành viên thì sang bước tạo danh sách công việc.</span>
+                      <button type="button" className="button primary" onClick={() => setSetupStep(2)}>
+                        Tiếp theo: Tạo công việc <ArrowRight size={15} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div hidden={setupStep !== 2} data-tour="setup-step-2" className="setup-wizard-panel">
+                    <div className="section-bar">
+                      <SectionTitle id="source-heading" icon={ListTodo}>Tạo công việc</SectionTitle>
+                      <div className="gantt-segmented" role="group" aria-label="Cách tạo công việc">
+                        <button type="button" className="button quiet gantt-seg-btn"
+                          aria-pressed={taskCreateMode === "manual"} onClick={() => setTaskCreateMode("manual")}>
+                          Thủ công
+                        </button>
+                        <button type="button" className="button quiet gantt-seg-btn"
+                          aria-pressed={taskCreateMode === "ai"} onClick={() => setTaskCreateMode("ai")}>
+                          Mô tả cho AI
+                        </button>
+                      </div>
+                    </div>
+
+                    {taskCreateMode === "manual" ? (
+                      <div className="setup-manual-grid">
+                        <section className="setup-scaffold-card" aria-labelledby="scaffold-heading">
+                          <div className="section-bar">
+                            <h4 id="scaffold-heading" className="text-sm font-semibold">Tạo khung dự án</h4>
+                            <div className="gantt-segmented" role="group" aria-label="Kiểu tạo khung">
+                              <button type="button" className="button quiet gantt-seg-btn"
+                                aria-pressed={scaffoldMode === "count"}
+                                onClick={() => { setScaffoldMode("count"); setScaffoldError(""); }}>
+                                Theo số lượng
+                              </button>
+                              <button type="button" className="button quiet gantt-seg-btn"
+                                aria-pressed={scaffoldMode === "list"}
+                                onClick={() => { setScaffoldMode("list"); setScaffoldError(""); }}>
+                                Dán danh sách
+                              </button>
+                            </div>
+                          </div>
+                          <p className="helper">
+                            Sinh sẵn nhiều công việc trống nối tiếp rồi chuyển sang bảng Kế hoạch để điền tên, thời lượng và người phụ trách trực tiếp trên từng ô.
+                          </p>
+                          {scaffoldMode === "count" ? (
+                            <div className="space-y-2">
+                              <div className="setup-scaffold-fields">
+                                <label className="field">Số lượng công việc (1–{MAX_SCAFFOLD_TASKS})
+                                  <input type="number" min={1} max={MAX_SCAFFOLD_TASKS} step={1} inputMode="numeric"
+                                    className="control tabular-nums" value={scaffoldCountInput}
+                                    onChange={(event) => { setScaffoldCountInput(event.target.value); setScaffoldError(""); }} />
+                                </label>
+                                <label className="field">Thời lượng mặc định (ngày)
+                                  <input type="number" min={1} step={1} inputMode="numeric"
+                                    className="control tabular-nums" value={scaffoldDurationInput}
+                                    onChange={(event) => setScaffoldDurationInput(event.target.value)} />
+                                </label>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="helper">Chọn nhanh:</span>
+                                {["3", "5", "8"].map((presetCount) => (
+                                  <button key={presetCount} type="button" className="button quiet gantt-seg-btn"
+                                    onClick={() => { setScaffoldCountInput(presetCount); setScaffoldError(""); }}>
+                                    {presetCount} việc
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="space-y-2">
+                              <label className="field">Danh sách tên công việc (mỗi dòng 1 việc)
+                                <textarea rows={4} className="control w-full" value={scaffoldNamesInput}
+                                  placeholder={"Thiết kế giao diện\nXây dựng API\nKiểm thử tích hợp"}
+                                  onChange={(event) => { setScaffoldNamesInput(event.target.value); setScaffoldError(""); }} />
+                              </label>
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <label className="flex items-center gap-2 text-xs text-zinc-400">Thời lượng mặc định (ngày)
+                                  <input type="number" min={1} step={1} inputMode="numeric"
+                                    className="control w-20 tabular-nums" value={scaffoldDurationInput}
+                                    onChange={(event) => setScaffoldDurationInput(event.target.value)} />
+                                </label>
+                                <span className="badge tabular-nums">{parseScaffoldLines(scaffoldNamesInput).length} dòng hợp lệ</span>
+                              </div>
+                            </div>
+                          )}
+                          {scaffoldError && <p role="alert" className="date-error">{scaffoldError}</p>}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button type="button" className="button primary" onClick={handleCreateScaffold}>
+                              Tạo khung &amp; sang Kế hoạch <ArrowRight size={15} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </section>
+
+                        <section className="setup-manual-card" aria-labelledby="single-manual-heading">
+                          <h4 id="single-manual-heading" className="text-sm font-semibold">Thêm từng công việc chi tiết</h4>
+                          <p className="helper">
+                            Mở biểu mẫu để nhập đầy đủ tên, thời lượng, danh mục, công việc tiên quyết và người phụ trách cho từng việc.
+                          </p>
+                          <button type="button" className="button" aria-label="Thêm công việc thủ công" onClick={() => openTaskEditor("new")}>
+                            <Plus size={15} aria-hidden="true" /> Thêm thủ công
+                          </button>
+                        </section>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {assistant.step !== "review" && (
+                          <PlanningInput assistant={assistant} applyBlocked={applyBlocked} onResetProject={resetProject} />
+                        )}
+                        {assistant.step === "review" && assistant.draft && (
+                          <DraftEditor result={assistant.draft} confirming={assistant.phase === "confirming"} error={assistant.error}
+                            blocked={applyBlocked} onChange={assistant.changeDraft} onConfirm={() => void assistant.confirm()}
+                            onClose={assistant.describe} onBack={assistant.revisitQuestions} onStop={assistant.cancelRequest} />
+                        )}
+                      </div>
+                    )}
+
+                    <div className="setup-wizard-footer">
+                      <button type="button" className="button" onClick={() => setSetupStep(1)}>
+                        Quay lại Bước 1
+                      </button>
+                      <button type="button" className="button primary" onClick={() => {
+                        setSetupWizardOpen(false);
+                        goTo("planning");
+                      }}>
+                        Xong · Sang Kế hoạch <ArrowRight size={15} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </section>
+            {assistant.step === "review" && assistant.draft && (!setupWizardOpen || setupStep !== 2 || taskCreateMode !== "ai") && (
+              <DraftEditor result={assistant.draft} confirming={assistant.phase === "confirming"} error={assistant.error}
+                blocked={applyBlocked} onChange={assistant.changeDraft} onConfirm={() => void assistant.confirm()}
+                onClose={assistant.describe} onBack={assistant.revisitQuestions} onStop={assistant.cancelRequest} />
+            )}
+            <details className="setup-presets-disclosure">
+              <summary className="setup-presets-summary">
+                <span>Kịch bản &amp; mẫu chạy thử (dành cho giai đoạn kiểm thử)</span>
+                <ChevronDown size={15} aria-hidden="true" />
+              </summary>
+              <div className="setup-source setup-presets-body">
                 <label className="field">Kịch bản & mẫu chạy thử
                   <select className="control w-full" value={selectedPreset} onChange={(event) => {
                     const key = event.target.value;
@@ -1480,42 +1764,8 @@ export default function App() {
                     }}>Tải lại kịch bản</button>
                   </div>
                 )}
-                {assistant.step !== "review" && (
-                  <PlanningInput assistant={assistant} applyBlocked={applyBlocked} onResetProject={resetProject} />
-                )}
-              </section>
-              <div className="setup-details" data-tour="setup-details">
-                <section aria-labelledby="calendar-heading">
-                  <SectionTitle id="calendar-heading" icon={CalendarDays}>Lịch dự án</SectionTitle>
-                  <div className="setup-calendar-fields">
-                    <DateField label="Ngày bắt đầu dự án" value={dateInputs.start} required quickToday
-                      onChange={(value) => changeCalendar("start", value)} />
-                    <DateField label="Hạn chót (tùy chọn)" value={dateInputs.deadline} min={calendar.project_start_date || undefined}
-                      onChange={(value) => changeCalendar("deadline", value)} />
-                  </div>
-                  <p className="helper mt-2">Lịch tính theo ngày dương lịch, kể cả cuối tuần.</p>
-                </section>
-                <div className="section-rule">
-                  <Members key={instance} members={members} tasks={ir.tasks} onAdd={addMember}
-                    onRename={(id, name) => {
-                      if (members.find((member) => member.id === id)?.name === name) return;
-                      changeProject((current) => ({
-                        ...current,
-                        members: current.members?.map((member) => member.id === id ? { ...member, name } : member),
-                      }), false);
-                    }}
-                    onRemove={(id) => {
-                      if (ir.tasks.some((task) => task.assignee_id === id)) return;
-                      changeProject((current) => ({ ...current, members: current.members?.filter((member) => member.id !== id) }));
-                    }} />
-                </div>
               </div>
-            </div>
-            {assistant.step === "review" && assistant.draft && (
-              <DraftEditor result={assistant.draft} confirming={assistant.phase === "confirming"} error={assistant.error}
-                blocked={applyBlocked} onChange={assistant.changeDraft} onConfirm={() => void assistant.confirm()}
-                onClose={assistant.describe} onBack={assistant.revisitQuestions} onStop={assistant.cancelRequest} />
-            )}
+            </details>
           </section>
 
           <section id="workspace-planning" aria-labelledby="planning-heading" hidden={workspace !== "planning"} className="workspace-view">
@@ -1714,6 +1964,7 @@ export default function App() {
         paused={editing !== null || aiSettingsOpen}
         signals={{
           workspace,
+          hasBasicsReady,
           taskCount: ir.tasks.length,
           setupReady,
           hasPlanningProposal: proposal?.source === "planning",

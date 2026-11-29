@@ -1,7 +1,7 @@
 export type TourId = "getting-started" | "recovery";
 export type TourStepId =
-  | "create-tasks"
-  | "calendar-members"
+  | "setup-step-1"
+  | "setup-step-2"
   | "goto-planning"
   | "solve-initial"
   | "accept-initial"
@@ -31,6 +31,7 @@ export interface TourStep {
 
 export interface TourProgressSignals {
   workspace: "setup" | "planning" | "recovery";
+  hasBasicsReady: boolean;
   taskCount: number;
   setupReady: boolean;
   hasPlanningProposal: boolean;
@@ -57,38 +58,40 @@ export interface PopoverPlacement {
 
 export const GETTING_STARTED_STEPS: readonly TourStep[] = [
   {
-    id: "create-tasks",
+    id: "setup-step-1",
     workspace: "setup",
-    selector: '[data-tour="setup-source"]',
-    title: "Khởi tạo danh sách công việc",
-    description: "Bạn có 2 luồng để đưa công việc vào dự án. Hãy thử tạo việc đầu tiên theo luồng cơ bản hoặc nhờ AI gợi ý.",
+    selector: '[data-tour="setup-step-1"]',
+    fallbackSelector: '[data-tour="setup-hub"]',
+    title: "Bước 1: Chọn ngày & thêm thành viên",
+    description: "Đặt «Ngày bắt đầu dự án» (có thể thêm hạn chót tùy chọn) và thêm ít nhất 1 thành viên để sẵn sàng giao việc.",
+    hint: "Mẹo: bấm nút «Hôm nay» ở ô ngày bắt đầu rồi thêm thành viên — xong bước này hướng dẫn sẽ tự trượt qua Bước 2.",
+  },
+  {
+    id: "setup-step-2",
+    workspace: "setup",
+    selector: '[data-tour="setup-step-2"]',
+    fallbackSelector: '[data-tour="setup-hub"]',
+    title: "Bước 2: Tạo danh sách công việc",
+    description: "Bạn có 2 luồng để đưa công việc vào dự án. Hãy chọn 1 cách phù hợp:",
     paths: [
       {
-        label: "Thêm thủ công",
-        detail: "Bấm «+ Thêm thủ công» để tự nhập tên việc, thời lượng và công việc tiên quyết (luồng cơ bản, không cần API key).",
+        label: "Thủ công & Tạo khung dự án",
+        detail: "Sinh nhanh khung N công việc (T1..TN) rồi sang Kế hoạch điền tên & thời lượng, hoặc bấm «+ Thêm thủ công» từng việc.",
         primary: true,
       },
       {
-        label: "Mô tả dự án cho Gemini AI",
-        detail: "Gõ mô tả bằng tiếng Việt/Anh ở khung bên dưới để AI hỏi làm rõ và tạo bản nháp công việc tự động.",
+        label: "Mô tả dự án cho AI",
+        detail: "Chuyển sang mục «Mô tả cho AI» để Gemini AI hỏi làm rõ và tạo bản nháp công việc tự động.",
       },
     ],
-    hint: "Thêm xong công việc đầu tiên, hướng dẫn sẽ tự trượt sang bước chọn ngày & thành viên.",
-  },
-  {
-    id: "calendar-members",
-    workspace: "setup",
-    selector: '[data-tour="setup-details"]',
-    title: "Chọn ngày bắt đầu & thêm thành viên",
-    description: "Đặt «Ngày bắt đầu dự án» (có thể thêm hạn chót mục tiêu) và thêm ít nhất 1 thành viên để sẵn sàng phân công.",
-    hint: "Mẹo: bấm nút «Hôm nay» ngay dưới ô ngày bắt đầu để điền nhanh.",
+    hint: "Tạo xong công việc đầu tiên (hoặc tạo khung), hướng dẫn sẽ tự đi tiếp.",
   },
   {
     id: "goto-planning",
     workspace: "setup",
     selector: '[data-tour="goto-planning"]',
     title: "Chuyển sang không gian Kế hoạch",
-    description: "Mở tab Kế hoạch để gán người phụ trách cho từng công việc và chạy bộ giải tối ưu lịch CP-SAT.",
+    description: "Mở tab Kế hoạch để gán người phụ trách, điền tên/thời lượng chi tiết và chuẩn bị chạy bộ giải CP-SAT.",
     hint: "Bấm trực tiếp vào nút «Đến kế hoạch» đang sáng để chuyển tab.",
   },
   {
@@ -173,13 +176,13 @@ export function computeAutoAdvance(
 ): number | "complete" | null {
   if (tourId === "getting-started") {
     if (currentIndex === 0) {
-      if (prev.taskCount === 0 && next.taskCount > 0) {
-        return next.setupReady ? (next.workspace === "planning" ? 3 : 2) : 1;
+      if (!prev.hasBasicsReady && next.hasBasicsReady) {
+        return next.taskCount > 0 ? (next.workspace === "planning" ? 3 : 2) : 1;
       }
       return null;
     }
     if (currentIndex === 1) {
-      if (!prev.setupReady && next.setupReady) {
+      if (prev.taskCount === 0 && next.taskCount > 0) {
         return next.workspace === "planning" ? 3 : 2;
       }
       return null;

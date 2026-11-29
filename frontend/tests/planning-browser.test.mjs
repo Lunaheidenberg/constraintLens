@@ -191,10 +191,13 @@ function prepareBrowserScenario() {
   }
 
   return async () => {
+    await click("Thiết lập dự án");
     const member = await waitFor(() => find('input[aria-label="Tên thành viên mới"]'), "Missing member form");
     change(member, "Minh");
     change(find(".setup-calendar-fields input"), "20/11/2026");
     await click("Thêm");
+    await click("Tiếp theo: Tạo công việc");
+    await click("Mô tả cho AI");
     await describe("Tạo trang nhận đơn cho cửa hàng.");
     await waitFor(() => button("Tạo bản nháp"), "Zero questions did not lead to generation");
     check(!find("#clarification-help"), "Zero questions showed an answer form");
@@ -273,6 +276,7 @@ function prepareBrowserScenario() {
     await waitFor(() => find('[role="alert"]')?.textContent.includes("Gemini tạm thời"), "Provider error was not shown");
     check(find("#planning-description").value === "Lỗi nhà cung cấp", "Provider error cleared the description");
     const callsBeforeManual = calls.length;
+    await click("Thủ công");
     await click("Thêm thủ công");
     const name = await waitFor(() => find("dialog[open] input[name=name]"), "Manual editor did not open");
     change(name, "Việc tạo thủ công");
@@ -286,6 +290,7 @@ function prepareBrowserScenario() {
     check(calls.slice(callsBeforeManual).every(({ path }) => path.startsWith("/api/help/")), "Manual entry depended on Gemini");
 
     await click("Thiết lập");
+    await click("Mô tả cho AI");
     await waitFor(() => find("#planning-apply-blocked")?.textContent.includes("chưa có công việc"), "Early apply-blocked notice missing");
     check(find(".ai-status-btn")?.textContent.includes("Gemini: Sẵn sàng"), "Gemini status badge missing");
     await describe("Thử lại khi cần giữ dự án hiện tại.");
@@ -307,6 +312,7 @@ function prepareBrowserScenario() {
     check(button("Áp dụng bản nháp").disabled, "Active project was not protected");
     check(confirms === 2 && find("#project-heading").textContent === "Trang nhận đơn", "Preview modified the active project");
 
+    await click("1. Thành viên & Ngày");
     change(find('.setup-calendar-fields .date-field:nth-child(2) input'), "30/11/2026");
     await click("Kế hoạch");
     for (const select of document.querySelectorAll('#workspace-planning select[aria-label^="Người phụ trách"]')) {

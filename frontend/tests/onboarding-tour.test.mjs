@@ -72,17 +72,20 @@ test("onboarding storage helpers persist both Getting Started and Recovery seen 
   }
 });
 
-test("both tours are production-safe without test preset dependency and highlight multi-path options", () => {
+test("both tours follow 2-step Setup order without test preset dependency and highlight multi-path options", () => {
   assert.equal(GETTING_STARTED_STEPS.length, 5);
   assert.equal(RECOVERY_TOUR_STEPS.length, 4);
+  assert.equal(GETTING_STARTED_STEPS[0].id, "setup-step-1");
+  assert.equal(GETTING_STARTED_STEPS[1].id, "setup-step-2");
   assert.equal(GETTING_STARTED_STEPS.some((step) => step.selector.includes("preset-select")), false);
-  assert.equal(GETTING_STARTED_STEPS[0].paths?.length, 2);
+  assert.equal(GETTING_STARTED_STEPS[1].paths?.length, 2);
   assert.equal(RECOVERY_TOUR_STEPS[0].paths?.length, 2);
 });
 
 test("computeAutoAdvance handles edge-triggered transitions for Getting Started and Recovery tours", () => {
   const empty = {
     workspace: "setup",
+    hasBasicsReady: false,
     taskCount: 0,
     setupReady: false,
     hasPlanningProposal: false,
@@ -93,17 +96,29 @@ test("computeAutoAdvance handles edge-triggered transitions for Getting Started 
     acceptedRevision: 0,
   };
 
-  // Getting Started: manual task added -> step 1 (calendar/members)
+  // Getting Started Step 0 (basics: members + start date) -> Step 1 (create tasks)
   assert.equal(computeAutoAdvance("getting-started", 0, empty, empty), null);
-  assert.equal(computeAutoAdvance("getting-started", 0, empty, { ...empty, taskCount: 1 }), 1);
-  // If taskCount + setupReady become true together -> jump straight to step 2 (goto-planning)
-  assert.equal(computeAutoAdvance("getting-started", 0, empty, { ...empty, taskCount: 1, setupReady: true }), 2);
+  assert.equal(computeAutoAdvance("getting-started", 0, empty, { ...empty, hasBasicsReady: true }), 1);
 
-  // Replay on already-ready workspace must NOT auto-skip
-  const ready = { ...empty, taskCount: 3, setupReady: true };
+  // Replay on already-ready project must NOT auto-skip
+  const ready = { ...empty, hasBasicsReady: true, taskCount: 3, setupReady: true };
   assert.equal(computeAutoAdvance("getting-started", 0, ready, ready), null);
 
-  assert.equal(computeAutoAdvance("getting-started", 1, { ...empty, taskCount: 1 }, { ...empty, taskCount: 1, setupReady: true }), 2);
+  // Step 1 (create tasks / scaffold) -> Step 2 (goto-planning) or Step 3 (solve) if jumped straight to planning
+  assert.equal(
+    computeAutoAdvance("getting-started", 1, { ...empty, hasBasicsReady: true }, { ...empty, hasBasicsReady: true, taskCount: 4 }),
+    2,
+  );
+  assert.equal(
+    computeAutoAdvance(
+      "getting-started",
+      1,
+      { ...empty, hasBasicsReady: true },
+      { ...empty, hasBasicsReady: true, taskCount: 4, workspace: "planning" },
+    ),
+    3,
+  );
+
   assert.equal(computeAutoAdvance("getting-started", 2, ready, { ...ready, workspace: "planning" }), 3);
   assert.equal(
     computeAutoAdvance("getting-started", 3, { ...ready, workspace: "planning" }, { ...ready, workspace: "planning", hasPlanningProposal: true }),

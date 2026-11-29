@@ -118,6 +118,8 @@ function prepareTaskIdentityScenario() {
     await pause();
   };
   const load = async (name) => {
+    const presetDisclosure = find(".setup-presets-disclosure");
+    if (presetDisclosure && !presetDisclosure.open) presetDisclosure.open = true;
     await change(find(".setup-source select"), name);
     await waitFor(() => find("#project-heading").textContent === name, `Preset ${name} did not load`);
   };
@@ -125,6 +127,7 @@ function prepareTaskIdentityScenario() {
   return async () => {
     await waitFor(() => find(".setup-source select")?.options.length === 6, "Presets did not load");
     await load("Bookstore");
+    await click("Thiết lập dự án");
     await change(find(".setup-calendar-fields input"), "01/11/2026");
     await change(find(".setup-calendar-fields .date-field:nth-child(2) input"), "30/11/2026");
     await click("Kế hoạch");
@@ -203,6 +206,8 @@ function prepareTaskIdentityScenario() {
     check(find(`button[aria-label="Chỉnh sửa ${identicalTaskId}: Seed books"]`), "Matching task properties reused historical identity");
     await click("Thiết lập");
     await load("Other");
+    await click("Tiếp theo: Tạo công việc");
+    await click("Thủ công");
     await click("Thêm thủ công");
     await change(field("id"), "PREP");
     await change(field("name"), "A task in another project");
@@ -215,6 +220,7 @@ function prepareTaskIdentityScenario() {
     await click("Kế hoạch");
     await remove("T1");
     await click("Thiết lập");
+    await click("Mô tả cho AI");
     await change(find("#planning-description"), "Plan tasks");
     await click("AI giúp lập kế hoạch");
     await click("Tạo bản nháp");
