@@ -203,6 +203,8 @@ export function OnboardingTour({
     signals.setupWizardOpen,
     signals.setupStep,
     signals.taskCreateMode,
+    signals.hasAllProgressEntries,
+    signals.needsTodoConfirmation,
     signals.hasPlanningProposal,
     signals.hasRecoveryProposal,
     signals.setupReady,

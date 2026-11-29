@@ -2058,38 +2058,53 @@ export default function App() {
           onClose={() => setAiSettingsOpen(false)}
         />
       )}
-      <OnboardingTour
-        tourId={activeTourId}
-        phase={tourPhase}
-        stepIndex={tourStepIndex}
-        workspace={workspace}
-        paused={editing !== null || aiSettingsOpen}
-        signals={{
-          workspace,
-          setupWizardOpen,
-          setupStep,
-          taskCreateMode,
-          hasStartDate: Boolean(calendar.project_start_date) && dateErrors.length === 0,
-          hasBasicsReady,
-          taskCount: ir.tasks.length,
-          setupReady,
-          hasPlanningProposal: proposal?.source === "planning",
-          hasAccepted: Boolean(accepted),
-          hasProgressStatusChange:
-            ir.tasks.some((task) => task.status === "Doing" || task.status === "Done") ||
-            !matchesReportedStatuses(ir.tasks, planningProgress),
-          hasReportDate: Boolean(asOf),
-          hasRecoveryProposal: proposal?.source === "progress",
-          acceptedRevision: plans.acceptedRevision ?? 0,
-        }}
-        onStart={activeTourId === "recovery" ? startRecoveryTour : startOnboardingTour}
-        onDismiss={dismissOnboardingTour}
-        onSoftHide={softHideOnboardingTour}
-        onStepChange={setTourStepIndex}
-        onComplete={completeOnboardingTour}
-        onNavigateWorkspace={(view) => goTo(view)}
-        onStartNextTour={activeTourId === "getting-started" ? startRecoveryTour : undefined}
-      />
+      {(() => {
+        const unconfirmedActiveTasks = ir.tasks.filter(
+          (task) => !completed.has(task.id) && (task.status === "Done" || task.status === "Doing"),
+        );
+        const hasAllProgressEntries = unconfirmedActiveTasks.length > 0 && unconfirmedActiveTasks.every((task) =>
+          task.status === "Done"
+            ? Boolean(parseDateInput(entries.get(task.id) ?? ""))
+            : parseRemainingDuration(entries.get(task.id) ?? "") !== null,
+        );
+        const needsTodoConfirmation = todoReview.length > 0 && !todoConfirmed;
+        return (
+          <OnboardingTour
+            tourId={activeTourId}
+            phase={tourPhase}
+            stepIndex={tourStepIndex}
+            workspace={workspace}
+            paused={editing !== null || aiSettingsOpen}
+            signals={{
+              workspace,
+              setupWizardOpen,
+              setupStep,
+              taskCreateMode,
+              hasStartDate: Boolean(calendar.project_start_date) && dateErrors.length === 0,
+              hasBasicsReady,
+              taskCount: ir.tasks.length,
+              setupReady,
+              hasPlanningProposal: proposal?.source === "planning",
+              hasAccepted: Boolean(accepted),
+              hasProgressStatusChange:
+                ir.tasks.some((task) => task.status === "Doing" || task.status === "Done") ||
+                !matchesReportedStatuses(ir.tasks, planningProgress),
+              hasReportDate: Boolean(asOf),
+              hasAllProgressEntries,
+              needsTodoConfirmation,
+              hasRecoveryProposal: proposal?.source === "progress",
+              acceptedRevision: plans.acceptedRevision ?? 0,
+            }}
+            onStart={activeTourId === "recovery" ? startRecoveryTour : startOnboardingTour}
+            onDismiss={dismissOnboardingTour}
+            onSoftHide={softHideOnboardingTour}
+            onStepChange={setTourStepIndex}
+            onComplete={completeOnboardingTour}
+            onNavigateWorkspace={(view) => goTo(view)}
+            onStartNextTour={activeTourId === "getting-started" ? startRecoveryTour : undefined}
+          />
+        );
+      })()}
     </div>
   );
   // Help fields are siblings of the project edit-capture boundary, even when launched from a task dialog.

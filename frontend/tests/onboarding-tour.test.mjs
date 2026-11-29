@@ -76,10 +76,10 @@ test("onboarding storage helpers persist both Getting Started and Recovery seen 
 });
 
 test("both tours follow focused micro-step order with dedicated Manual and AI Setup branches", () => {
-  assert.equal(GETTING_STARTED_MANUAL_STEPS.length, 11);
+  assert.equal(GETTING_STARTED_MANUAL_STEPS.length, 12);
   assert.equal(GETTING_STARTED_AI_STEPS.length, 11);
-  assert.equal(GETTING_STARTED_STEPS.length, 11);
-  assert.equal(RECOVERY_TOUR_STEPS.length, 4);
+  assert.equal(GETTING_STARTED_STEPS.length, 12);
+  assert.equal(RECOVERY_TOUR_STEPS.length, 6);
 
   const manualSteps = getTourSteps("getting-started", "manual");
   const aiSteps = getTourSteps("getting-started", "ai");
@@ -94,11 +94,14 @@ test("both tours follow focused micro-step order with dedicated Manual and AI Se
       "manual-scaffold-mode",
       "manual-scaffold-create",
       "manual-single-add",
+      "manual-finish-flow",
       "planning-tasks",
       "solve-initial",
       "accept-initial",
     ],
   );
+  assert.equal(manualSteps[8].id, "manual-finish-flow");
+  assert.equal(manualSteps[8].selector, '[data-tour="setup-finish-btn"]');
   assert.deepEqual(
     aiSteps.map((step) => step.id),
     [
@@ -115,14 +118,25 @@ test("both tours follow focused micro-step order with dedicated Manual and AI Se
       "accept-initial",
     ],
   );
+  assert.deepEqual(
+    RECOVERY_TOUR_STEPS.map((step) => step.id),
+    [
+      "update-status",
+      "report-date",
+      "report-entries",
+      "confirm-todo",
+      "propose-recovery",
+      "compare-recovery",
+    ],
+  );
 
-  // AI branch steps (5..7) must not mention Manual controls; Manual steps (5..7) must not target AI selectors
+  // AI branch steps (5..7) must not mention Manual controls; Manual steps (5..8) must not target AI selectors
   for (const step of aiSteps.slice(5, 8)) {
     assert.equal(step.title.includes("Tạo khung") || step.description.includes("Tạo khung"), false);
     assert.equal(step.description.includes("Thêm thủ công"), false);
     assert.equal(step.selector.includes("setup-scaffold") || step.selector.includes("setup-manual"), false);
   }
-  for (const step of manualSteps.slice(5, 8)) {
+  for (const step of manualSteps.slice(5, 9)) {
     assert.equal(step.selector.includes("setup-ai"), false);
   }
 
@@ -147,6 +161,8 @@ test("computeAutoAdvance handles edge-triggered transitions for Getting Started 
     hasAccepted: false,
     hasProgressStatusChange: false,
     hasReportDate: false,
+    hasAllProgressEntries: false,
+    needsTodoConfirmation: false,
     hasRecoveryProposal: false,
     acceptedRevision: 0,
   };
@@ -177,60 +193,93 @@ test("computeAutoAdvance handles edge-triggered transitions for Getting Started 
   assert.equal(computeAutoAdvance("getting-started", 0, ready, ready), null);
   assert.equal(computeAutoAdvance("getting-started", 1, ready, ready), null);
 
-  // Mode switch within Setup Step 2 (indices 5..7) snaps back to step 5 of the new branch
+  // Mode switch within Setup Step 2 snaps cleanly to step 5 of the newly selected branch
   const inStep2 = { ...inStep1, hasStartDate: true, hasBasicsReady: true, setupStep: 2 };
-  assert.equal(computeAutoAdvance("getting-started", 5, inStep2, { ...inStep2, taskCreateMode: "ai" }), null);
   assert.equal(computeAutoAdvance("getting-started", 6, inStep2, { ...inStep2, taskCreateMode: "ai" }), 5);
+  assert.equal(computeAutoAdvance("getting-started", 8, inStep2, { ...inStep2, taskCreateMode: "ai" }), 5);
   assert.equal(computeAutoAdvance("getting-started", 7, { ...inStep2, taskCreateMode: "ai" }, { ...inStep2, taskCreateMode: "manual" }), 5);
 
-  // Step 4..7 -> index 8 (planning-tasks) when first task added or workspace switches to planning
-  assert.equal(computeAutoAdvance("getting-started", 4, inStep2, { ...inStep2, taskCount: 4 }), 8);
-  assert.equal(computeAutoAdvance("getting-started", 5, inStep2, { ...inStep2, taskCount: 4 }), 8);
-  assert.equal(computeAutoAdvance("getting-started", 6, inStep2, { ...inStep2, workspace: "planning" }), 8);
-  assert.equal(computeAutoAdvance("getting-started", 7, ready, { ...ready, workspace: "planning", setupWizardOpen: false }), 8);
-
-  // Step 8 & 9 (planning-tasks / solve-initial) -> index 10 (accept-initial) when proposal generated
+  // Adding a manual task while staying in Setup Step 2 -> index 8 (manual-finish-flow "Xong · Sang Kế hoạch"), NOT straight to Planning
+  assert.equal(computeAutoAdvance("getting-started", 7, inStep2, { ...inStep2, taskCount: 1 }), 8);
+  // Clicking "Xong · Sang Kế hoạch" (workspace -> planning) -> index 9 (planning-tasks)
   assert.equal(
-    computeAutoAdvance("getting-started", 8, { ...ready, workspace: "planning" }, { ...ready, workspace: "planning", hasPlanningProposal: true }),
-    10,
+    computeAutoAdvance("getting-started", 8, { ...inStep2, taskCount: 1 }, { ...inStep2, taskCount: 1, workspace: "planning", setupWizardOpen: false }),
+    9,
   );
+  // Creating scaffold straight into Planning (workspace -> planning) -> index 9 (Manual) or index 8 (AI)
+  assert.equal(computeAutoAdvance("getting-started", 6, inStep2, { ...inStep2, taskCount: 4, workspace: "planning", setupWizardOpen: false }), 9);
+  assert.equal(
+    computeAutoAdvance("getting-started", 7, { ...inStep2, taskCreateMode: "ai" }, { ...inStep2, taskCreateMode: "ai", taskCount: 4, workspace: "planning", setupWizardOpen: false }),
+    8,
+  );
+
+  // Planning tasks / solve-initial -> accept-initial when proposal generated (index 11 for Manual, 10 for AI)
   assert.equal(
     computeAutoAdvance("getting-started", 9, { ...ready, workspace: "planning" }, { ...ready, workspace: "planning", hasPlanningProposal: true }),
-    10,
+    11,
+  );
+  assert.equal(
+    computeAutoAdvance("getting-started", 10, { ...ready, workspace: "planning" }, { ...ready, workspace: "planning", hasPlanningProposal: true }),
+    11,
   );
   assert.equal(
     computeAutoAdvance(
       "getting-started",
-      10,
+      11,
       { ...ready, workspace: "planning", hasPlanningProposal: true, hasAccepted: false, acceptedRevision: 0 },
       { ...ready, workspace: "planning", hasPlanningProposal: false, hasAccepted: true, acceptedRevision: 1 },
     ),
     "complete",
   );
 
-  // Recovery tour
+  // Recovery tour: update-status -> report-date -> report-entries -> (confirm-todo if needed) -> propose-recovery -> compare-recovery
   const recBase = { ...ready, workspace: "recovery", hasAccepted: true, acceptedRevision: 1 };
   assert.equal(computeAutoAdvance("recovery", 0, recBase, recBase), null);
   assert.equal(computeAutoAdvance("recovery", 0, recBase, { ...recBase, hasProgressStatusChange: true }), 1);
+
+  const recStatus = { ...recBase, hasProgressStatusChange: true };
+  assert.equal(computeAutoAdvance("recovery", 1, recStatus, { ...recStatus, hasReportDate: true }), 2);
+
+  // Partial progress entries keep user on step 2 (report-entries)
+  const recDated = { ...recStatus, hasReportDate: true };
+  assert.equal(computeAutoAdvance("recovery", 2, recDated, recDated), null);
+
+  // Completing all Done/Doing entries moves 2 -> 3 when To-Do confirmation is needed, or 2 -> 4 otherwise
   assert.equal(
-    computeAutoAdvance("recovery", 1, { ...recBase, hasProgressStatusChange: true }, { ...recBase, hasProgressStatusChange: true, hasReportDate: true }),
-    2,
-  );
-  assert.equal(
-    computeAutoAdvance(
-      "recovery",
-      2,
-      { ...recBase, hasProgressStatusChange: true, hasReportDate: true },
-      { ...recBase, hasProgressStatusChange: true, hasReportDate: true, hasRecoveryProposal: true },
-    ),
+    computeAutoAdvance("recovery", 2, recDated, { ...recDated, hasAllProgressEntries: true, needsTodoConfirmation: true }),
     3,
   );
+  assert.equal(
+    computeAutoAdvance("recovery", 2, recDated, { ...recDated, hasAllProgressEntries: true, needsTodoConfirmation: false }),
+    4,
+  );
+
+  // Checking To-Do confirmation unlocks and advances 3 -> 4 (propose-recovery)
   assert.equal(
     computeAutoAdvance(
       "recovery",
       3,
-      { ...recBase, hasRecoveryProposal: true, acceptedRevision: 1 },
-      { ...recBase, hasRecoveryProposal: false, acceptedRevision: 2 },
+      { ...recDated, hasAllProgressEntries: true, needsTodoConfirmation: true },
+      { ...recDated, hasAllProgressEntries: true, needsTodoConfirmation: false },
+    ),
+    4,
+  );
+
+  assert.equal(
+    computeAutoAdvance(
+      "recovery",
+      4,
+      { ...recDated, hasAllProgressEntries: true },
+      { ...recDated, hasAllProgressEntries: true, hasRecoveryProposal: true },
+    ),
+    5,
+  );
+  assert.equal(
+    computeAutoAdvance(
+      "recovery",
+      5,
+      { ...recDated, hasAllProgressEntries: true, hasRecoveryProposal: true, acceptedRevision: 1 },
+      { ...recDated, hasAllProgressEntries: true, hasRecoveryProposal: false, acceptedRevision: 2 },
     ),
     "complete",
   );

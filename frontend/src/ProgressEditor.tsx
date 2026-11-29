@@ -62,7 +62,7 @@ export function ProgressEditor(props: ProgressEditorProps) {
             {props.confirmedAsOf && <p>Báo cáo gần nhất đã xác nhận đến hết <time dateTime={props.confirmedAsOf}>{formatDate(props.confirmedAsOf)}</time>.</p>}
             <p>Chọn Đề xuất lịch mới để xác nhận báo cáo và tính lịch. Kiểm tra tiến độ chỉ kiểm tra dữ liệu.</p>
           </div>}
-          <div className="progress-dates">
+          <div className="progress-dates" data-tour="progress-date">
             <DateField label="Tiến độ xác nhận đến hết ngày" value={asOfInput} min={minimumAsOf || undefined} max="9999-12-30"
               quickToday onChange={props.onDateChange} describedBy="reporting-boundary" />
             <div id="reporting-boundary" className="progress-boundary">
@@ -74,7 +74,7 @@ export function ProgressEditor(props: ProgressEditorProps) {
             <p id="remaining-duration-help">Nhập tổng số ngày công việc còn cần để hoàn thành, không chỉ số ngày phát sinh thêm.</p>
             <p>Có thể đổi trạng thái trực tiếp tại cột Trạng thái và dùng nút điền nhanh bên cạnh.</p>
           </div>
-          <div className="panel overflow-x-auto" role="region" aria-label="Tiến độ công việc" tabIndex={0}>
+          <div className="panel overflow-x-auto" data-tour="progress-table" role="region" aria-label="Tiến độ công việc" tabIndex={0}>
             <table className="data-table w-full min-w-[620px] table-fixed text-left">
               <colgroup><col /><col className="w-24 sm:w-28" /><col className="w-[21%]" /><col className="w-[31%]" /></colgroup>
               <thead className="table-head border-b border-zinc-800">
@@ -198,7 +198,7 @@ export function ProgressEditor(props: ProgressEditorProps) {
             </table>
           </div>
           {todoReview.length > 0 && (
-            <section className="notice warning progress-review" aria-labelledby="progress-review-heading">
+            <section className="notice warning progress-review" data-tour="progress-todo-confirm" aria-labelledby="progress-review-heading">
               <h4 id="progress-review-heading" className="font-semibold">Xác nhận công việc chưa bắt đầu</h4>
               <p role="status">{todoReview.length} công việc đã đến ngày bắt đầu dự kiến và vẫn ở trạng thái To Do. Hãy kiểm tra tiến độ thực tế.</p>
               <ul className="review-list">
