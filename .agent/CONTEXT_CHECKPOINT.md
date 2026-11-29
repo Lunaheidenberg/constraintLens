@@ -2,18 +2,18 @@
 
 ## Current State
 - **Branch:** `main` (local commits ahead of `origin/main`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone:** Animated 2-step Setup modal wizard (gated on basics + sliding-pill transitions) + JSON in Setup + direct header `Dự án mới` (verified 2026-11-29).
+- **Latest milestone:** Editorial Light Mode redesign (white-bordered member cards on soft-gray grid, `#eef0f4` canvas, ink primary buttons, elevated white segmented pills) + horizontal Gantt card breathing insets (`+4px`/`-8px` on Schedule, `+3px`/`-6px` on ComparisonTimeline) while preserving Dark Mode intact (verified 2026-11-29).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
   - [docs/ui-ux-contract.md](../docs/ui-ux-contract.md) — UI labels, 5 states, and UX invariants.
 
 ## Completed Milestones (Verified Locally)
-- **Setup & Persistence (`21c9986`, `a863b8b`, `6544842`, `8e11362`, `82dca2d`, `827b644`, `8921240`, current):** Compact Setup Hub (`Nhập JSON` / `Xuất JSON` inline, summary strip, collapsed test-presets `<details>`), direct header `Dự án mới` button, animated 2-step Setup modal (Step 1 Members & Start Date gates Step 2 Manual `[Tạo khung dự án / Thêm thủ công]` ↔ `Mô tả cho AI` with sliding-pill & stage transitions), `localStorage` auto-save, `DateField` quick controls, and 2 interactive spotlight tours (`onboarding.ts`, `OnboardingTour.tsx`).
+- **Setup & Persistence (`21c9986`, `a863b8b`, `6544842`, `8e11362`, `82dca2d`, `827b644`, `8921240`, `0302129`):** Compact Setup Hub (`Nhập JSON` / `Xuất JSON` inline, summary strip, collapsed test-presets `<details>`), direct header `Dự án mới` button, animated 2-step Setup modal (Step 1 Members & Start Date gates Step 2 Manual `[Tạo khung dự án / Thêm thủ công]` ↔ `Mô tả cho AI` with sliding-pill & stage transitions), `localStorage` auto-save, `DateField` quick controls, and 2 interactive spotlight tours (`onboarding.ts`, `OnboardingTour.tsx`).
 - **Planning, Kanban & Progress (`85d35ad`–`08f1fa1`):** Inline table edits (name/duration/category/deps/assignee), full-card Kanban drag with prerequisite hover tooltips, explicit 1-click Done/Doing quick-fill (never auto-assigning `actual_finish_date`), sticky proposal actions, split `ApplicationGuide` vs. `RecoveryAssistant` side drawer with `TL;DR`.
 - **AI Planning & BYOK (`3e9a017`, `0ef014f`, `fe77552`):** `/api/ai/status`, flexible dotenv, Zero-Server-Knowledge direct-browser BYOK (`byokGemini.ts`, React memory only, Gemini 3.x models only).
-- **UI Polish & Light/Dark Theme (`04f10ab`, `dc1ad90`):** Header `Tệp dự án` dropdown, `?tab=` URL sync, WCAG touch targets/a11y polish, Light/Dark toggle with `document.startViewTransition` circular reveal & anti-FOUC script in `frontend/index.html`.
-- **Gantt & Comparison Redesign (`6dbf300`, `0b3e3b5`, `9f8c8fa`, `d636f62`, `608e6cd`, `8b144c4`, `252e9b2`):** Editorial pastel schedule cards (`56px`), member tones (`data-tone="0..5"`), click-to-inspect detail card, dependency chain highlighting, selectable day-interval zoom (`Tự động`, `1 ngày`, `2 ngày`, `Tuần`), subtle 1-day Today band behind cards + left/right-clamped axis flags (`Hôm nay`, `Hạn DD/MM`, `Lập lại DD/MM`), synced `ComparisonTimeline` member cards + `[ So sánh trước/sau | Xem lịch mới ]` toggle in `PlanComparison`.
+- **UI Polish & Light/Dark Theme (`04f10ab`, `dc1ad90`, current):** Header `Tệp dự án` dropdown, `?tab=` URL sync, WCAG touch targets/a11y polish, Light/Dark toggle with `document.startViewTransition` circular reveal & anti-FOUC script in `frontend/index.html`, and refined editorial Light Mode (`#eef0f4` canvas, `#f3f4f6` Gantt lanes, white `#ffffff` cards with `1.5px` colored member borders, `#18181b` primary CTAs, elevated white segmented controls).
+- **Gantt & Comparison Redesign (`6dbf300`, `0b3e3b5`, `9f8c8fa`, `d636f62`, `608e6cd`, `8b144c4`, `252e9b2`, current):** Schedule & comparison cards (`data-tone="0..5"`, click-to-inspect detail card, dependency chain highlighting, day-interval zoom, 1-day Today band + edge-clamped flags), horizontal card breathing insets (`4px`/`3px`) separating bars from vertical day dividers, and synced `[ So sánh trước/sau | Xem lịch mới ]` toggle in `PlanComparison`.
 
 ## Verified Commands & Baseline (Windows PowerShell 5.1)
 - **Frontend build:** `cd frontend; npm.cmd run build` — **PASS**.

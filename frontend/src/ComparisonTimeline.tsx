@@ -211,7 +211,10 @@ export function ComparisonTimeline({ comparison, labels, members = [] }: {
                       return (
                         <span key={side} aria-hidden="true"
                           className="gantt-cmp-bar is-previous"
-                          style={{ left: position(interval.start), width: percent(interval.duration) }}
+                          style={{
+                            left: `calc(${position(interval.start)} + 3px)`,
+                            width: `calc(${percent(interval.duration)} - 6px)`,
+                          }}
                           title={`${label} · ${taskTiming(snapshot)}`}>
                           {prevLabel && <span className="gantt-cmp-label tabular-nums">{prevLabel}</span>}
                         </span>
@@ -244,7 +247,10 @@ export function ComparisonTimeline({ comparison, labels, members = [] }: {
                         data-tone={tone}
                         data-selected={isSelected || undefined}
                         className="gantt-cmp-bar is-revised"
-                        style={{ left: position(interval.start), width: percent(interval.duration) }}
+                        style={{
+                          left: `calc(${position(interval.start)} + 3px)`,
+                          width: `calc(${percent(interval.duration)} - 6px)`,
+                        }}
                         title={barTitle}
                         aria-pressed={isSelected}
                         aria-label={`${task.id} ${name} · ${revisedMemberName} · ${taskTiming(snapshot)}`}

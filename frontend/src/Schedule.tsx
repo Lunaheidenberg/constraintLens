@@ -149,7 +149,10 @@ export function Schedule({ plan, members, deadline, compact = false }: {
         data-selected={isSelected || undefined}
         data-relation={relation}
         className={variant === "task" ? "gantt-task-card" : "gantt-swimlane-card"}
-        style={{ left: position(task.start_day), width: position(spanDays) }}
+        style={{
+          left: `calc(${position(task.start_day)} + 4px)`,
+          width: `calc(${position(spanDays)} - 8px)`,
+        }}
         title={tip}
         aria-pressed={isSelected}
         aria-label={`${task.id} ${task.name} · ${member} · ${dates} · ${compactDuration}`}
