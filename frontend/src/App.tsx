@@ -1248,10 +1248,10 @@ export default function App() {
     setActiveTourId("getting-started");
     setTourStepIndex(0);
     setTourPhase("active");
-    setSetupWizardOpen(true);
+    setSetupWizardOpen(false);
     setSetupStep(1);
-    if (workspace !== "setup") goTo("setup");
-  }, [workspace]);
+    setWorkspace("setup");
+  }, []);
 
   const startRecoveryTour = useCallback(() => {
     setActiveTourId("recovery");
@@ -1277,18 +1277,23 @@ export default function App() {
   }, [activeTourId]);
 
   useEffect(() => {
-    if (tourPhase === "active" && activeTourId === "getting-started") {
-      if (tourStepIndex === 0) {
-        setSetupWizardOpen(true);
-        setSetupStep(1);
-      } else if (tourStepIndex === 1) {
-        setSetupWizardOpen(true);
-        setSetupStep(hasBasicsReady ? 2 : 1);
-      } else if (tourStepIndex === 2) {
-        setSetupWizardOpen(false);
-      }
+    if (tourPhase !== "active" || activeTourId !== "getting-started") return;
+    if (tourStepIndex === 0) {
+      setSetupWizardOpen(false);
+      setWorkspace("setup");
+    } else if (tourStepIndex === 1 || tourStepIndex === 2) {
+      setWorkspace("setup");
+      setSetupWizardOpen(true);
+      setSetupStep(1);
+    } else if (tourStepIndex === 3 || tourStepIndex === 4) {
+      setWorkspace("setup");
+      setSetupWizardOpen(true);
+      setSetupStep(2);
+    } else if (tourStepIndex >= 5) {
+      setSetupWizardOpen(false);
+      setWorkspace("planning");
     }
-  }, [tourPhase, activeTourId, tourStepIndex, hasBasicsReady]);
+  }, [tourPhase, activeTourId, tourStepIndex]);
 
   useEffect(() => {
     if (workspace === "recovery" && accepted && tourPhase === "hidden" && !loadRecoveryOnboardingSeen()) {
@@ -1484,18 +1489,15 @@ export default function App() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {hasBasicsReady && (
-                    <button type="button" className="button" onClick={() => {
+                  <button
+                    type="button"
+                    className="button primary"
+                    data-tour="open-setup-modal"
+                    onClick={() => {
                       setSetupWizardOpen(true);
-                      setSetupStep(2);
-                    }}>
-                      Tạo công việc
-                    </button>
-                  )}
-                  <button type="button" className="button primary" onClick={() => {
-                    setSetupWizardOpen(true);
-                    setSetupStep(1);
-                  }}>
+                      setSetupStep(1);
+                    }}
+                  >
                     Thiết lập dự án <ArrowRight size={15} aria-hidden="true" />
                   </button>
                 </div>
@@ -1837,7 +1839,7 @@ export default function App() {
 
             {setupStep === 1 ? (
               <div key="step-1" data-tour="setup-step-1" className="setup-wizard-panel setup-stage-enter is-from-left">
-                <section aria-labelledby="calendar-heading">
+                <section aria-labelledby="calendar-heading" data-tour="setup-calendar">
                   <SectionTitle id="calendar-heading" icon={CalendarDays}>Lịch dự án</SectionTitle>
                   <div className="setup-calendar-fields">
                     <DateField label="Ngày bắt đầu dự án" value={dateInputs.start} required quickToday
@@ -1847,7 +1849,7 @@ export default function App() {
                   </div>
                   <p className="helper mt-2">Lịch tính theo ngày dương lịch, kể cả cuối tuần.</p>
                 </section>
-                <div className="section-rule">
+                <div className="section-rule" data-tour="setup-members">
                   <Members key={instance} members={members} tasks={ir.tasks} onAdd={addMember}
                     onRename={(id, name) => {
                       if (members.find((member) => member.id === id)?.name === name) return;
@@ -1887,6 +1889,7 @@ export default function App() {
                   <SectionTitle id="source-heading" icon={ListTodo}>Tạo công việc</SectionTitle>
                   <div
                     className="setup-mode-switch"
+                    data-tour="setup-mode-switch"
                     data-active={taskCreateMode === "ai" ? "1" : "0"}
                     role="group"
                     aria-label="Cách tạo công việc"
@@ -1910,6 +1913,11 @@ export default function App() {
                     </button>
                   </div>
                 </div>
+                {!hasBasicsReady && (
+                  <p className="notice warning">
+                    Bạn chưa đặt ngày bắt đầu hoặc thành viên ở Bước 1 — hãy quay lại Bước 1 để bổ sung trước khi lập lịch.
+                  </p>
+                )}
 
                 <div
                   key={taskCreateMode}
@@ -1996,7 +2004,7 @@ export default function App() {
                         </div>
                         {scaffoldError && <p role="alert" className="date-error">{scaffoldError}</p>}
                         <div className="flex flex-wrap items-center gap-2">
-                          <button type="button" className="button primary" onClick={handleCreateScaffold}>
+                          <button type="button" className="button primary" data-tour="setup-scaffold-btn" onClick={handleCreateScaffold}>
                             Tạo khung &amp; sang Kế hoạch <ArrowRight size={15} aria-hidden="true" />
                           </button>
                         </div>
@@ -2013,7 +2021,9 @@ export default function App() {
                       </section>
                     </div>
                   ) : (
-                    <PlanningInput assistant={assistant} applyBlocked={applyBlocked} onResetProject={resetProject} />
+                    <div data-tour="setup-ai-pane">
+                      <PlanningInput assistant={assistant} applyBlocked={applyBlocked} onResetProject={resetProject} />
+                    </div>
                   )}
                 </div>
 
@@ -2057,6 +2067,10 @@ export default function App() {
         paused={editing !== null || aiSettingsOpen}
         signals={{
           workspace,
+          setupWizardOpen,
+          setupStep,
+          taskCreateMode,
+          hasStartDate: Boolean(calendar.project_start_date) && dateErrors.length === 0,
           hasBasicsReady,
           taskCount: ir.tasks.length,
           setupReady,

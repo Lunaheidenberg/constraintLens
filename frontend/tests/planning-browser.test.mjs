@@ -272,7 +272,8 @@ function prepareBrowserScenario() {
       "Applying a draft discarded the calendar or member roster");
 
     await click("Thiết lập");
-    await click("Tạo công việc");
+    await click("Thiết lập dự án");
+    await click("Tiếp theo: Tạo công việc");
     await click("Mô tả cho AI");
     await describe("Lỗi nhà cung cấp");
     await waitFor(() => find('[role="alert"]')?.textContent.includes("Gemini tạm thời"), "Provider error was not shown");
@@ -294,7 +295,8 @@ function prepareBrowserScenario() {
     check(calls.slice(callsBeforeManual).every(({ path }) => path.startsWith("/api/help/")), "Manual entry depended on Gemini");
 
     await click("Thiết lập");
-    await click("Tạo công việc");
+    await click("Thiết lập dự án");
+    await click("Tiếp theo: Tạo công việc");
     await click("Mô tả cho AI");
     await waitFor(() => find("#planning-apply-blocked")?.textContent.includes("chưa có công việc"), "Early apply-blocked notice missing");
     check(find(".ai-status-btn")?.textContent.includes("Gemini: Sẵn sàng"), "Gemini status badge missing");
@@ -309,7 +311,8 @@ function prepareBrowserScenario() {
     await click("Kế hoạch");
     await waitFor(() => find("#workspace-planning").textContent.includes("Việc tạo thủ công"), "Failed generation removed an existing task");
     await click("Thiết lập");
-    await click("Tạo công việc");
+    await click("Thiết lập dự án");
+    await click("Tiếp theo: Tạo công việc");
     await click("Mô tả cho AI");
     await click("Sửa mô tả");
     await describe("Thử lại với dự án mới.");

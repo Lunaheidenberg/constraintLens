@@ -72,19 +72,34 @@ test("onboarding storage helpers persist both Getting Started and Recovery seen 
   }
 });
 
-test("both tours follow 2-step Setup order without test preset dependency and highlight multi-path options", () => {
-  assert.equal(GETTING_STARTED_STEPS.length, 5);
+test("both tours follow focused micro-step order without test preset dependency or cluttered path cards", () => {
+  assert.equal(GETTING_STARTED_STEPS.length, 8);
   assert.equal(RECOVERY_TOUR_STEPS.length, 4);
-  assert.equal(GETTING_STARTED_STEPS[0].id, "setup-step-1");
-  assert.equal(GETTING_STARTED_STEPS[1].id, "setup-step-2");
+  assert.deepEqual(
+    GETTING_STARTED_STEPS.map((step) => step.id),
+    [
+      "open-setup",
+      "setup-calendar",
+      "setup-members",
+      "setup-mode-switch",
+      "setup-create-tasks",
+      "planning-tasks",
+      "solve-initial",
+      "accept-initial",
+    ],
+  );
   assert.equal(GETTING_STARTED_STEPS.some((step) => step.selector.includes("preset-select")), false);
-  assert.equal(GETTING_STARTED_STEPS[1].paths?.length, 2);
-  assert.equal(RECOVERY_TOUR_STEPS[0].paths?.length, 2);
+  assert.equal(GETTING_STARTED_STEPS.every((step) => !step.paths?.length), true);
+  assert.equal(RECOVERY_TOUR_STEPS.every((step) => !step.paths?.length), true);
 });
 
 test("computeAutoAdvance handles edge-triggered transitions for Getting Started and Recovery tours", () => {
   const empty = {
     workspace: "setup",
+    setupWizardOpen: false,
+    setupStep: 1,
+    taskCreateMode: "manual",
+    hasStartDate: false,
     hasBasicsReady: false,
     taskCount: 0,
     setupReady: false,
@@ -96,38 +111,46 @@ test("computeAutoAdvance handles edge-triggered transitions for Getting Started 
     acceptedRevision: 0,
   };
 
-  // Getting Started Step 0 (basics: members + start date) -> Step 1 (create tasks)
+  // Step 0 (open-setup): stays on 0 until modal opens -> 1 (or 3 if opened straight to step 2)
   assert.equal(computeAutoAdvance("getting-started", 0, empty, empty), null);
-  assert.equal(computeAutoAdvance("getting-started", 0, empty, { ...empty, hasBasicsReady: true }), 1);
+  assert.equal(computeAutoAdvance("getting-started", 0, empty, { ...empty, setupWizardOpen: true, setupStep: 1 }), 1);
+  assert.equal(computeAutoAdvance("getting-started", 0, empty, { ...empty, setupWizardOpen: true, setupStep: 2 }), 3);
 
-  // Replay on already-ready project must NOT auto-skip
-  const ready = { ...empty, hasBasicsReady: true, taskCount: 3, setupReady: true };
-  assert.equal(computeAutoAdvance("getting-started", 0, ready, ready), null);
-
-  // Step 1 (create tasks / scaffold) -> Step 2 (goto-planning) or Step 3 (solve) if jumped straight to planning
+  // Step 1 (setup-calendar): setting start date advances to Step 2 (setup-members); jumping to setupStep 2 -> index 3
+  const inStep1 = { ...empty, setupWizardOpen: true, setupStep: 1 };
+  assert.equal(computeAutoAdvance("getting-started", 1, inStep1, { ...inStep1, hasStartDate: true }), 2);
   assert.equal(
-    computeAutoAdvance("getting-started", 1, { ...empty, hasBasicsReady: true }, { ...empty, hasBasicsReady: true, taskCount: 4 }),
-    2,
-  );
-  assert.equal(
-    computeAutoAdvance(
-      "getting-started",
-      1,
-      { ...empty, hasBasicsReady: true },
-      { ...empty, hasBasicsReady: true, taskCount: 4, workspace: "planning" },
-    ),
+    computeAutoAdvance("getting-started", 1, { ...inStep1, hasStartDate: true, hasBasicsReady: true }, { ...inStep1, hasStartDate: true, hasBasicsReady: true, setupStep: 2 }),
     3,
   );
 
-  assert.equal(computeAutoAdvance("getting-started", 2, ready, { ...ready, workspace: "planning" }), 3);
+  // Replay on already-ready project must NOT auto-skip
+  const ready = { ...empty, setupWizardOpen: true, setupStep: 1, hasStartDate: true, hasBasicsReady: true, taskCount: 3, setupReady: true };
+  assert.equal(computeAutoAdvance("getting-started", 0, ready, ready), null);
+  assert.equal(computeAutoAdvance("getting-started", 1, ready, ready), null);
+
+  // Step 2 (setup-members): advancing Setup modal to step 2 moves tour to index 3 (setup-mode-switch)
+  assert.equal(computeAutoAdvance("getting-started", 2, ready, { ...ready, setupStep: 2 }), 3);
+
+  // Step 3 & 4 (setup-mode-switch / setup-create-tasks) -> index 5 (planning-tasks) when first task added or workspace switches to planning
+  const inStep2 = { ...inStep1, hasStartDate: true, hasBasicsReady: true, setupStep: 2 };
+  assert.equal(computeAutoAdvance("getting-started", 3, inStep2, { ...inStep2, taskCount: 4 }), 5);
+  assert.equal(computeAutoAdvance("getting-started", 4, inStep2, { ...inStep2, taskCount: 4, workspace: "planning" }), 5);
+  assert.equal(computeAutoAdvance("getting-started", 4, ready, { ...ready, workspace: "planning", setupWizardOpen: false }), 5);
+
+  // Step 5 & 6 (planning-tasks / solve-initial) -> index 7 (accept-initial) when proposal generated
   assert.equal(
-    computeAutoAdvance("getting-started", 3, { ...ready, workspace: "planning" }, { ...ready, workspace: "planning", hasPlanningProposal: true }),
-    4,
+    computeAutoAdvance("getting-started", 5, { ...ready, workspace: "planning" }, { ...ready, workspace: "planning", hasPlanningProposal: true }),
+    7,
+  );
+  assert.equal(
+    computeAutoAdvance("getting-started", 6, { ...ready, workspace: "planning" }, { ...ready, workspace: "planning", hasPlanningProposal: true }),
+    7,
   );
   assert.equal(
     computeAutoAdvance(
       "getting-started",
-      4,
+      7,
       { ...ready, workspace: "planning", hasPlanningProposal: true, hasAccepted: false, acceptedRevision: 0 },
       { ...ready, workspace: "planning", hasPlanningProposal: false, hasAccepted: true, acceptedRevision: 1 },
     ),

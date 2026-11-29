@@ -160,6 +160,9 @@ export function OnboardingTour({
     paused,
     stepIndex,
     workspace,
+    signals.setupWizardOpen,
+    signals.setupStep,
+    signals.taskCreateMode,
     signals.hasPlanningProposal,
     signals.hasRecoveryProposal,
     signals.setupReady,
@@ -188,7 +191,7 @@ export function OnboardingTour({
       <section className="panel tour-welcome-card" role="dialog" aria-modal="false" aria-label="Hướng dẫn bắt đầu nhanh">
         <div className="flex items-start justify-between gap-2">
           <span className="badge badge-accent">
-            <Sparkles size={13} aria-hidden="true" /> {isRecovery ? "Hướng dẫn Tiến độ · 4 bước" : "Làm quen nhanh · 5 bước"}
+            <Sparkles size={13} aria-hidden="true" /> {isRecovery ? `Hướng dẫn Tiến độ · ${steps.length} bước` : `Làm quen nhanh · ${steps.length} bước`}
           </span>
           <button type="button" className="button quiet icon-button" aria-label="Đóng thẻ chào" onClick={onDismiss}>
             <X size={15} aria-hidden="true" />
@@ -200,7 +203,7 @@ export function OnboardingTour({
         <p className="helper mt-1">
           {isRecovery
             ? "Hướng dẫn nhanh cách đổi trạng thái trên Kanban, điền ngày báo cáo và đối chiếu lịch mới đề xuất."
-            : "Khung sáng chuyển động sẽ giới thiệu các luồng tạo việc (thủ công hoặc AI) và dẫn từng bước tới biểu đồ Gantt hoàn chỉnh."}
+            : "Khung sáng sẽ đi từng bước nhỏ từ nút Thiết lập dự án, giới thiệu các nút bên trong cho đến khi tạo xong biểu đồ Gantt."}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button type="button" className="button primary" onClick={onStart}>

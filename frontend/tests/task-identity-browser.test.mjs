@@ -232,7 +232,8 @@ function prepareTaskIdentityScenario() {
     await click("Kế hoạch");
     await remove("T1");
     await click("Thiết lập");
-    await click("Tạo công việc");
+    await click("Thiết lập dự án");
+    await click("Tiếp theo: Tạo công việc");
     await click("Mô tả cho AI");
     await change(find("#planning-description"), "Plan tasks");
     await click("AI giúp lập kế hoạch");
