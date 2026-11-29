@@ -12,6 +12,7 @@ import {
   computeAutoAdvance,
   computePopoverPlacement,
   computeSpotlightRect,
+  evaluateStepGuard,
   GETTING_STARTED_AI_STEPS,
   GETTING_STARTED_MANUAL_STEPS,
   GETTING_STARTED_STEPS,
@@ -155,13 +156,17 @@ test("computeAutoAdvance handles edge-triggered transitions for Getting Started 
     taskCreateMode: "manual",
     hasStartDate: false,
     hasBasicsReady: false,
+    memberCount: 0,
     taskCount: 0,
+    unassignedCount: 0,
+    localErrorCount: 0,
     setupReady: false,
     hasPlanningProposal: false,
     hasAccepted: false,
     hasProgressStatusChange: false,
     hasReportDate: false,
     hasAllProgressEntries: false,
+    missingProgressTaskIds: [],
     needsTodoConfirmation: false,
     hasRecoveryProposal: false,
     acceptedRevision: 0,
@@ -283,6 +288,91 @@ test("computeAutoAdvance handles edge-triggered transitions for Getting Started 
     ),
     "complete",
   );
+});
+
+test("evaluateStepGuard reports specific missing prerequisites and 1-click fix targets for Soft-guard", () => {
+  const base = {
+    workspace: "setup",
+    setupWizardOpen: true,
+    setupStep: 1,
+    taskCreateMode: "manual",
+    hasStartDate: false,
+    hasBasicsReady: false,
+    memberCount: 0,
+    taskCount: 0,
+    unassignedCount: 0,
+    localErrorCount: 0,
+    setupReady: false,
+    hasPlanningProposal: false,
+    hasAccepted: false,
+    hasProgressStatusChange: false,
+    hasReportDate: false,
+    hasAllProgressEntries: false,
+    missingProgressTaskIds: [],
+    needsTodoConfirmation: false,
+    hasRecoveryProposal: false,
+    acceptedRevision: 0,
+  };
+
+  assert.equal(evaluateStepGuard("getting-started", "setup-calendar", base).ready, false);
+
+  const missingMember = evaluateStepGuard("getting-started", "setup-next-step", { ...base, hasStartDate: true });
+  assert.equal(missingMember.ready, false);
+  assert.equal(missingMember.fixStepId, "setup-members");
+
+  const unassignedSolve = evaluateStepGuard("getting-started", "solve-initial", {
+    ...base,
+    workspace: "planning",
+    hasStartDate: true,
+    hasBasicsReady: true,
+    memberCount: 2,
+    taskCount: 3,
+    unassignedCount: 2,
+  });
+  assert.equal(unassignedSolve.ready, false);
+  assert.equal(unassignedSolve.fixStepId, "planning-tasks");
+  assert.ok(unassignedSolve.warning?.includes("2"));
+
+  const missingOneEntry = evaluateStepGuard("recovery", "report-entries", {
+    ...base,
+    workspace: "recovery",
+    hasAccepted: true,
+    hasReportDate: true,
+    missingProgressTaskIds: ["T2"],
+  });
+  assert.equal(missingOneEntry.ready, false);
+  assert.ok(missingOneEntry.warning?.includes("T2"));
+
+  const missingManyEntries = evaluateStepGuard("recovery", "report-entries", {
+    ...base,
+    workspace: "recovery",
+    hasAccepted: true,
+    hasReportDate: true,
+    missingProgressTaskIds: ["T1", "T2", "T3", "T4"],
+  });
+  assert.equal(missingManyEntries.ready, false);
+  assert.ok(missingManyEntries.warning?.includes("(+1 việc)"));
+
+  const missingTodoConfirm = evaluateStepGuard("recovery", "propose-recovery", {
+    ...base,
+    workspace: "recovery",
+    hasAccepted: true,
+    hasReportDate: true,
+    hasAllProgressEntries: true,
+    needsTodoConfirmation: true,
+  });
+  assert.equal(missingTodoConfirm.ready, false);
+  assert.equal(missingTodoConfirm.fixStepId, "confirm-todo");
+
+  const readyPropose = evaluateStepGuard("recovery", "propose-recovery", {
+    ...base,
+    workspace: "recovery",
+    hasAccepted: true,
+    hasReportDate: true,
+    hasAllProgressEntries: true,
+    needsTodoConfirmation: false,
+  });
+  assert.equal(readyPropose.ready, true);
 });
 
 test("computeSpotlightRect clamps safely within viewport edges", () => {

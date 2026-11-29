@@ -2062,11 +2062,14 @@ export default function App() {
         const unconfirmedActiveTasks = ir.tasks.filter(
           (task) => !completed.has(task.id) && (task.status === "Done" || task.status === "Doing"),
         );
-        const hasAllProgressEntries = unconfirmedActiveTasks.length > 0 && unconfirmedActiveTasks.every((task) =>
-          task.status === "Done"
-            ? Boolean(parseDateInput(entries.get(task.id) ?? ""))
-            : parseRemainingDuration(entries.get(task.id) ?? "") !== null,
-        );
+        const missingProgressTaskIds = unconfirmedActiveTasks
+          .filter((task) =>
+            task.status === "Done"
+              ? !parseDateInput(entries.get(task.id) ?? "")
+              : parseRemainingDuration(entries.get(task.id) ?? "") === null,
+          )
+          .map((task) => task.id);
+        const hasAllProgressEntries = unconfirmedActiveTasks.length > 0 && missingProgressTaskIds.length === 0;
         const needsTodoConfirmation = todoReview.length > 0 && !todoConfirmed;
         return (
           <OnboardingTour
@@ -2082,7 +2085,10 @@ export default function App() {
               taskCreateMode,
               hasStartDate: Boolean(calendar.project_start_date) && dateErrors.length === 0,
               hasBasicsReady,
+              memberCount: members.length,
               taskCount: ir.tasks.length,
+              unassignedCount: unassigned,
+              localErrorCount: localErrors.length,
               setupReady,
               hasPlanningProposal: proposal?.source === "planning",
               hasAccepted: Boolean(accepted),
@@ -2091,6 +2097,7 @@ export default function App() {
                 !matchesReportedStatuses(ir.tasks, planningProgress),
               hasReportDate: Boolean(asOf),
               hasAllProgressEntries,
+              missingProgressTaskIds,
               needsTodoConfirmation,
               hasRecoveryProposal: proposal?.source === "progress",
               acceptedRevision: plans.acceptedRevision ?? 0,

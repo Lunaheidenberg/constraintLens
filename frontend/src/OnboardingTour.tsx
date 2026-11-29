@@ -4,6 +4,7 @@ import {
   computeAutoAdvance,
   computePopoverPlacement,
   computeSpotlightRect,
+  evaluateStepGuard,
   getTourSteps,
   type PopoverPlacement,
   type RectBox,
@@ -64,6 +65,8 @@ export function OnboardingTour({
 }) {
   const steps = getTourSteps(tourId, signals.taskCreateMode);
   const step = steps[stepIndex] ?? steps[0];
+  const guard = evaluateStepGuard(tourId, step.id, signals);
+  const fixIndex = guard.fixStepId ? steps.findIndex((item) => item.id === guard.fixStepId) : -1;
   const prevSignalsRef = useRef<TourProgressSignals>(signals);
   const popoverRef = useRef<HTMLElement>(null);
   const [spotlight, setSpotlight] = useState<RectBox | null>(null);
@@ -223,7 +226,7 @@ export function OnboardingTour({
           : prev,
       );
     }
-  }, [phase, paused, tourId, stepIndex, step.id, usingFallback]);
+  }, [phase, paused, tourId, stepIndex, step.id, usingFallback, guard.ready, guard.warning]);
 
   if (phase === "hidden") return null;
   if (phase === "active" && paused) return null;
@@ -365,9 +368,20 @@ export function OnboardingTour({
             ))}
           </ul>
         )}
-        <p className="tour-hint mt-2">
-          {usingFallback && step.fallbackHint ? step.fallbackHint : step.hint}
-        </p>
+        {usingFallback && step.fallbackHint ? (
+          <p className="tour-hint mt-2">{step.fallbackHint}</p>
+        ) : !guard.ready && guard.warning ? (
+          <div className="tour-guard mt-2" role="status">
+            <span>{guard.warning}</span>
+            {fixIndex >= 0 && guard.fixLabel && (
+              <button type="button" className="text-link underline shrink-0" onClick={() => goToStep(fixIndex)}>
+                {guard.fixLabel}
+              </button>
+            )}
+          </div>
+        ) : (
+          <p className="tour-hint mt-2">{step.hint}</p>
+        )}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <button type="button" className="button quiet" onClick={onDismiss}>
             Bỏ qua
@@ -379,8 +393,12 @@ export function OnboardingTour({
               </button>
             )}
             {stepIndex < steps.length - 1 ? (
-              <button type="button" className="button primary" onClick={() => goToStep(stepIndex + 1)}>
-                Tiếp theo <ArrowRight size={14} aria-hidden="true" />
+              <button
+                type="button"
+                className={guard.ready ? "button primary" : "button"}
+                onClick={() => goToStep(stepIndex + 1)}
+              >
+                {guard.ready ? "Tiếp theo" : "Xem trước bước sau"} <ArrowRight size={14} aria-hidden="true" />
               </button>
             ) : (
               <button type="button" className="button primary" onClick={onComplete}>

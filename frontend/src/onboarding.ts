@@ -50,16 +50,27 @@ export interface TourProgressSignals {
   taskCreateMode: "manual" | "ai";
   hasStartDate: boolean;
   hasBasicsReady: boolean;
+  memberCount: number;
   taskCount: number;
+  unassignedCount: number;
+  localErrorCount: number;
   setupReady: boolean;
   hasPlanningProposal: boolean;
   hasAccepted: boolean;
   hasProgressStatusChange: boolean;
   hasReportDate: boolean;
   hasAllProgressEntries: boolean;
+  missingProgressTaskIds: readonly string[];
   needsTodoConfirmation: boolean;
   hasRecoveryProposal: boolean;
   acceptedRevision: number;
+}
+
+export interface StepGuardState {
+  ready: boolean;
+  warning?: string;
+  fixStepId?: TourStepId;
+  fixLabel?: string;
 }
 
 export interface RectBox {
@@ -429,6 +440,175 @@ export function computeAutoAdvance(
       : null;
   }
   return null;
+}
+
+function formatTaskIdList(ids: readonly string[]): string {
+  if (ids.length <= 3) return ids.join(", ");
+  return `${ids.slice(0, 3).join(", ")} (+${ids.length - 3} việc)`;
+}
+
+export function evaluateStepGuard(
+  tourId: TourId,
+  stepId: TourStepId,
+  signals: TourProgressSignals,
+): StepGuardState {
+  if (tourId === "getting-started") {
+    if (stepId === "setup-calendar" && !signals.hasStartDate) {
+      return {
+        ready: false,
+        warning: "Chưa xong: hãy đặt Ngày bắt đầu dự án hợp lệ (hoặc bấm «Hôm nay»).",
+      };
+    }
+    if (stepId === "setup-members" && signals.memberCount === 0) {
+      return {
+        ready: false,
+        warning: "Chưa xong: hãy thêm ít nhất 1 thành viên tham gia.",
+      };
+    }
+    if (stepId === "setup-next-step" && !signals.hasBasicsReady) {
+      return {
+        ready: false,
+        warning: !signals.hasStartDate
+          ? "Chưa mở khóa Bước 2: còn thiếu Ngày bắt đầu dự án hợp lệ."
+          : "Chưa mở khóa Bước 2: cần thêm ít nhất 1 thành viên.",
+        fixStepId: !signals.hasStartDate ? "setup-calendar" : "setup-members",
+        fixLabel: !signals.hasStartDate ? "Quay lại chọn ngày" : "Quay lại thêm thành viên",
+      };
+    }
+    if ((stepId === "manual-finish-flow" || stepId === "ai-finish-flow") && signals.taskCount === 0) {
+      return {
+        ready: false,
+        warning: "Dự án chưa có công việc nào — hãy tạo ít nhất 1 việc trước khi sang Kế hoạch.",
+      };
+    }
+    if (stepId === "planning-tasks") {
+      if (signals.taskCount === 0) {
+        return {
+          ready: false,
+          warning: "Chưa có công việc nào trong bảng.",
+          fixStepId: "open-setup",
+          fixLabel: "Quay lại tạo việc",
+        };
+      }
+      if (signals.unassignedCount > 0) {
+        return {
+          ready: false,
+          warning: `Chưa xong: còn ${signals.unassignedCount} việc chưa chọn người phụ trách.`,
+        };
+      }
+    }
+    if (stepId === "solve-initial") {
+      if (!signals.hasStartDate) {
+        return {
+          ready: false,
+          warning: "Chưa thể tính lịch: còn thiếu Ngày bắt đầu dự án.",
+          fixStepId: "setup-calendar",
+          fixLabel: "Quay lại chọn ngày",
+        };
+      }
+      if (signals.memberCount === 0) {
+        return {
+          ready: false,
+          warning: "Chưa thể tính lịch: cần thêm ít nhất 1 thành viên.",
+          fixStepId: "setup-members",
+          fixLabel: "Quay lại thêm thành viên",
+        };
+      }
+      if (signals.taskCount === 0) {
+        return {
+          ready: false,
+          warning: "Chưa thể tính lịch: chưa có công việc nào.",
+          fixStepId: "open-setup",
+          fixLabel: "Quay lại tạo việc",
+        };
+      }
+      if (signals.unassignedCount > 0) {
+        return {
+          ready: false,
+          warning: `Chưa thể tính lịch: còn ${signals.unassignedCount} việc chưa phân công.`,
+          fixStepId: "planning-tasks",
+          fixLabel: "Quay lại phân công",
+        };
+      }
+      if (signals.localErrorCount > 0) {
+        return {
+          ready: false,
+          warning: `Chưa thể tính lịch: còn ${signals.localErrorCount} lỗi dữ liệu cần sửa ở bảng phía trên.`,
+          fixStepId: "planning-tasks",
+          fixLabel: "Quay lại kiểm tra bảng",
+        };
+      }
+    }
+    if (stepId === "accept-initial" && !signals.hasPlanningProposal && !signals.hasAccepted) {
+      return {
+        ready: false,
+        warning: "Chưa có lịch đề xuất để chấp nhận.",
+        fixStepId: "solve-initial",
+        fixLabel: "Quay lại Tính lịch",
+      };
+    }
+    return { ready: true };
+  }
+
+  if (stepId === "update-status" && !signals.hasAccepted) {
+    return {
+      ready: false,
+      warning: "Cần chấp nhận lịch ban đầu ở tab Kế hoạch trước khi báo cáo tiến độ.",
+    };
+  }
+  if (stepId === "report-date" && !signals.hasReportDate) {
+    return {
+      ready: false,
+      warning: "Chưa xong: hãy chọn ngày báo cáo hợp lệ (hoặc bấm «Hôm nay»).",
+    };
+  }
+  if (stepId === "report-entries" && signals.missingProgressTaskIds.length > 0) {
+    return {
+      ready: false,
+      warning: `Chưa xong: còn thiếu/sai dữ liệu ở ${formatTaskIdList(signals.missingProgressTaskIds)}.`,
+    };
+  }
+  if (stepId === "confirm-todo" && signals.needsTodoConfirmation) {
+    return {
+      ready: false,
+      warning: "Chưa xong: hãy tích ô «Tôi xác nhận các công việc trên chưa bắt đầu».",
+    };
+  }
+  if (stepId === "propose-recovery") {
+    if (!signals.hasReportDate) {
+      return {
+        ready: false,
+        warning: "Chưa thể đề xuất lịch mới: chưa chọn ngày báo cáo.",
+        fixStepId: "report-date",
+        fixLabel: "Quay lại chọn ngày",
+      };
+    }
+    if (signals.missingProgressTaskIds.length > 0) {
+      return {
+        ready: false,
+        warning: `Chưa thể đề xuất lịch mới: còn thiếu dữ liệu ở ${formatTaskIdList(signals.missingProgressTaskIds)}.`,
+        fixStepId: "report-entries",
+        fixLabel: "Quay lại nhập đủ",
+      };
+    }
+    if (signals.needsTodoConfirmation) {
+      return {
+        ready: false,
+        warning: "Chưa thể đề xuất lịch mới: cần tích ô xác nhận công việc To Do trước.",
+        fixStepId: "confirm-todo",
+        fixLabel: "Quay lại xác nhận",
+      };
+    }
+  }
+  if (stepId === "compare-recovery" && !signals.hasRecoveryProposal) {
+    return {
+      ready: false,
+      warning: "Chưa có lịch đề xuất mới để so sánh.",
+      fixStepId: "propose-recovery",
+      fixLabel: "Quay lại Đề xuất lịch",
+    };
+  }
+  return { ready: true };
 }
 
 export function computeSpotlightRect(

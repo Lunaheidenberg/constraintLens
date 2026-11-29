@@ -1339,6 +1339,20 @@
     font-size: 0.75rem;
     line-height: 1.4;
   }
+  .tour-guard {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem 0.5rem;
+    padding: 0.45rem 0.625rem;
+    border: 1px solid var(--warning-border);
+    border-radius: var(--control-radius);
+    background: var(--warning-soft);
+    color: var(--warning);
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
   .tour-paths { display: grid; gap: 0.375rem; margin-top: 0.5rem; }
   .tour-path-item {
     padding: 0.45rem 0.6rem;
