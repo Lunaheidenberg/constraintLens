@@ -3,8 +3,14 @@ export type TourStepId =
   | "open-setup"
   | "setup-calendar"
   | "setup-members"
+  | "setup-next-step"
   | "setup-mode-switch"
-  | "setup-create-tasks"
+  | "manual-scaffold-mode"
+  | "manual-scaffold-create"
+  | "manual-single-add"
+  | "ai-description"
+  | "ai-generate-btn"
+  | "ai-finish-flow"
   | "planning-tasks"
   | "solve-initial"
   | "accept-initial"
@@ -23,6 +29,8 @@ export interface TourPathOption {
 export interface TourStep {
   id: TourStepId;
   workspace: "setup" | "planning" | "recovery";
+  modalStage?: "closed" | "step-1" | "step-2";
+  branch?: "manual" | "ai";
   selector: string;
   fallbackSelector?: string;
   title: string;
@@ -63,10 +71,11 @@ export interface PopoverPlacement {
   arrowLeft: number | null;
 }
 
-export const GETTING_STARTED_STEPS: readonly TourStep[] = [
+const GETTING_STARTED_SHARED_PREFIX: readonly TourStep[] = [
   {
     id: "open-setup",
     workspace: "setup",
+    modalStage: "closed",
     selector: '[data-tour="open-setup-modal"]',
     fallbackSelector: '[data-tour="setup-hub"]',
     title: "Mở cửa sổ Thiết lập dự án",
@@ -76,46 +85,43 @@ export const GETTING_STARTED_STEPS: readonly TourStep[] = [
   {
     id: "setup-calendar",
     workspace: "setup",
+    modalStage: "step-1",
     selector: '[data-tour="setup-calendar"]',
     fallbackSelector: '[data-tour="open-setup-modal"]',
-    title: "Chọn ngày bắt đầu & hạn chót",
-    description: "Đặt Ngày bắt đầu dự án (có thể bấm nhanh nút «Hôm nay») và thêm Hạn chót nếu cần.",
+    title: "Bước 1/2 · Chọn ngày dự án",
+    description: "Đặt Ngày bắt đầu dự án (bấm nhanh nút «Hôm nay») và thêm Hạn chót nếu dự án có mốc kết thúc.",
     hint: "Sau khi chọn ngày bắt đầu, hướng dẫn sẽ tự trượt xuống mục Thành viên.",
     fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
   },
   {
     id: "setup-members",
     workspace: "setup",
+    modalStage: "step-1",
     selector: '[data-tour="setup-members"]',
     fallbackSelector: '[data-tour="open-setup-modal"]',
-    title: "Thêm thành viên tham gia",
-    description: "Nhập tên từng người rồi bấm «+ Thêm». Cần ít nhất 1 thành viên để phân công công việc.",
-    hint: "Thêm đủ thành viên rồi bấm «Tiếp theo: Tạo công việc» ở góc dưới cửa sổ.",
+    title: "Bước 1/2 · Thêm thành viên",
+    description: "Nhập tên từng người vào ô bên dưới rồi bấm «+ Thêm». Có thể sửa tên hoặc xóa thành viên chưa được giao việc.",
+    hint: "Cần ít nhất 1 thành viên để mở khóa bước Tạo công việc.",
     fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
   },
   {
-    id: "setup-mode-switch",
+    id: "setup-next-step",
     workspace: "setup",
-    selector: '[data-tour="setup-mode-switch"]',
+    modalStage: "step-1",
+    selector: '[data-tour="setup-next-step"]',
     fallbackSelector: '[data-tour="open-setup-modal"]',
-    title: "Chuyển giữa Thủ công và AI",
-    description: "Dùng thanh chuyển này để tự tạo công việc thủ công, hoặc chọn «Mô tả cho AI» để Gemini AI gợi ý bản nháp từ mô tả tiếng Việt.",
-    hint: "Bạn có thể thử bấm qua lại 2 chế độ rồi bấm «Tiếp theo».",
+    title: "Sang Bước 2: Tạo công việc",
+    description: "Khi đã có ngày bắt đầu hợp lệ và ít nhất 1 thành viên, nút này sẽ sáng lên để chuyển sang màn Tạo công việc.",
+    hint: "Bấm «Tiếp theo: Tạo công việc» (hoặc bấm «Tiếp theo» trên thẻ này để xem trước Bước 2).",
     fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
   },
-  {
-    id: "setup-create-tasks",
-    workspace: "setup",
-    selector: '[data-tour="setup-scaffold-btn"], [data-tour="setup-ai-pane"]',
-    fallbackSelector: '[data-tour="open-setup-modal"]',
-    title: "Tạo khung nhanh hoặc thêm thủ công",
-    description: "Bấm «Tạo khung & sang Kế hoạch» để sinh nhanh nhiều việc cùng lúc, hoặc bấm «+ Thêm thủ công» bên cạnh để nhập chi tiết từng việc.",
-    hint: "Khi tạo xong công việc đầu tiên, hướng dẫn sẽ tự dẫn bạn sang tab Kế hoạch.",
-    fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
-  },
+];
+
+const GETTING_STARTED_SHARED_SUFFIX: readonly TourStep[] = [
   {
     id: "planning-tasks",
     workspace: "planning",
+    modalStage: "closed",
     selector: '[data-tour="planning-tasks"]',
     title: "Chỉnh tên & phân công trong bảng",
     description: "Bấm trực tiếp vào từng ô để sửa tên việc, thời lượng, công việc tiên quyết và chọn người phụ trách.",
@@ -124,6 +130,7 @@ export const GETTING_STARTED_STEPS: readonly TourStep[] = [
   {
     id: "solve-initial",
     workspace: "planning",
+    modalStage: "closed",
     selector: '[data-tour="solve-initial"]',
     fallbackSelector: '[data-tour="planning-tasks"]',
     title: "Tính lịch tối ưu bằng CP-SAT",
@@ -133,6 +140,7 @@ export const GETTING_STARTED_STEPS: readonly TourStep[] = [
   {
     id: "accept-initial",
     workspace: "planning",
+    modalStage: "closed",
     selector: '[data-tour="accept-proposal"]',
     fallbackSelector: '[data-tour="schedule-section"]',
     title: "Xem Gantt & Chấp nhận lịch",
@@ -141,6 +149,114 @@ export const GETTING_STARTED_STEPS: readonly TourStep[] = [
     fallbackHint: "Hãy bấm «Tính lịch ban đầu» ở bước trước để tạo lịch đề xuất rồi chấp nhận.",
   },
 ];
+
+export const GETTING_STARTED_MANUAL_STEPS: readonly TourStep[] = [
+  ...GETTING_STARTED_SHARED_PREFIX,
+  {
+    id: "setup-mode-switch",
+    workspace: "setup",
+    modalStage: "step-2",
+    branch: "manual",
+    selector: '[data-tour="setup-mode-switch"]',
+    fallbackSelector: '[data-tour="open-setup-modal"]',
+    title: "Chọn cách tạo: Thủ công hoặc AI",
+    description: "Bạn đang mở nhánh «Thủ công». Bấm sang «Mô tả cho AI» nếu muốn xem hướng dẫn lập kế hoạch bằng Gemini AI.",
+    hint: "Đang theo nhánh Thủ công · Bấm «Tiếp theo» để xem chi tiết 3 nút tạo việc thủ công.",
+    fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
+  },
+  {
+    id: "manual-scaffold-mode",
+    workspace: "setup",
+    modalStage: "step-2",
+    branch: "manual",
+    selector: '[data-tour="setup-scaffold-mode"]',
+    fallbackSelector: '[data-tour="open-setup-modal"]',
+    title: "Thủ công · Chọn kiểu tạo khung",
+    description: "Chọn «Theo số lượng» để sinh nhanh 3, 5 hoặc 8 việc trống, hoặc chọn «Dán danh sách» để dán mỗi dòng 1 tên công việc.",
+    hint: "Bạn có thể đặt sẵn thời lượng mặc định (ngày) trước khi sinh khung.",
+    fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
+  },
+  {
+    id: "manual-scaffold-create",
+    workspace: "setup",
+    modalStage: "step-2",
+    branch: "manual",
+    selector: '[data-tour="setup-scaffold-btn"]',
+    fallbackSelector: '[data-tour="open-setup-modal"]',
+    title: "Thủ công · Tạo khung & sang Kế hoạch",
+    description: "Bấm nút này để tạo ngay hàng loạt công việc nối tiếp và chuyển thẳng sang bảng Kế hoạch điền tên, thời lượng và người làm.",
+    hint: "Phù hợp nhất khi bạn muốn dựng nhanh toàn bộ khung dự án trong vài giây.",
+    fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
+  },
+  {
+    id: "manual-single-add",
+    workspace: "setup",
+    modalStage: "step-2",
+    branch: "manual",
+    selector: '[data-tour="setup-manual-add"]',
+    fallbackSelector: '[data-tour="open-setup-modal"]',
+    title: "Thủ công · Thêm từng việc chi tiết",
+    description: "Hoặc bấm «+ Thêm thủ công» để mở biểu mẫu nhập đầy đủ tên, danh mục, thời lượng, công việc tiên quyết và người phụ trách cho từng việc một.",
+    hint: "Xong phần tạo việc, bấm «Tiếp theo» để sang xem bảng Kế hoạch.",
+    fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
+  },
+  ...GETTING_STARTED_SHARED_SUFFIX,
+];
+
+export const GETTING_STARTED_AI_STEPS: readonly TourStep[] = [
+  ...GETTING_STARTED_SHARED_PREFIX,
+  {
+    id: "setup-mode-switch",
+    workspace: "setup",
+    modalStage: "step-2",
+    branch: "ai",
+    selector: '[data-tour="setup-mode-switch"]',
+    fallbackSelector: '[data-tour="open-setup-modal"]',
+    title: "Chọn cách tạo: Thủ công hoặc AI",
+    description: "Bạn đang mở nhánh «Mô tả cho AI». Bấm lại «Thủ công» nếu muốn xem hướng dẫn tạo khung hoặc thêm từng việc.",
+    hint: "Đang theo nhánh Mô tả cho AI · Bấm «Tiếp theo» để xem cách viết mô tả và gọi AI.",
+    fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
+  },
+  {
+    id: "ai-description",
+    workspace: "setup",
+    modalStage: "step-2",
+    branch: "ai",
+    selector: '[data-tour="setup-ai-input"]',
+    fallbackSelector: '[data-tour="setup-ai-pane"]',
+    title: "Mô tả cho AI · Nhập yêu cầu dự án",
+    description: "Viết 1–3 câu tiếng Việt mô tả mục tiêu, sản phẩm cần làm và các hạng mục chính. Mô tả càng rõ thì AI chia công việc càng sát.",
+    hint: "Nếu dự án hiện tại đã có dữ liệu, bấm «Tạo dự án mới» để có thể áp dụng bản nháp AI.",
+    fallbackHint: "Đang ở bước làm rõ yêu cầu của AI — hãy trả lời câu hỏi hoặc bấm «Sửa mô tả».",
+  },
+  {
+    id: "ai-generate-btn",
+    workspace: "setup",
+    modalStage: "step-2",
+    branch: "ai",
+    selector: '[data-tour="setup-ai-submit"]',
+    fallbackSelector: '[data-tour="setup-ai-pane"]',
+    title: "Mô tả cho AI · Gọi Gemini lập bản nháp",
+    description: "Bấm «AI giúp lập kế hoạch» (hoặc Ctrl+Enter) để Gemini hỏi thêm 1–3 câu làm rõ rồi đề xuất danh sách công việc, thời lượng và thứ tự tiên quyết.",
+    hint: "Nếu nút chưa hoạt động, hãy kiểm tra trạng thái «Gemini» trên thanh công cụ để nhập API key.",
+    fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
+  },
+  {
+    id: "ai-finish-flow",
+    workspace: "setup",
+    modalStage: "step-2",
+    branch: "ai",
+    selector: '[data-tour="setup-finish-btn"]',
+    fallbackSelector: '[data-tour="open-setup-modal"]',
+    title: "Mô tả cho AI · Duyệt bản nháp & sang Kế hoạch",
+    description: "Sau khi AI tạo xong, bạn sẽ kiểm tra/chỉnh sửa bản nháp rồi bấm «Áp dụng bản nháp» để đưa việc vào dự án — hoặc bấm «Xong · Sang Kế hoạch» bất cứ lúc nào.",
+    hint: "Bấm «Tiếp theo» để xem cách phân công và tính lịch ở tab Kế hoạch.",
+    fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
+  },
+  ...GETTING_STARTED_SHARED_SUFFIX,
+];
+
+export const GETTING_STARTED_STEPS = GETTING_STARTED_MANUAL_STEPS;
 
 export const RECOVERY_TOUR_STEPS: readonly TourStep[] = [
   {
@@ -178,10 +294,14 @@ export const RECOVERY_TOUR_STEPS: readonly TourStep[] = [
   },
 ];
 
-export const TOUR_STEPS = GETTING_STARTED_STEPS;
+export const TOUR_STEPS = GETTING_STARTED_MANUAL_STEPS;
 
-export function getTourSteps(tourId: TourId): readonly TourStep[] {
-  return tourId === "recovery" ? RECOVERY_TOUR_STEPS : GETTING_STARTED_STEPS;
+export function getTourSteps(
+  tourId: TourId,
+  taskCreateMode: "manual" | "ai" = "manual",
+): readonly TourStep[] {
+  if (tourId === "recovery") return RECOVERY_TOUR_STEPS;
+  return taskCreateMode === "ai" ? GETTING_STARTED_AI_STEPS : GETTING_STARTED_MANUAL_STEPS;
 }
 
 export function computeAutoAdvance(
@@ -193,27 +313,33 @@ export function computeAutoAdvance(
   if (tourId === "getting-started") {
     if (currentIndex === 0) {
       if (!prev.setupWizardOpen && next.setupWizardOpen) {
-        return next.setupStep === 2 ? 3 : 1;
+        return next.setupStep === 2 ? 4 : 1;
       }
       return null;
     }
     if (currentIndex === 1) {
       if (!prev.hasStartDate && next.hasStartDate) return 2;
-      if (prev.setupStep === 1 && next.setupStep === 2) return 3;
+      if (prev.setupStep === 1 && next.setupStep === 2) return 4;
       return null;
     }
-    if (currentIndex === 2) {
-      return prev.setupStep === 1 && next.setupStep === 2 ? 3 : null;
+    if (currentIndex === 2 || currentIndex === 3) {
+      return prev.setupStep === 1 && next.setupStep === 2 ? 4 : null;
     }
-    if (currentIndex === 3 || currentIndex === 4) {
-      if (prev.taskCount === 0 && next.taskCount > 0) return 5;
-      if (prev.workspace !== "planning" && next.workspace === "planning") return 5;
+    if (currentIndex === 4) {
+      if (prev.taskCount === 0 && next.taskCount > 0) return 8;
+      if (prev.workspace !== "planning" && next.workspace === "planning") return 8;
       return null;
     }
-    if (currentIndex === 5 || currentIndex === 6) {
-      return !prev.hasPlanningProposal && next.hasPlanningProposal ? 7 : null;
+    if (currentIndex >= 5 && currentIndex <= 7) {
+      if (prev.taskCount === 0 && next.taskCount > 0) return 8;
+      if (prev.workspace !== "planning" && next.workspace === "planning") return 8;
+      if (prev.taskCreateMode !== next.taskCreateMode && currentIndex !== 5) return 5;
+      return null;
     }
-    if (currentIndex === 7) {
+    if (currentIndex === 8 || currentIndex === 9) {
+      return !prev.hasPlanningProposal && next.hasPlanningProposal ? 10 : null;
+    }
+    if (currentIndex === 10) {
       return (!prev.hasAccepted && next.hasAccepted) || (prev.hasPlanningProposal && !next.hasPlanningProposal && next.hasAccepted)
         ? "complete"
         : null;

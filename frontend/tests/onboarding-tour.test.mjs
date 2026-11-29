@@ -12,7 +12,10 @@ import {
   computeAutoAdvance,
   computePopoverPlacement,
   computeSpotlightRect,
+  GETTING_STARTED_AI_STEPS,
+  GETTING_STARTED_MANUAL_STEPS,
   GETTING_STARTED_STEPS,
+  getTourSteps,
   RECOVERY_TOUR_STEPS,
 } from "../src/onboarding.ts";
 
@@ -72,24 +75,61 @@ test("onboarding storage helpers persist both Getting Started and Recovery seen 
   }
 });
 
-test("both tours follow focused micro-step order without test preset dependency or cluttered path cards", () => {
-  assert.equal(GETTING_STARTED_STEPS.length, 8);
+test("both tours follow focused micro-step order with dedicated Manual and AI Setup branches", () => {
+  assert.equal(GETTING_STARTED_MANUAL_STEPS.length, 11);
+  assert.equal(GETTING_STARTED_AI_STEPS.length, 11);
+  assert.equal(GETTING_STARTED_STEPS.length, 11);
   assert.equal(RECOVERY_TOUR_STEPS.length, 4);
+
+  const manualSteps = getTourSteps("getting-started", "manual");
+  const aiSteps = getTourSteps("getting-started", "ai");
   assert.deepEqual(
-    GETTING_STARTED_STEPS.map((step) => step.id),
+    manualSteps.map((step) => step.id),
     [
       "open-setup",
       "setup-calendar",
       "setup-members",
+      "setup-next-step",
       "setup-mode-switch",
-      "setup-create-tasks",
+      "manual-scaffold-mode",
+      "manual-scaffold-create",
+      "manual-single-add",
       "planning-tasks",
       "solve-initial",
       "accept-initial",
     ],
   );
-  assert.equal(GETTING_STARTED_STEPS.some((step) => step.selector.includes("preset-select")), false);
-  assert.equal(GETTING_STARTED_STEPS.every((step) => !step.paths?.length), true);
+  assert.deepEqual(
+    aiSteps.map((step) => step.id),
+    [
+      "open-setup",
+      "setup-calendar",
+      "setup-members",
+      "setup-next-step",
+      "setup-mode-switch",
+      "ai-description",
+      "ai-generate-btn",
+      "ai-finish-flow",
+      "planning-tasks",
+      "solve-initial",
+      "accept-initial",
+    ],
+  );
+
+  // AI branch steps (5..7) must not mention Manual controls; Manual steps (5..7) must not target AI selectors
+  for (const step of aiSteps.slice(5, 8)) {
+    assert.equal(step.title.includes("Tạo khung") || step.description.includes("Tạo khung"), false);
+    assert.equal(step.description.includes("Thêm thủ công"), false);
+    assert.equal(step.selector.includes("setup-scaffold") || step.selector.includes("setup-manual"), false);
+  }
+  for (const step of manualSteps.slice(5, 8)) {
+    assert.equal(step.selector.includes("setup-ai"), false);
+  }
+
+  assert.equal(manualSteps.some((step) => step.selector.includes("preset-select")), false);
+  assert.equal(aiSteps.some((step) => step.selector.includes("preset-select")), false);
+  assert.equal(manualSteps.every((step) => !step.paths?.length), true);
+  assert.equal(aiSteps.every((step) => !step.paths?.length), true);
   assert.equal(RECOVERY_TOUR_STEPS.every((step) => !step.paths?.length), true);
 });
 
@@ -111,17 +151,25 @@ test("computeAutoAdvance handles edge-triggered transitions for Getting Started 
     acceptedRevision: 0,
   };
 
-  // Step 0 (open-setup): stays on 0 until modal opens -> 1 (or 3 if opened straight to step 2)
+  // Step 0 (open-setup) -> 1 (or 4 if opened straight to step 2)
   assert.equal(computeAutoAdvance("getting-started", 0, empty, empty), null);
   assert.equal(computeAutoAdvance("getting-started", 0, empty, { ...empty, setupWizardOpen: true, setupStep: 1 }), 1);
-  assert.equal(computeAutoAdvance("getting-started", 0, empty, { ...empty, setupWizardOpen: true, setupStep: 2 }), 3);
+  assert.equal(computeAutoAdvance("getting-started", 0, empty, { ...empty, setupWizardOpen: true, setupStep: 2 }), 4);
 
-  // Step 1 (setup-calendar): setting start date advances to Step 2 (setup-members); jumping to setupStep 2 -> index 3
+  // Step 1 (setup-calendar) -> Step 2 (setup-members); Step 1/2/3 -> Step 4 (setup-mode-switch) when advancing modal step
   const inStep1 = { ...empty, setupWizardOpen: true, setupStep: 1 };
   assert.equal(computeAutoAdvance("getting-started", 1, inStep1, { ...inStep1, hasStartDate: true }), 2);
   assert.equal(
     computeAutoAdvance("getting-started", 1, { ...inStep1, hasStartDate: true, hasBasicsReady: true }, { ...inStep1, hasStartDate: true, hasBasicsReady: true, setupStep: 2 }),
-    3,
+    4,
+  );
+  assert.equal(
+    computeAutoAdvance("getting-started", 2, { ...inStep1, hasStartDate: true, hasBasicsReady: true }, { ...inStep1, hasStartDate: true, hasBasicsReady: true, setupStep: 2 }),
+    4,
+  );
+  assert.equal(
+    computeAutoAdvance("getting-started", 3, { ...inStep1, hasStartDate: true, hasBasicsReady: true }, { ...inStep1, hasStartDate: true, hasBasicsReady: true, setupStep: 2 }),
+    4,
   );
 
   // Replay on already-ready project must NOT auto-skip
@@ -129,28 +177,31 @@ test("computeAutoAdvance handles edge-triggered transitions for Getting Started 
   assert.equal(computeAutoAdvance("getting-started", 0, ready, ready), null);
   assert.equal(computeAutoAdvance("getting-started", 1, ready, ready), null);
 
-  // Step 2 (setup-members): advancing Setup modal to step 2 moves tour to index 3 (setup-mode-switch)
-  assert.equal(computeAutoAdvance("getting-started", 2, ready, { ...ready, setupStep: 2 }), 3);
-
-  // Step 3 & 4 (setup-mode-switch / setup-create-tasks) -> index 5 (planning-tasks) when first task added or workspace switches to planning
+  // Mode switch within Setup Step 2 (indices 5..7) snaps back to step 5 of the new branch
   const inStep2 = { ...inStep1, hasStartDate: true, hasBasicsReady: true, setupStep: 2 };
-  assert.equal(computeAutoAdvance("getting-started", 3, inStep2, { ...inStep2, taskCount: 4 }), 5);
-  assert.equal(computeAutoAdvance("getting-started", 4, inStep2, { ...inStep2, taskCount: 4, workspace: "planning" }), 5);
-  assert.equal(computeAutoAdvance("getting-started", 4, ready, { ...ready, workspace: "planning", setupWizardOpen: false }), 5);
+  assert.equal(computeAutoAdvance("getting-started", 5, inStep2, { ...inStep2, taskCreateMode: "ai" }), null);
+  assert.equal(computeAutoAdvance("getting-started", 6, inStep2, { ...inStep2, taskCreateMode: "ai" }), 5);
+  assert.equal(computeAutoAdvance("getting-started", 7, { ...inStep2, taskCreateMode: "ai" }, { ...inStep2, taskCreateMode: "manual" }), 5);
 
-  // Step 5 & 6 (planning-tasks / solve-initial) -> index 7 (accept-initial) when proposal generated
+  // Step 4..7 -> index 8 (planning-tasks) when first task added or workspace switches to planning
+  assert.equal(computeAutoAdvance("getting-started", 4, inStep2, { ...inStep2, taskCount: 4 }), 8);
+  assert.equal(computeAutoAdvance("getting-started", 5, inStep2, { ...inStep2, taskCount: 4 }), 8);
+  assert.equal(computeAutoAdvance("getting-started", 6, inStep2, { ...inStep2, workspace: "planning" }), 8);
+  assert.equal(computeAutoAdvance("getting-started", 7, ready, { ...ready, workspace: "planning", setupWizardOpen: false }), 8);
+
+  // Step 8 & 9 (planning-tasks / solve-initial) -> index 10 (accept-initial) when proposal generated
   assert.equal(
-    computeAutoAdvance("getting-started", 5, { ...ready, workspace: "planning" }, { ...ready, workspace: "planning", hasPlanningProposal: true }),
-    7,
+    computeAutoAdvance("getting-started", 8, { ...ready, workspace: "planning" }, { ...ready, workspace: "planning", hasPlanningProposal: true }),
+    10,
   );
   assert.equal(
-    computeAutoAdvance("getting-started", 6, { ...ready, workspace: "planning" }, { ...ready, workspace: "planning", hasPlanningProposal: true }),
-    7,
+    computeAutoAdvance("getting-started", 9, { ...ready, workspace: "planning" }, { ...ready, workspace: "planning", hasPlanningProposal: true }),
+    10,
   );
   assert.equal(
     computeAutoAdvance(
       "getting-started",
-      7,
+      10,
       { ...ready, workspace: "planning", hasPlanningProposal: true, hasAccepted: false, acceptedRevision: 0 },
       { ...ready, workspace: "planning", hasPlanningProposal: false, hasAccepted: true, acceptedRevision: 1 },
     ),

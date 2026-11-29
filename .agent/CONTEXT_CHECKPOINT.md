@@ -2,14 +2,14 @@
 
 ## Current State
 - **Branch:** `main` (local commits ahead of `origin/main`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone:** Single primary `Thiết lập dự án →` button on Setup Hub + streamlined 8-step Getting Started micro-tour walking from `Thiết lập dự án` into each Setup modal control and Planning (zero heavy path cards) (verified 2026-11-29).
+- **Latest milestone:** Mode-branched 11-step Getting Started onboarding tour (separate detailed Manual vs AI setup guides inside the Setup modal, reactive mode switching, zero cross-mode instruction mismatch) (verified 2026-11-29).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
   - [docs/ui-ux-contract.md](../docs/ui-ux-contract.md) — UI labels, 5 states, and UX invariants.
 
 ## Completed Milestones (Verified Locally)
-- **Setup & Persistence (`21c9986`–`0302129`, current):** Single-CTA Setup Hub (`Thiết lập dự án →`, `Nhập JSON` / `Xuất JSON` inline, summary strip, collapsed test-presets `<details>`), direct header `Dự án mới` button, animated 2-step Setup modal (Step 1 Members & Start Date gates Step 2 Manual ↔ `Mô tả cho AI` with sliding-pill transitions), `localStorage` auto-save, `DateField` quick controls, and 2 focused spotlight tours (8-step Setup→Planning micro-tour + 4-step Recovery tour in `onboarding.ts`, `OnboardingTour.tsx`).
+- **Setup & Persistence (`21c9986`–`bfe9b66`, current):** Single-CTA Setup Hub (`Thiết lập dự án →`, `Nhập JSON` / `Xuất JSON` inline, summary strip, collapsed test-presets `<details>`), direct header `Dự án mới` button, animated 2-step Setup modal (Step 1 Members & Start Date gates Step 2 Manual ↔ `Mô tả cho AI` with sliding-pill transitions), `localStorage` auto-save, `DateField` quick controls, and 2 focused spotlight tours (mode-branched 11-step Manual/AI Setup→Planning tour + 4-step Recovery tour in `onboarding.ts`, `OnboardingTour.tsx`).
 - **Planning, Kanban & Progress (`85d35ad`–`08f1fa1`):** Inline table edits (name/duration/category/deps/assignee), full-card Kanban drag with prerequisite hover tooltips, explicit 1-click Done/Doing quick-fill (never auto-assigning `actual_finish_date`), sticky proposal actions, split `ApplicationGuide` vs. `RecoveryAssistant` side drawer with `TL;DR`.
 - **AI Planning & BYOK (`3e9a017`, `0ef014f`, `fe77552`):** `/api/ai/status`, flexible dotenv, Zero-Server-Knowledge direct-browser BYOK (`byokGemini.ts`, React memory only, Gemini 3.x models only).
 - **UI Polish & Light/Dark Theme (`04f10ab`, `dc1ad90`, `abab23e`):** Header `Tệp dự án` dropdown, `?tab=` URL sync, WCAG touch targets/a11y polish, Light/Dark toggle with `document.startViewTransition` circular reveal & anti-FOUC script in `frontend/index.html`, and refined editorial Light Mode (`#eef0f4` canvas, `#f3f4f6` Gantt lanes, white `#ffffff` cards with `1.5px` colored member borders, `#18181b` primary CTAs, elevated white segmented controls).

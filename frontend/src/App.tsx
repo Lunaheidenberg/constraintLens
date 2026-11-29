@@ -13,7 +13,7 @@ import { DeadlineWarning } from "./DeadlineWarning";
 import { readyDemoPresets, type ReadyDemoPreset } from "./demoPresets";
 import { DraftEditor } from "./DraftEditor";
 import { OnboardingTour } from "./OnboardingTour";
-import type { TourId, TourPhase } from "./onboarding";
+import { getTourSteps, type TourId, type TourPhase } from "./onboarding";
 import { PlanComparison } from "./PlanComparison";
 import { PlanningInput, usePlanningAssistant } from "./PlanningAssistant";
 import { mergeConfirmedMembers, planningApplyBlock } from "./planning";
@@ -1278,20 +1278,17 @@ export default function App() {
 
   useEffect(() => {
     if (tourPhase !== "active" || activeTourId !== "getting-started") return;
-    if (tourStepIndex === 0) {
+    const activeStep = getTourSteps(activeTourId, taskCreateMode)[tourStepIndex];
+    if (!activeStep) return;
+    if (activeStep.workspace !== workspace) setWorkspace(activeStep.workspace);
+    if (activeStep.modalStage === "closed") {
       setSetupWizardOpen(false);
-      setWorkspace("setup");
-    } else if (tourStepIndex === 1 || tourStepIndex === 2) {
-      setWorkspace("setup");
+    } else if (activeStep.modalStage === "step-1") {
       setSetupWizardOpen(true);
       setSetupStep(1);
-    } else if (tourStepIndex === 3 || tourStepIndex === 4) {
-      setWorkspace("setup");
+    } else if (activeStep.modalStage === "step-2") {
       setSetupWizardOpen(true);
       setSetupStep(2);
-    } else if (tourStepIndex >= 5) {
-      setSetupWizardOpen(false);
-      setWorkspace("planning");
     }
   }, [tourPhase, activeTourId, tourStepIndex]);
 
@@ -1876,6 +1873,7 @@ export default function App() {
                   <button
                     type="button"
                     className="button primary"
+                    data-tour="setup-next-step"
                     disabled={!hasBasicsReady}
                     onClick={() => setSetupStep(2)}
                   >
@@ -1930,6 +1928,7 @@ export default function App() {
                           <h4 id="scaffold-heading" className="text-sm font-semibold">Tạo khung dự án</h4>
                           <div
                             className="setup-mode-switch is-compact"
+                            data-tour="setup-scaffold-mode"
                             data-active={scaffoldMode === "list" ? "1" : "0"}
                             role="group"
                             aria-label="Kiểu tạo khung"
@@ -2015,7 +2014,7 @@ export default function App() {
                         <p className="helper">
                           Mở biểu mẫu để nhập đầy đủ tên, thời lượng, danh mục, công việc tiên quyết và người phụ trách cho từng việc.
                         </p>
-                        <button type="button" className="button" aria-label="Thêm công việc thủ công" onClick={() => openTaskEditor("new")}>
+                        <button type="button" className="button" data-tour="setup-manual-add" aria-label="Thêm công việc thủ công" onClick={() => openTaskEditor("new")}>
                           <Plus size={15} aria-hidden="true" /> Thêm thủ công
                         </button>
                       </section>
@@ -2031,7 +2030,7 @@ export default function App() {
                   <button type="button" className="button" onClick={() => setSetupStep(1)}>
                     Quay lại Bước 1
                   </button>
-                  <button type="button" className="button primary" onClick={() => {
+                  <button type="button" className="button primary" data-tour="setup-finish-btn" onClick={() => {
                     setSetupWizardOpen(false);
                     goTo("planning");
                   }}>

@@ -165,7 +165,7 @@ export function PlanningInput({ assistant, applyBlocked = "", onResetProject }: 
       ) : (
         <>
           <label className="field">Mô tả dự án
-            <textarea id="planning-description" className="control w-full resize-y leading-relaxed" rows={4}
+            <textarea id="planning-description" data-tour="setup-ai-input" className="control w-full resize-y leading-relaxed" rows={4}
               value={assistant.prompt} maxLength={12000} aria-describedby="description-help"
               placeholder="Ví dụ: Tôi muốn làm một trang web nhận đơn hàng cho cửa hàng nhỏ."
               onChange={(event) => assistant.changePrompt(event.target.value)} onKeyDown={(event) => {
@@ -187,7 +187,7 @@ export function PlanningInput({ assistant, applyBlocked = "", onResetProject }: 
         </>
       )}
       <div className="setup-draft-actions">
-        <button className="button setup-draft-button" disabled={!!phase || (!asking && !assistant.prompt.trim())}>
+        <button className="button setup-draft-button" data-tour="setup-ai-submit" disabled={!!phase || (!asking && !assistant.prompt.trim())}>
           {phase ? <LoaderCircle size={15} className="busy-icon" aria-hidden="true" /> : <Sparkles size={15} aria-hidden="true" />}
           {phase === "clarifying" ? "Đang làm rõ…" : phase === "generating" ? "Đang tạo bản nháp…"
             : asking ? "Tạo bản nháp" : "AI giúp lập kế hoạch"}

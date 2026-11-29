@@ -51,7 +51,7 @@ export function OnboardingTour({
   onNavigateWorkspace: (view: "setup" | "planning" | "recovery") => void;
   onStartNextTour?: () => void;
 }) {
-  const steps = getTourSteps(tourId);
+  const steps = getTourSteps(tourId, signals.taskCreateMode);
   const step = steps[stepIndex] ?? steps[0];
   const prevSignalsRef = useRef<TourProgressSignals>(signals);
   const popoverRef = useRef<HTMLElement>(null);
@@ -166,6 +166,7 @@ export function OnboardingTour({
     signals.hasPlanningProposal,
     signals.hasRecoveryProposal,
     signals.setupReady,
+    step.id,
     step.selector,
     step.fallbackSelector,
   ]);
@@ -180,7 +181,7 @@ export function OnboardingTour({
           : prev,
       );
     }
-  }, [phase, paused, tourId, stepIndex, usingFallback]);
+  }, [phase, paused, tourId, stepIndex, step.id, usingFallback]);
 
   if (phase === "hidden") return null;
   if (phase === "active" && paused) return null;
