@@ -2,13 +2,14 @@
 
 ## Current State
 - **Branch:** `main` (local commits ahead of `origin/main`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone:** Recovery tour step 6 offers `Tiếp tục` to spotlight `Chấp nhận lịch`. Late proposals explain why acceptance is blocked and offer plan adjustment or ending the tour with the proposal unapplied. Accepting an eligible proposal still completes the tour automatically (verified 2026-11-29).
+- **Latest milestone:** Light mode uses a blue-gray canvas, navy project header, white panels, and blue primary actions. Verified on desktop and mobile in Edge, including switching back to dark mode (2026-11-29).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
   - [docs/ui-ux-contract.md](../docs/ui-ux-contract.md) — UI labels, 5 states, and UX invariants.
 
 ## Completed Milestones (Verified Locally)
+- **Recovery tour acceptance (`db44863`–`f9afa5e`):** Step 6 spotlights `Chấp nhận lịch` on `Tiếp tục`. A late proposal offers plan adjustment or ending the tour with the proposal unapplied. Accepting an eligible proposal completes the tour automatically.
 - **Recovery tour validation (`2c928b0`):** Steps 1 and 5 flag unfinished prerequisites and invalid actual finish dates. Fix links focus the relevant Kanban status or progress date field. Step 1 stays open while a conflict exists.
 - **Setup & Persistence (`21c9986`–`c116848`, current):** Single-CTA Setup Hub (`Thiết lập dự án →`, `Nhập JSON` / `Xuất JSON` inline, summary strip, collapsed test-presets `<details>`), direct header `Dự án mới` button, animated 2-step Setup modal, `localStorage` auto-save, `DateField` quick controls, and 2 Soft-guard spotlight tours (12-step Manual / 11-step AI Setup→Planning + 6-step Recovery with prerequisite warnings, `Xem trước bước sau` preview button, and 1-click fix jumps in `onboarding.ts`, `OnboardingTour.tsx`, `ProgressEditor.tsx`).
 - **Planning, Kanban & Progress (`85d35ad`–`08f1fa1`):** Inline table edits (name/duration/category/deps/assignee), full-card Kanban drag with prerequisite hover tooltips, explicit 1-click Done/Doing quick-fill (never auto-assigning `actual_finish_date`), sticky proposal actions, split `ApplicationGuide` vs. `RecoveryAssistant` side drawer with `TL;DR`.
