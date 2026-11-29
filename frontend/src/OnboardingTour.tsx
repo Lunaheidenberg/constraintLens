@@ -60,7 +60,7 @@ export function OnboardingTour({
   onDismiss: () => void;
   onSoftHide: () => void;
   onStepChange: (nextIndex: number) => void;
-  onComplete: () => void;
+  onComplete: (completion?: "complete-without-acceptance") => void;
   onNavigateWorkspace: (view: "setup" | "planning" | "recovery") => void;
   onRevisePlan: () => void;
   onStartNextTour?: () => void;
@@ -70,6 +70,12 @@ export function OnboardingTour({
   const comparingRecovery = step.id === "compare-recovery";
   const comparisonAway = comparingRecovery && workspace !== step.workspace;
   const paused = pausedByApp || comparisonAway;
+  const [previewedProposal, setPreviewedProposal] = useState<TourProgressSignals["proposalPlan"]>(null);
+  const showingAcceptance = comparingRecovery && signals.hasRecoveryProposal &&
+    previewedProposal !== null && previewedProposal === signals.proposalPlan;
+  const acceptanceTarget = showingAcceptance ? `${step.selector} [data-tour="accept-proposal"]` : undefined;
+  const finishedWithoutAcceptance = phase === "complete-without-acceptance";
+  const tourCompleted = phase === "complete" || finishedWithoutAcceptance;
   const guard = evaluateStepGuard(tourId, step.id, signals);
   const fixIndex = guard.fixStepId ? steps.findIndex((item) => item.id === guard.fixStepId) : -1;
   const [focusedSelector, setFocusedSelector] = useState<string>();
@@ -107,7 +113,11 @@ export function OnboardingTour({
   }, [phase, focusTarget]);
 
   useEffect(() => {
-    if (phase !== "active" && phase !== "welcome" && phase !== "complete") return;
+    if (phase !== "active" || !showingAcceptance) setPreviewedProposal(null);
+  }, [phase, showingAcceptance]);
+
+  useEffect(() => {
+    if (phase !== "active" && phase !== "welcome" && !tourCompleted) return;
     if (phase === "active" && comparisonAway) return;
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -116,7 +126,7 @@ export function OnboardingTour({
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [phase, comparisonAway, onDismiss]);
+  }, [phase, comparisonAway, tourCompleted, onDismiss]);
 
   useLayoutEffect(() => {
     if (phase !== "active" || paused) {
@@ -144,7 +154,7 @@ export function OnboardingTour({
     };
 
     const measure = () => {
-      const primary = findVisibleTarget(focusTarget) ?? findVisibleTarget(step.selector);
+      const primary = findVisibleTarget(acceptanceTarget ?? focusTarget) ?? findVisibleTarget(step.selector);
       const fallback = !primary ? findVisibleTarget(step.fallbackSelector) : null;
       const target = primary ?? fallback;
       setUsingFallback(!primary && Boolean(fallback));
@@ -231,7 +241,18 @@ export function OnboardingTour({
     step.selector,
     step.fallbackSelector,
     focusTarget,
+    acceptanceTarget,
   ]);
+
+  useLayoutEffect(() => {
+    if (phase !== "active" || paused || !acceptanceTarget) return;
+    const acceptButton = findVisibleTarget(acceptanceTarget);
+    if (acceptButton instanceof HTMLButtonElement && !acceptButton.disabled) {
+      acceptButton.focus({ preventScroll: true });
+    } else {
+      popoverRef.current?.focus({ preventScroll: true });
+    }
+  }, [phase, paused, acceptanceTarget]);
 
   useLayoutEffect(() => {
     if (phase !== "active" || paused || !popoverRef.current) return;
@@ -243,7 +264,7 @@ export function OnboardingTour({
           : prev,
       );
     }
-  }, [phase, paused, tourId, stepIndex, step.id, usingFallback, guard.ready, guard.warning]);
+  }, [phase, paused, tourId, stepIndex, step.id, usingFallback, showingAcceptance, guard.ready, guard.warning]);
 
   if (phase === "hidden") return null;
   if (phase === "active" && paused) return null;
@@ -280,7 +301,7 @@ export function OnboardingTour({
     );
   }
 
-  if (phase === "complete") {
+  if (tourCompleted) {
     const isRecovery = tourId === "recovery";
     return (
       <section className="panel tour-welcome-card is-complete" role="status" aria-label="Hoàn thành hướng dẫn">
@@ -293,10 +314,11 @@ export function OnboardingTour({
           </button>
         </div>
         <h3 className="mt-2 text-base font-semibold">
-          {isRecovery ? "Bạn đã nắm trọn quy trình Tiến độ!" : "Bạn đã tạo xong lịch đầu tiên!"}
+          {finishedWithoutAcceptance ? "Bạn đã xem hết hướng dẫn."
+            : isRecovery ? "Bạn đã nắm trọn quy trình Tiến độ!" : "Bạn đã tạo xong lịch đầu tiên!"}
         </h3>
         <p className="helper mt-1">
-          {isRecovery
+          {finishedWithoutAcceptance ? "Lịch đề xuất chưa được áp dụng." : isRecovery
             ? "Bạn có thể tiếp tục cập nhật Kanban, điều chỉnh ngày báo cáo và xem lịch sử các bản lịch đã chấp nhận."
             : "Hãy bấm vào từng thẻ trên biểu đồ Gantt để xem chuỗi phụ thuộc, hoặc chuyển sang tab Tiến độ khi dự án bắt đầu thực thi."}
         </p>
@@ -318,6 +340,7 @@ export function OnboardingTour({
     ? { width: window.innerWidth, height: window.innerHeight }
     : { width: 1280, height: 800 };
   const placement: PopoverPlacement = computePopoverPlacement(spotlight, viewport, popoverSize);
+  const title = showingAcceptance ? "Chấp nhận lịch" : step.title;
 
   function goToStep(nextIndex: number) {
     const targetStep = steps[nextIndex];
@@ -356,7 +379,8 @@ export function OnboardingTour({
         className="panel tour-popover"
         role="dialog"
         aria-modal="false"
-        aria-label={step.title}
+        aria-label={title}
+        tabIndex={showingAcceptance ? -1 : undefined}
         style={{ top: placement.top, left: placement.left }}
       >
         {placement.side !== "center" && placement.arrowLeft !== null && (
@@ -379,8 +403,8 @@ export function OnboardingTour({
             <X size={15} aria-hidden="true" />
           </button>
         </div>
-        <h4 className="mt-2 text-base font-semibold">{step.title}</h4>
-        <p className="helper mt-1">{step.description}</p>
+        <h4 className="mt-2 text-base font-semibold">{title}</h4>
+        {!showingAcceptance && <p className="helper mt-1">{step.description}</p>}
         {step.paths && step.paths.length > 0 && (
           <ul className="tour-paths">
             {step.paths.map((option) => (
@@ -398,7 +422,7 @@ export function OnboardingTour({
           <p className="tour-hint mt-2">{step.fallbackHint}</p>
         ) : !guard.ready && guard.warning ? (
           <div className="tour-guard mt-2" role="status">
-            <span>{guard.warning}</span>
+            <span>{showingAcceptance && "Nút «Chấp nhận lịch» đang khóa. "}{guard.warning}</span>
             {(guard.revisePlan || fixSelector || fixIndex >= 0) && guard.fixLabel && (
               <button type="button" className="text-link underline shrink-0"
                 onClick={guard.revisePlan ? onRevisePlan : fixSelector ? focusTaskField : () => goToStep(fixIndex)}>
@@ -413,9 +437,10 @@ export function OnboardingTour({
           <button type="button" className="button quiet" onClick={onDismiss}>
             Bỏ qua
           </button>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {stepIndex > 0 && (
-              <button type="button" className="button" onClick={() => goToStep(stepIndex - 1)}>
+              <button type="button" className="button"
+                onClick={() => showingAcceptance ? setPreviewedProposal(null) : goToStep(stepIndex - 1)}>
                 <ArrowLeft size={14} aria-hidden="true" /> Quay lại
               </button>
             )}
@@ -428,8 +453,18 @@ export function OnboardingTour({
                 {guard.ready ? "Tiếp theo" : "Xem trước bước sau"} <ArrowRight size={14} aria-hidden="true" />
               </button>
             ) : !comparingRecovery && (
-              <button type="button" className="button primary" onClick={onComplete}>
+              <button type="button" className="button primary" onClick={() => onComplete()}>
                 Hoàn tất
+              </button>
+            )}
+            {comparingRecovery && signals.hasRecoveryProposal && !showingAcceptance && (
+              <button type="button" className="button primary" onClick={() => setPreviewedProposal(signals.proposalPlan)}>
+                Tiếp tục <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            )}
+            {showingAcceptance && guard.revisePlan && (
+              <button type="button" className="button" onClick={() => onComplete("complete-without-acceptance")}>
+                Kết thúc hướng dẫn
               </button>
             )}
           </div>

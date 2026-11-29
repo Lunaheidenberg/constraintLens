@@ -273,8 +273,21 @@ function prepareRecoveryScenario() {
     await waitFor(proposal, "Missing late recovery proposal");
     const lateTour = await showComparisonStep();
     check(lateTour.querySelector(".tour-guard")?.textContent.includes("trễ 3 ngày so với hạn chót 26/11/2026") &&
-      !lateTour.textContent.includes("Hoàn tất") && !find(".tour-welcome-card.is-complete"),
-      "Late proposal did not explain the deadline or still offered completion");
+      !button("Kết thúc hướng dẫn") && !find(".tour-welcome-card.is-complete"),
+      "Late proposal did not explain the deadline or skipped the acceptance preview");
+    const lateAccept = button("Chấp nhận lịch");
+    const lateProposalBeforeTour = proposal();
+    await click("Tiếp tục");
+    await waitFor(() => {
+      const ring = find(".tour-spotlight-ring");
+      const rect = lateAccept.getBoundingClientRect();
+      return rect.bottom < innerHeight && rect.top > 0 &&
+        Math.abs(parseFloat(ring?.style.width) - rect.width - 16) < 2 &&
+        Math.abs(parseFloat(ring?.style.left) - (rect.left - 8)) < 2;
+    }, "Continue did not spotlight the disabled acceptance button");
+    check(lateAccept.disabled && document.activeElement === lateTour &&
+      lateTour.querySelector(".tour-guard")?.textContent.includes("Nút «Chấp nhận lịch» đang khóa."),
+      "Preview did not explain why acceptance was disabled");
     const revise = lateTour.querySelector(".tour-guard button");
     check(revise?.textContent.trim() === "Điều chỉnh kế hoạch", "Late tour did not offer the plan adjustment action");
     revise.click();
@@ -283,8 +296,13 @@ function prepareRecoveryScenario() {
     check(!find(".tour-popover"), "Comparison instructions followed the user into Planning");
     await go("recovery");
     await waitFor(compareTour, "Tour did not resume the comparison step");
-    await click("Bỏ qua");
-    await waitFor(() => !find(".tour-popover"), "Skipping did not dismiss the blocked tour");
+    await click("Kết thúc hướng dẫn");
+    await waitFor(() => find(".tour-welcome-card.is-complete")?.textContent.includes("Lịch đề xuất chưa được áp dụng."),
+      "Finishing the guide did not explain that the proposal was unapplied");
+    check(proposal() === lateProposalBeforeTour && lateAccept.disabled &&
+      find('[aria-labelledby="accepted-heading"]').lastElementChild.textContent === acceptedBefore,
+      "Finishing the guide changed the proposed or accepted schedule");
+    await click("Bắt đầu làm việc");
     const latePanel = await launch();
     const lateProposal = proposal();
     const reportBefore = report();
@@ -393,9 +411,13 @@ function prepareRecoveryScenario() {
     await click("Đề xuất lịch mới");
     await waitFor(proposal, "Proposal missing before acceptance test");
     const validTour = await showComparisonStep();
-    check(!validTour.querySelector(".tour-guard") && !validTour.textContent.includes("Hoàn tất") &&
+    check(!validTour.querySelector(".tour-guard") && !button("Kết thúc hướng dẫn") &&
       !button("Chấp nhận lịch").disabled && !find(".tour-welcome-card.is-complete"),
       "An acceptable proposal did not wait for actual acceptance");
+    await click("Tiếp tục");
+    await waitFor(() => document.activeElement === button("Chấp nhận lịch"), "Continue did not focus the enabled acceptance button");
+    check(!button("Kết thúc hướng dẫn") && !find(".tour-welcome-card.is-complete"),
+      "Previewing an acceptable schedule finished the guide");
     await launch();
     const valid = await ask();
     check(valid.payload.accepted.tasks[1].estimated_duration === 3 && valid.payload.proposal.tasks[1].estimated_duration === 4,

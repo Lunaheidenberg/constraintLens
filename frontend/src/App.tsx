@@ -1272,8 +1272,8 @@ export default function App() {
     setTourPhase("hidden");
   }, []);
 
-  const completeOnboardingTour = useCallback(() => {
-    setTourPhase("complete");
+  const completeOnboardingTour = useCallback((completion: "complete" | "complete-without-acceptance" = "complete") => {
+    setTourPhase(completion);
     if (activeTourId === "recovery") saveRecoveryOnboardingSeen(true);
     else saveOnboardingSeen(true);
   }, [activeTourId]);

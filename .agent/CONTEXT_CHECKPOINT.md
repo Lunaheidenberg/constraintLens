@@ -2,7 +2,7 @@
 
 ## Current State
 - **Branch:** `main` (local commits ahead of `origin/main`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone:** Recovery tour step 6 follows the proposal acceptance button. A late proposal shows the deadline, delay, and the existing plan adjustment action. The tour completes after the proposal becomes the accepted plan (verified 2026-11-29).
+- **Latest milestone:** Recovery tour step 6 offers `Tiếp tục` to spotlight `Chấp nhận lịch`. Late proposals explain why acceptance is blocked and offer plan adjustment or ending the tour with the proposal unapplied. Accepting an eligible proposal still completes the tour automatically (verified 2026-11-29).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.

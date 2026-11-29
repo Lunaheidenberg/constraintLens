@@ -26,7 +26,7 @@ export type TourStepId =
   | "confirm-todo"
   | "propose-recovery"
   | "compare-recovery";
-export type TourPhase = "hidden" | "welcome" | "active" | "complete";
+export type TourPhase = "hidden" | "welcome" | "active" | "complete" | "complete-without-acceptance";
 
 export interface TourPathOption {
   label: string;
