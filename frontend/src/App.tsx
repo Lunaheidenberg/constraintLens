@@ -1410,7 +1410,6 @@ export default function App() {
                 <h2 id="setup-heading" tabIndex={-1}>Thiết lập dự án</h2>
                 <p>Chọn điểm bắt đầu, thiết lập ngày và thêm người phụ trách.</p>
               </div>
-              <button className="button primary" data-tour="goto-planning" onClick={() => goTo("planning")}>Đến kế hoạch <ArrowRight size={15} aria-hidden="true" /></button>
             </div>
             <section className="panel quickstart-card" aria-labelledby="quickstart-heading">
               <div className="section-bar">

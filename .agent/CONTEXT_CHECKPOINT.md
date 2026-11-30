@@ -2,13 +2,14 @@
 
 ## Current State
 - **Branch:** `main` (local commits ahead of `origin/main`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone:** Help and tour launchers use tinted backgrounds and larger hit areas, with emphasized fix links and primary tour actions. Verified in Edge in light and dark mode, including a 360 px viewport (2026-11-30).
+- **Latest milestone:** Removed the redundant `Đến kế hoạch` button from the Setup heading. Planning remains available in the workspace navigation (verified 2026-11-30).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
   - [docs/ui-ux-contract.md](../docs/ui-ux-contract.md) — UI labels, 5 states, and UX invariants.
 
 ## Completed Milestones (Verified Locally)
+- **Guide buttons (`04e3196`):** Tinted, larger guide launchers and clearer primary and corrective actions, verified on Edge in both themes at 360 px.
 - **Light workspace shell (`69ad746`):** White project header, soft gray sidebar, and indigo active tab. Verified on desktop and mobile in Edge, including switching back to dark mode.
 - **Recovery tour acceptance (`db44863`–`04f9611`):** Step 6 spotlights `Chấp nhận lịch` on `Tiếp tục`. A late proposal offers plan adjustment or ending the tour with the proposal unapplied. Users can finish without a proposal, and accepting an eligible proposal completes the tour automatically.
 - **Recovery tour validation (`2c928b0`):** Steps 1 and 5 flag unfinished prerequisites and invalid actual finish dates. Fix links focus the relevant Kanban status or progress date field. Step 1 stays open while a conflict exists.
