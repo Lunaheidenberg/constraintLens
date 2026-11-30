@@ -331,7 +331,7 @@ export function OnboardingTour({
             Bắt đầu làm việc
           </button>
           {!isRecovery && onStartNextTour && (
-            <button type="button" className="button" onClick={onStartNextTour}>
+            <button type="button" className="button guide-trigger" onClick={onStartNextTour}>
               Hướng dẫn Tiến độ <ArrowRight size={14} aria-hidden="true" />
             </button>
           )}
@@ -428,7 +428,7 @@ export function OnboardingTour({
           <div className="tour-guard mt-2" role="status">
             <span>{showingAcceptance && "Nút «Chấp nhận lịch» đang khóa. "}{guard.warning}</span>
             {(guard.revisePlan || fixSelector || fixIndex >= 0) && guard.fixLabel && (
-              <button type="button" className="text-link underline shrink-0"
+              <button type="button" className="button guide-trigger"
                 onClick={guard.revisePlan ? onRevisePlan : fixSelector ? focusTaskField : () => goToStep(fixIndex)}>
                 {guard.fixLabel}
               </button>
@@ -467,7 +467,7 @@ export function OnboardingTour({
               </button>
             )}
             {canFinishWithoutAcceptance && (
-              <button type="button" className={signals.hasRecoveryProposal ? "button" : "button primary"}
+              <button type="button" className={signals.hasRecoveryProposal ? "button guide-trigger" : "button primary"}
                 onClick={() => onComplete("complete-without-acceptance")}>
                 {signals.hasRecoveryProposal ? "Kết thúc hướng dẫn" : "Hoàn thành hướng dẫn"}
               </button>

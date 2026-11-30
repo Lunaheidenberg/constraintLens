@@ -1425,7 +1425,7 @@ export default function App() {
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" className="button quiet" onClick={startOnboardingTour}>
+                  <button type="button" className="button guide-trigger" onClick={startOnboardingTour}>
                     <Compass size={15} aria-hidden="true" /> Hướng dẫn từng bước
                   </button>
                   <button type="button" className="button quiet" aria-expanded={!quickStartCollapsed}
@@ -1722,7 +1722,7 @@ export default function App() {
                 <p>Cập nhật công việc thực tế và xem tác động đến lịch dự án.</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" className="button quiet" onClick={startRecoveryTour}>
+                <button type="button" className="button guide-trigger" onClick={startRecoveryTour}>
                   <Compass size={15} aria-hidden="true" /> Hướng dẫn tiến độ
                 </button>
                 {accepted && <a className="button" href="#progress-heading">Báo cáo tiến độ <ArrowDown size={15} aria-hidden="true" /></a>}

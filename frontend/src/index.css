@@ -767,7 +767,26 @@
   .dialog-header, .dialog-footer { position: sticky; z-index: 1; background: var(--panel); }
   .dialog-header { top: 0; border-bottom: 1px solid var(--line); }
   .dialog-footer { bottom: 0; border-top: 1px solid var(--line); }
-  .button.guide-trigger { color: var(--accent); border-color: var(--accent-border); }
+  .button.guide-trigger,
+  .tour-welcome-card .button.primary,
+  .tour-popover .button.primary {
+    min-height: max(var(--control-height), 2.375rem);
+    font-weight: 650;
+  }
+  .button.guide-trigger {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+  }
+  .button.guide-trigger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 12%, var(--accent-soft));
+    border-color: var(--accent);
+  }
+  :root[data-theme="light"] .tour-welcome-card .button.primary,
+  :root[data-theme="light"] .tour-popover .button.primary {
+    --accent-fill: var(--accent);
+    --accent-hover: #3730a3;
+  }
   .ai-status-btn { font-size: 0.75rem; }
   .ai-status-dot { width: 0.5rem; height: 0.5rem; flex: none; border-radius: 50%; }
   .ai-status-dot.is-ready { background: var(--success); box-shadow: 0 0 0 3px rgb(140 229 191 / 0.16); }
