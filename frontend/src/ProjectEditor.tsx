@@ -4,14 +4,37 @@ import { Clock3, GripVertical, Link2, Pencil, Plus, Trash2, UserRound, UsersRoun
 import { HelpButton } from "./ApplicationGuide";
 import type { EditableTask } from "./draft";
 import type { StatusDependencyConflict } from "./progressReview";
+import { loadKanbanBackdrop, saveKanbanBackdrop, type KanbanBackdrop } from "./projectStorage";
+import { memberColorIndex } from "./scheduleView";
 import type { KanbanStatus, ProjectMember, Task } from "./types";
 
 const STATUSES: KanbanStatus[] = ["To Do", "Doing", "Done"];
-const STATUS_COLORS: Record<KanbanStatus, string> = {
-  "To Do": "border-zinc-500",
-  Doing: "border-[var(--accent)] bg-[var(--accent-soft)]",
-  Done: "border-emerald-400 bg-emerald-400",
+const STATUS_KEYS: Record<KanbanStatus, "todo" | "doing" | "done"> = {
+  "To Do": "todo",
+  Doing: "doing",
+  Done: "done",
 };
+const BACKDROP_OPTIONS: readonly { value: KanbanBackdrop; label: string }[] = [
+  { value: "dots", label: "Chấm bi" },
+  { value: "mist", label: "Sương mờ" },
+  { value: "lens", label: "Lưới ống kính" },
+  { value: "plain", label: "Trơn" },
+];
+
+function memberInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "?";
+  if (words.length === 1) return words[0].slice(0, 1).toUpperCase();
+  return (words[0].slice(0, 1) + words[words.length - 1].slice(0, 1)).toUpperCase();
+}
+
+function categoryToneIndex(category: string): number {
+  let hash = 0;
+  for (let i = 0; i < category.length; i += 1) {
+    hash = (hash * 31 + category.charCodeAt(i)) >>> 0;
+  }
+  return hash % 6;
+}
 
 export function taskCategory(task: Pick<Task, "category" | "kanban_stage">) {
   return task.category ?? task.kanban_stage;
@@ -138,6 +161,7 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, onEdi
   const [dragging, setDragging] = useState<number | null>(null);
   const [over, setOver] = useState<KanbanStatus | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [backdrop, setBackdrop] = useState<KanbanBackdrop>(() => loadKanbanBackdrop());
   const board = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef<number | null>(null);
 
@@ -147,6 +171,11 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, onEdi
       restoreFocus.current = null;
     }
   }, [tasks]);
+
+  function changeBackdrop(next: KanbanBackdrop) {
+    setBackdrop(next);
+    saveKanbanBackdrop(next);
+  }
 
   function move(index: number, status: KanbanStatus) {
     const task = tasks[index];
@@ -160,14 +189,32 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, onEdi
   return (
     <>
       <p className="sr-only" role="status">{announcement}</p>
-      <p className="helper min-[760px]:hidden">Cuộn ngang để xem các cột còn lại.</p>
-      <div ref={board} className="overflow-x-auto pb-1" role="region" aria-label="Các cột Kanban" tabIndex={0}>
+      <div className="kanban-toolbar">
+        <p className="helper min-[760px]:hidden">Cuộn ngang để xem các cột còn lại.</p>
+        <div className="kanban-bg-picker" role="group" aria-label="Nền bảng Kanban">
+          <span className="helper">Nền bảng:</span>
+          <div className="gantt-segmented">
+            {BACKDROP_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className="button quiet gantt-seg-btn"
+                aria-pressed={backdrop === option.value}
+                onClick={() => changeBackdrop(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div ref={board} className="kanban-board-surface overflow-x-auto" data-board-bg={backdrop} role="region" aria-label="Các cột Kanban" tabIndex={0}>
         <div className="kanban-columns">
           {STATUSES.map((status) => {
             const columnTasks = tasks.map((task, index) => ({ task, index }))
               .filter(({ task }) => (task.status ?? "To Do") === status);
             return (
-              <section key={status} aria-label={status}
+              <section key={status} aria-label={status} data-status={STATUS_KEYS[status]}
                 className={`kanban-column ${over === status ? "is-over" : ""}`}
                 onDragOver={(event) => {
                   if (dragging === null) return;
@@ -185,9 +232,9 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, onEdi
                   setOver(null);
                 }}>
                 <div className="mb-2.5 flex items-center gap-2 px-1">
-                  <span aria-hidden="true" className={`size-2.5 rounded-full border ${STATUS_COLORS[status]}`} />
+                  <span aria-hidden="true" className="kanban-status-dot" />
                   <h4 className="text-sm font-semibold">{status}</h4>
-                  <span className="badge ml-auto tabular-nums">{columnTasks.length}</span>
+                  <span className="kanban-count tabular-nums">{columnTasks.length}</span>
                 </div>
                 {columnTasks.length === 0 && (
                   <p className="empty-state">Chưa có công việc</p>
@@ -195,6 +242,8 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, onEdi
                 <ul className="space-y-2">
                   {columnTasks.map(({ task, index }) => {
                     const member = members.find((item) => item.id === task.assignee_id);
+                    const memberTone = member ? memberColorIndex(task.assignee_id, members) : 0;
+                    const category = taskCategory(task);
                     const locked = lockedTasks.has(task.id);
                     const conflict = dependencyConflicts.get(task.id);
                     return (
@@ -217,7 +266,7 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, onEdi
                           <span className="max-w-[4rem] truncate font-mono text-[11px] text-zinc-400" title={task.id}>{task.id}</span>
                         </div>
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-                          <span className="badge">{taskCategory(task)}</span>
+                          {category && <span className="kanban-cat-pill" data-cat-tone={categoryToneIndex(category)}>{category}</span>}
                           <span className="inline-flex items-center gap-1"><Clock3 size={13} aria-hidden="true" />{task.duration} ngày</span>
                           {task.dependencies.length > 0 && (
                             <div className="kanban-deps-wrap">
@@ -253,11 +302,18 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, onEdi
                             Cần hoàn thành tiên quyết {conflict.dependencies.map(({ id }) => id).join(", ")} trước
                           </p>
                         )}
-                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2" data-status-index={index}>
-                          <span className={`inline-flex min-w-0 items-center gap-1.5 break-words text-xs ${member ? "text-zinc-300" : "text-amber-300"}`}>
-                            <UserRound size={13} className="shrink-0" aria-hidden="true" />
-                            <span className="min-w-0">{member?.name ?? (task.assignee_id == null ? "Chưa phân công" : "Thành viên không hợp lệ")}</span>
-                          </span>
+                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2" data-status-index={index}>
+                          {member ? (
+                            <span className="inline-flex min-w-0 items-center gap-1.5 break-words text-xs text-zinc-300" data-tone={memberTone}>
+                              <span className="gantt-mini-avatar is-xs" aria-hidden="true">{memberInitials(member.name)}</span>
+                              <span className="min-w-0">{member.name}</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex min-w-0 items-center gap-1.5 break-words text-xs text-amber-300">
+                              <UserRound size={13} className="shrink-0" aria-hidden="true" />
+                              <span className="min-w-0">{task.assignee_id == null ? "Chưa phân công" : "Thành viên không hợp lệ"}</span>
+                            </span>
+                          )}
                           {locked ? <span className="badge badge-success">Đã xác nhận</span> : (
                             <select className="control move-select" aria-label={`Di chuyển ${task.id}: ${task.name}`} value="" onChange={(event) => {
                               restoreFocus.current = index;

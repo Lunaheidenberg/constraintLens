@@ -6,7 +6,11 @@ export const QUICKSTART_STORAGE_KEY = "constraintlens.quickstart.collapsed";
 export const THEME_STORAGE_KEY = "constraintlens.theme";
 export const ONBOARDING_STORAGE_KEY = "constraintlens.onboarding.v1";
 export const RECOVERY_ONBOARDING_STORAGE_KEY = "constraintlens.onboarding.recovery.v1";
+export const KANBAN_BACKDROP_STORAGE_KEY = "constraintlens:kanban-backdrop:v1";
 export type ThemeMode = "dark" | "light";
+export type KanbanBackdrop = "dots" | "mist" | "lens" | "plain";
+
+const VALID_KANBAN_BACKDROPS = new Set<KanbanBackdrop>(["dots", "mist", "lens", "plain"]);
 
 export interface StoredWorkspace {
   version: 1;
@@ -244,6 +248,23 @@ export function loadStoredTheme(): ThemeMode {
 export function saveStoredTheme(theme: ThemeMode): void {
   try {
     globalThis.localStorage?.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Bỏ qua lỗi lưu trữ trình duyệt.
+  }
+}
+
+export function loadKanbanBackdrop(): KanbanBackdrop {
+  try {
+    const raw = globalThis.localStorage?.getItem(KANBAN_BACKDROP_STORAGE_KEY);
+    return raw && VALID_KANBAN_BACKDROPS.has(raw as KanbanBackdrop) ? (raw as KanbanBackdrop) : "dots";
+  } catch {
+    return "dots";
+  }
+}
+
+export function saveKanbanBackdrop(backdrop: KanbanBackdrop): void {
+  try {
+    globalThis.localStorage?.setItem(KANBAN_BACKDROP_STORAGE_KEY, backdrop);
   } catch {
     // Bỏ qua lỗi lưu trữ trình duyệt.
   }
