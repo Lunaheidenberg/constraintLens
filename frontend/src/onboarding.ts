@@ -438,7 +438,8 @@ export function computeAutoAdvance(
     return !prev.hasReportDate && next.hasReportDate ? 2 : null;
   }
   if (currentIndex === 2) {
-    if (!prev.hasAllProgressEntries && next.hasAllProgressEntries) {
+    if (next.completionDateConflict) return null;
+    if (next.hasAllProgressEntries && (!prev.hasAllProgressEntries || prev.completionDateConflict)) {
       return next.needsTodoConfirmation ? 3 : 4;
     }
     return null;
@@ -586,7 +587,7 @@ export function evaluateStepGuard(
       fixLabel: `Đến thẻ ${task.id}`,
     };
   }
-  if (checksProgress && signals.completionDateConflict) {
+  if ((checksProgress || stepId === "report-entries") && signals.completionDateConflict) {
     const { task, finish, referenceDate, reason } = signals.completionDateConflict;
     const date = formatDate(referenceDate);
     const requirement = reason === "dependency"

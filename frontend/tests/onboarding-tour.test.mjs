@@ -261,9 +261,30 @@ test("computeAutoAdvance handles edge-triggered transitions for Getting Started 
   assert.equal(computeAutoAdvance("recovery", 0, blocked, recStatus), 1);
   assert.equal(computeAutoAdvance("recovery", 1, recStatus, { ...recStatus, hasReportDate: true }), 2);
 
-  // Partial progress entries keep user on step 2 (report-entries)
+  // Partial progress entries or completion date conflict keep user on step 2 (report-entries)
   const recDated = { ...recStatus, hasReportDate: true };
   assert.equal(computeAutoAdvance("recovery", 2, recDated, recDated), null);
+
+  const dateConflict = findCompletionDateConflict(
+    [{ ...t5, status: "Done" }, t6],
+    { T5: { actual_finish_date: "2026-11-26" }, T6: { actual_finish_date: "2026-11-25" } },
+    "2026-11-20",
+    "2026-11-29",
+  );
+  const recEntriesWithConflict = { ...recDated, hasAllProgressEntries: true, completionDateConflict: dateConflict };
+  assert.equal(computeAutoAdvance("recovery", 2, recDated, recEntriesWithConflict), null);
+  assert.equal(
+    computeAutoAdvance("recovery", 2, recEntriesWithConflict, { ...recDated, hasAllProgressEntries: true }),
+    4,
+  );
+  assert.equal(
+    computeAutoAdvance("recovery", 2, recEntriesWithConflict, {
+      ...recDated,
+      hasAllProgressEntries: true,
+      needsTodoConfirmation: true,
+    }),
+    3,
+  );
 
   // Completing all Done/Doing entries moves 2 -> 3 when To-Do confirmation is needed, or 2 -> 4 otherwise
   assert.equal(
@@ -430,7 +451,7 @@ test("evaluateStepGuard reports specific missing prerequisites and 1-click fix t
     ["26/11/2026", /T5 – Frontend Checkout \(26\/11\/2026\)/],
   ]) {
     const completionDateConflict = checkFinish(finish);
-    for (const step of guardedSteps) {
+    for (const step of [...guardedSteps, "report-entries"]) {
       const guard = evaluateStepGuard("recovery", step, { ...recovery, lockedTasks, completionDateConflict });
       assert.equal(guard.ready, false);
       assert.match(guard.warning, /T6 – Kiểm thử tích hợp/);

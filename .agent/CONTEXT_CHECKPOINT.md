@@ -2,7 +2,7 @@
 
 ## Current State
 - **Branch:** `main` (local commits ahead of `origin/main`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone:** Removed the redundant `Đến kế hoạch` button from the Setup heading. Planning remains available in the workspace navigation (verified 2026-11-30).
+- **Latest milestone:** Recovery tour Step 3 (`report-entries`) now flags completion date conflicts directly and pauses auto-advance until resolved (verified 2026-12-02).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
@@ -12,7 +12,7 @@
 - **Guide buttons (`04e3196`):** Tinted, larger guide launchers and clearer primary and corrective actions, verified on Edge in both themes at 360 px.
 - **Light workspace shell (`69ad746`):** White project header, soft gray sidebar, and indigo active tab. Verified on desktop and mobile in Edge, including switching back to dark mode.
 - **Recovery tour acceptance (`db44863`–`04f9611`):** Step 6 spotlights `Chấp nhận lịch` on `Tiếp tục`. A late proposal offers plan adjustment or ending the tour with the proposal unapplied. Users can finish without a proposal, and accepting an eligible proposal completes the tour automatically.
-- **Recovery tour validation (`2c928b0`):** Steps 1 and 5 flag unfinished prerequisites and invalid actual finish dates. Fix links focus the relevant Kanban status or progress date field. Step 1 stays open while a conflict exists.
+- **Recovery tour validation (`2c928b0`, current):** Steps 1, 3 (`report-entries`), and 5 flag unfinished prerequisites and invalid actual finish dates. Fix links focus the relevant Kanban status or progress date field. Steps 1 and 3 stay open while a conflict exists.
 - **Setup & Persistence (`21c9986`–`c116848`, current):** Single-CTA Setup Hub (`Thiết lập dự án →`, `Nhập JSON` / `Xuất JSON` inline, summary strip, collapsed test-presets `<details>`), direct header `Dự án mới` button, animated 2-step Setup modal, `localStorage` auto-save, `DateField` quick controls, and 2 Soft-guard spotlight tours (12-step Manual / 11-step AI Setup→Planning + 6-step Recovery with prerequisite warnings, `Xem trước bước sau` preview button, and 1-click fix jumps in `onboarding.ts`, `OnboardingTour.tsx`, `ProgressEditor.tsx`).
 - **Planning, Kanban & Progress (`85d35ad`–`08f1fa1`):** Inline table edits (name/duration/category/deps/assignee), full-card Kanban drag with prerequisite hover tooltips, explicit 1-click Done/Doing quick-fill (never auto-assigning `actual_finish_date`), sticky proposal actions, split `ApplicationGuide` vs. `RecoveryAssistant` side drawer with `TL;DR`.
 - **AI Planning & BYOK (`3e9a017`, `0ef014f`, `fe77552`):** `/api/ai/status`, flexible dotenv, Zero-Server-Knowledge direct-browser BYOK (`byokGemini.ts`, React memory only, Gemini 3.x models only).
