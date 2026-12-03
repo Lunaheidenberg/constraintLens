@@ -165,7 +165,7 @@ export function ReportSectionIcon({ size = 22, className }: PastelIconProps) {
 export function HelpSectionIcon({ size = 22, className }: PastelIconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
-      <circle cx="12" cy="12" r="9" fill="var(--tab-icon-plan-head)" stroke="var(--tab-icon-stroke)" strokeWidth="1.75" />
+      <circle cx="12" cy="12" r="9" fill="var(--tab-icon-surface)" stroke="var(--tab-icon-stroke)" strokeWidth="1.75" />
       <path
         d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 2.1-2.4 3.4"
         stroke="var(--tab-icon-stroke)"
@@ -197,7 +197,7 @@ export function NewProjectIcon({ size = 22, className }: PastelIconProps) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
       <path
         d="M6.5 3.5h7.5L18.5 8v12.5a1.5 1.5 0 0 1-1.5 1.5H6.5A1.5 1.5 0 0 1 5 20.5V5a1.5 1.5 0 0 1 1.5-1.5Z"
-        fill="var(--tab-icon-prog-1)"
+        fill="var(--tab-icon-surface)"
         stroke="var(--tab-icon-stroke)"
         strokeWidth="1.75"
         strokeLinejoin="round"

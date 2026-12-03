@@ -2,7 +2,7 @@
 
 ## Current State
 - **Branch:** `UX-Redesign` (local commits on `UX-Redesign`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone (Kanban UX Polish & Full-Height Drop Lanes):** Polished Kanban filter copy, removed redundant inline reset link, and wrapped each `.kanban-column` in `.kanban-column-lane` so dragging onto the dot-grid space below shorter columns still drops cleanly (verified 2026-12-03).
+- **Latest milestone (Top Bar Action Icon Polish & Kanban UX):** Updated `NewProjectIcon` and `HelpSectionIcon` to use clean surface/white interior fill (`--tab-icon-surface`) alongside `03d1570` Kanban actionable filters & full-height column drop lanes (verified 2026-12-03).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.

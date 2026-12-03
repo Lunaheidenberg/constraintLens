@@ -84,6 +84,7 @@
     --tab-icon-stroke: #cbd5e1;
     --tab-icon-stroke-active: #f8fafc;
     --tab-icon-hole: #0f131b;
+    --tab-icon-surface: #131720;
     --tab-icon-setup-fill: rgb(165 180 252 / 0.34);
     --tab-icon-plan-body: rgb(30 41 59 / 0.85);
     --tab-icon-plan-head: rgb(56 189 248 / 0.42);
@@ -169,6 +170,7 @@
     --tab-icon-stroke: #3f4858;
     --tab-icon-stroke-active: #1e293b;
     --tab-icon-hole: #ffffff;
+    --tab-icon-surface: #ffffff;
     --tab-icon-setup-fill: #e0e7ff;
     --tab-icon-plan-body: #ffffff;
     --tab-icon-plan-head: #bae6fd;
