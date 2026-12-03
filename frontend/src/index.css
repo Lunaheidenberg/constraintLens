@@ -71,6 +71,7 @@
     --seg-active-ink: var(--accent);
     --seg-active-shadow: none;
     --cmp-previous-bg: var(--inset);
+    --kanban-card-bg: #1f2633;
     --kanban-card-shadow: none;
     --kanban-card-hover-shadow: 0 8px 18px -6px rgb(0 0 0 / 0.45);
     --radius: 8px;
@@ -149,6 +150,7 @@
     --seg-active-ink: #111827;
     --seg-active-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
     --cmp-previous-bg: rgb(255 255 255 / 0.72);
+    --kanban-card-bg: #ffffff;
     --kanban-card-shadow: 0 1px 3px rgb(15 23 42 / 0.06), 0 1px 2px rgb(15 23 42 / 0.04);
     --kanban-card-hover-shadow: 0 6px 14px -3px rgb(15 23 42 / 0.1), 0 2px 4px rgb(15 23 42 / 0.05);
   }
@@ -720,7 +722,7 @@
     border: 1px solid var(--line);
     border-left: 3px solid var(--col-card-stripe, var(--line-strong));
     border-radius: 10px;
-    background: var(--panel);
+    background: var(--kanban-card-bg, var(--panel));
     box-shadow: var(--kanban-card-shadow, none);
     transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
   }
@@ -1585,72 +1587,72 @@
 .member-dot[data-tone="5"] { border-color: var(--member-5-border); background: var(--member-5-bg); }
 
 .kanban-column[data-status="todo"] {
-  --col-bg: rgb(28 33 43 / 0.95);
-  --col-border: #30394a;
+  --col-bg: rgb(24 30 41 / 0.96);
+  --col-border: #2c3546;
   --col-accent: #64748b;
   --col-dot: #94a3b8;
   --col-card-stripe: #64748b;
   --col-count-bg: #181e28;
   --col-count-border: #334155;
-  --col-empty-bg: rgb(18 22 29 / 0.62);
+  --col-empty-bg: rgb(16 20 28 / 0.7);
 }
 .kanban-column[data-status="doing"] {
-  --col-bg: rgb(25 40 66 / 0.95);
-  --col-border: #2c4a7c;
+  --col-bg: rgb(22 35 58 / 0.96);
+  --col-border: #2a4778;
   --col-accent: #4b8dff;
   --col-dot: #60a5fa;
   --col-card-stripe: #60a5fa;
   --col-count-bg: #152238;
   --col-count-border: #2c4a7c;
-  --col-empty-bg: rgb(18 28 45 / 0.62);
+  --col-empty-bg: rgb(15 24 40 / 0.7);
 }
 .kanban-column[data-status="done"] {
-  --col-bg: rgb(20 45 38 / 0.95);
-  --col-border: #26594a;
+  --col-bg: rgb(19 41 34 / 0.96);
+  --col-border: #245446;
   --col-accent: #34d399;
   --col-dot: #34d399;
   --col-card-stripe: #10b981;
   --col-count-bg: #132c25;
   --col-count-border: #26594a;
-  --col-empty-bg: rgb(15 33 28 / 0.62);
+  --col-empty-bg: rgb(13 29 24 / 0.7);
 }
 
 :root[data-theme="light"] .kanban-column[data-status="todo"] {
-  --col-bg: rgb(241 243 247 / 0.95);
-  --col-border: #dce1ea;
+  --col-bg: rgb(248 250 252 / 0.96);
+  --col-border: #d5dce7;
   --col-accent: #94a3b8;
   --col-dot: #64748b;
   --col-card-stripe: #94a3b8;
   --col-count-bg: #ffffff;
   --col-count-border: #dde2ec;
-  --col-empty-bg: rgb(255 255 255 / 0.62);
+  --col-empty-bg: rgb(255 255 255 / 0.78);
 }
 :root[data-theme="light"] .kanban-column[data-status="doing"] {
-  --col-bg: rgb(235 242 254 / 0.95);
+  --col-bg: rgb(241 246 255 / 0.96);
   --col-border: #bfdbfe;
   --col-accent: #3b82f6;
   --col-dot: #2563eb;
   --col-card-stripe: #60a5fa;
   --col-count-bg: #ffffff;
   --col-count-border: #bfdbfe;
-  --col-empty-bg: rgb(255 255 255 / 0.65);
+  --col-empty-bg: rgb(255 255 255 / 0.78);
 }
 :root[data-theme="light"] .kanban-column[data-status="done"] {
-  --col-bg: rgb(225 247 236 / 0.95);
+  --col-bg: rgb(238 251 244 / 0.96);
   --col-border: #a7f3d0;
   --col-accent: #10b981;
   --col-dot: #059669;
   --col-card-stripe: #34d399;
   --col-count-bg: #ffffff;
   --col-count-border: #a7f3d0;
-  --col-empty-bg: rgb(255 255 255 / 0.65);
+  --col-empty-bg: rgb(255 255 255 / 0.78);
 }
 
 .kanban-board-surface:not([data-board-bg="plain"]) .kanban-column {
-  --col-shadow: 0 12px 28px -8px rgb(15 23 42 / 0.42), 0 2px 6px rgb(15 23 42 / 0.22);
+  --col-shadow: 0 8px 20px -6px rgb(0 0 0 / 0.55), 0 1px 2px rgb(0 0 0 / 0.35);
 }
 :root[data-theme="light"] .kanban-board-surface:not([data-board-bg="plain"]) .kanban-column {
-  --col-shadow: 0 12px 28px -8px rgb(0 0 0 / 0.36), 0 2px 6px rgb(0 0 0 / 0.18);
+  --col-shadow: 0 4px 14px -4px rgb(15 23 42 / 0.12), 0 1px 3px rgb(15 23 42 / 0.06);
 }
 
 .kanban-cat-pill[data-cat-tone="0"] { --cat-bg: rgb(244 114 182 / 0.16); --cat-ink: #f9a8d4; }
@@ -1668,60 +1670,68 @@
 :root[data-theme="light"] .kanban-cat-pill[data-cat-tone="5"] { --cat-bg: #e0f2fe; --cat-ink: #075985; }
 
 .kanban-board-surface[data-board-bg="dots"] {
-  border-color: #bcc6d6;
-  background-color: #cfd7e3;
-  background-image: radial-gradient(rgb(15 23 42 / 0.14) 1.25px, transparent 1.25px);
+  border-color: #202733;
+  background-color: #090c11;
+  background-image: radial-gradient(rgb(148 163 184 / 0.16) 1.25px, transparent 1.25px);
   background-size: 18px 18px;
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.45);
 }
 .kanban-board-surface[data-board-bg="mist"] {
-  border-color: #c2ccd9;
+  border-color: #202733;
   background:
-    radial-gradient(62% 75% at 12% 18%, rgb(99 102 241 / 0.18) 0%, transparent 65%),
-    radial-gradient(58% 72% at 88% 82%, rgb(16 185 129 / 0.16) 0%, transparent 68%),
-    radial-gradient(45% 55% at 52% 45%, rgb(56 189 248 / 0.16) 0%, transparent 70%),
-    #d6deea;
+    radial-gradient(62% 75% at 12% 18%, rgb(75 141 255 / 0.12) 0%, transparent 65%),
+    radial-gradient(58% 72% at 88% 82%, rgb(52 211 153 / 0.1) 0%, transparent 68%),
+    radial-gradient(45% 55% at 52% 45%, rgb(139 92 246 / 0.08) 0%, transparent 70%),
+    #090c11;
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.45);
 }
 .kanban-board-surface[data-board-bg="lens"] {
-  border-color: #c0cad8;
+  border-color: #202733;
   background:
-    radial-gradient(circle at 50% 45%, rgb(67 56 202 / 0.1) 0%, transparent 58%),
-    linear-gradient(to right, rgb(15 23 42 / 0.085) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(15 23 42 / 0.085) 1px, transparent 1px),
-    #d4dce8;
+    radial-gradient(circle at 50% 45%, rgb(144 186 255 / 0.09) 0%, transparent 56%),
+    linear-gradient(to right, rgb(148 163 184 / 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(148 163 184 / 0.075) 1px, transparent 1px),
+    #0a0e14;
   background-size: 100% 100%, 24px 24px, 24px 24px, auto;
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.45);
 }
 .kanban-board-surface[data-board-bg="plain"] {
   border-color: transparent;
   background: transparent;
+  box-shadow: none;
   padding: 0;
 }
 
 :root[data-theme="light"] .kanban-board-surface[data-board-bg="dots"] {
-  border-color: #2a3242;
-  background-color: #1d2330;
-  background-image: radial-gradient(rgb(255 255 255 / 0.14) 1.25px, transparent 1.25px);
+  border-color: #cdd5e3;
+  background-color: #dce2ec;
+  background-image: radial-gradient(rgb(15 23 42 / 0.14) 1.25px, transparent 1.25px);
   background-size: 18px 18px;
+  box-shadow: inset 0 1px 3px rgb(15 23 42 / 0.06);
 }
 :root[data-theme="light"] .kanban-board-surface[data-board-bg="mist"] {
-  border-color: #283144;
+  border-color: #cdd5e3;
   background:
-    radial-gradient(62% 75% at 12% 18%, rgb(99 102 241 / 0.26) 0%, transparent 65%),
-    radial-gradient(58% 72% at 88% 82%, rgb(16 185 129 / 0.22) 0%, transparent 68%),
-    radial-gradient(45% 55% at 52% 45%, rgb(56 189 248 / 0.16) 0%, transparent 70%),
-    #1a202e;
+    radial-gradient(62% 75% at 12% 18%, rgb(99 102 241 / 0.16) 0%, transparent 65%),
+    radial-gradient(58% 72% at 88% 82%, rgb(16 185 129 / 0.15) 0%, transparent 68%),
+    radial-gradient(45% 55% at 52% 45%, rgb(56 189 248 / 0.14) 0%, transparent 70%),
+    #dae1ec;
+  box-shadow: inset 0 1px 3px rgb(15 23 42 / 0.05);
 }
 :root[data-theme="light"] .kanban-board-surface[data-board-bg="lens"] {
-  border-color: #293243;
+  border-color: #cdd5e3;
   background:
-    radial-gradient(circle at 50% 45%, rgb(129 140 248 / 0.16) 0%, transparent 56%),
-    linear-gradient(to right, rgb(255 255 255 / 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.08) 1px, transparent 1px),
-    #1b212d;
+    radial-gradient(circle at 50% 45%, rgb(67 56 202 / 0.09) 0%, transparent 58%),
+    linear-gradient(to right, rgb(15 23 42 / 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(15 23 42 / 0.065) 1px, transparent 1px),
+    #dde3ed;
   background-size: 100% 100%, 24px 24px, 24px 24px, auto;
+  box-shadow: inset 0 1px 3px rgb(15 23 42 / 0.05);
 }
 :root[data-theme="light"] .kanban-board-surface[data-board-bg="plain"] {
   border-color: transparent;
   background: transparent;
+  box-shadow: none;
   padding: 0;
 }
 
