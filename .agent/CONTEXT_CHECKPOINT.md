@@ -2,13 +2,14 @@
 
 ## Current State
 - **Branch:** `UX-Redesign` (local commits on `UX-Redesign`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone:** Locked Kanban board backdrop to the tonal recessed dot grid (`Chấm bi`: `#090c11` Dark / `#dce2ec` Light) with status-colored columns & cards, removing the unused backdrop switcher and extra presets (verified 2026-12-03).
+- **Latest milestone (Stage 1 of UI Redesign):** Replaced fixed left sidebar with a sticky 2-tier Precision Studio top bar (full horizontal width for Gantt & Kanban), custom concentric ConstraintLens SVG mark (`BrandLensMark`), and normalized Precision Studio Light/Dark + `--font-mono` tokens while keeping the tonal dot-grid Kanban (`#dce2ec` Light / `#090c11` Dark) and white-bordered Gantt cards (verified 2026-12-03).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
   - [docs/ui-ux-contract.md](../docs/ui-ux-contract.md) — UI labels, 5 states, and UX invariants.
 
 ## Completed Milestones (Verified Locally)
+- **Stage 1 Top Bar & Precision Studio Shell (`App.tsx`, `index.css`, `index.html`):** Moved workspace navigation (`Thiết lập`, `Kế hoạch`, `Tiến độ`), project counts, and `BrandLensMark` into sticky `.project-bar` (`.topbar-primary` + `.topbar-nav-row`), removed `.app-rail` sidebar grid, standardized `--font-mono` / `tabular-nums`, and refreshed `#0b0e14` Dark / `#f6f7fa` Light canvas & Indigo accent tokens.
 - **Guide buttons (`04e3196`):** Tinted, larger guide launchers and clearer primary and corrective actions, verified on Edge in both themes at 360 px.
 - **Light workspace shell (`69ad746`):** White project header, soft gray sidebar, and indigo active tab. Verified on desktop and mobile in Edge, including switching back to dark mode.
 - **Recovery tour acceptance (`db44863`–`04f9611`):** Step 6 spotlights `Chấp nhận lịch` on `Tiếp tục`. A late proposal offers plan adjustment or ending the tour with the proposal unapplied. Users can finish without a proposal, and accepting an eligible proposal completes the tour automatically.
@@ -34,6 +35,8 @@
 - **Secrets/BYOK:** Never persist BYOK API keys to `localStorage`, JSON exports, logs, or server payloads; never stage `.env`.
 
 ## Open / Next
+- **Stage 2 (Planned next upon user approval):** Add interactive **Constraint Focus Strip (Soi ràng buộc)** chips synced across Gantt schedule cards and dot-grid Kanban.
+- **Stage 3 (Planned):** Align Setup tables, Setup 2-step modal, Progress editor, and PlanComparison to Precision Studio borders & monospace tokens.
 - Update this checkpoint in-place (`<= 120` lines) at the end of verified milestones.
 - Sync `.agent/rules/architecture.md` if core architecture changes.
-- Push/PR local `main` commits only upon explicit user request.
+- Push/PR commits only upon explicit user request.

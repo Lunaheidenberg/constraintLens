@@ -52,7 +52,7 @@ function applyThemeToDom(mode: ThemeMode) {
   root.dataset.theme = mode;
   root.classList.toggle("dark", mode === "dark");
   const meta = document.getElementById("theme-color-meta");
-  if (meta) meta.setAttribute("content", mode === "light" ? "#f4f6fa" : "#101318");
+  if (meta) meta.setAttribute("content", mode === "light" ? "#f6f7fa" : "#0b0e14");
 }
 
 const EMPTY_PROJECT: SchedulingIR = {
@@ -173,6 +173,17 @@ const REQUEST_STATUS = {
 };
 
 type SchedulePhase = keyof typeof REQUEST_STATUS;
+
+function BrandLensMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+    </svg>
+  );
+}
 
 function SectionTitle({ id, icon: Icon, children }: {
   id: string;
@@ -1313,29 +1324,14 @@ export default function App() {
     }}>
       <a className="skip-link" href="#project-heading">Đến nội dung dự án</a>
       <p role="status" className="sr-only">{announcement}</p>
-      <aside className="app-rail">
-        <div className="brand">
-          <span className="brand-mark"><Layers3 size={18} aria-hidden="true" /></span>
-          <span className="font-semibold">ConstraintLens</span>
-        </div>
-        <nav aria-label="Không gian dự án" className="workspace-nav">
-          {WORKSPACES.map(({ id, label, icon: Icon }) => (
-            <button key={id} type="button" aria-current={workspace === id ? "page" : undefined}
-              aria-controls={`workspace-${id}`} className="workspace-link" onClick={() => goTo(id)}>
-              <Icon size={17} aria-hidden="true" />
-              {label}
-              {stepDone[id] && <Check size={14} aria-hidden="true" className="nav-check" />}
-              {(id === "setup" && assistant.draft || id === "planning" && proposal && !proposal.plan.recovery ||
-                id === "recovery" && proposal?.plan.recovery) &&
-                <span className="nav-indicator"><span className="sr-only">Có bản xem trước</span></span>}
-            </button>
-          ))}
-        </nav>
-      </aside>
-
-      <main className="min-w-0">
-        <header className="project-bar">
-          <div className="project-bar-inner">
+      <header className="project-bar">
+        <div className="topbar-primary">
+          <div className="topbar-identity">
+            <div className="brand">
+              <span className="brand-mark"><BrandLensMark /></span>
+              <span className="brand-name">ConstraintLens</span>
+            </div>
+            <span className="topbar-divider" aria-hidden="true">/</span>
             <div className="project-title-group">
               {renamingProject ? (
                 <form className="project-rename-form" onSubmit={(event) => {
@@ -1363,45 +1359,65 @@ export default function App() {
                 </>
               )}
             </div>
-            <div className="project-bar-actions">
-              <div className="project-counts">
-                <span><ListTodo size={14} aria-hidden="true" /> {ir.tasks.length} công việc</span>
-                <span><UsersRound size={14} aria-hidden="true" /> {members.length} thành viên</span>
-              </div>
-              <div className="project-file-actions">
-                <button type="button" className="button" onClick={resetProject} title="Xóa dự án hiện tại để bắt đầu dự án mới">
-                  <FilePlus2 size={14} aria-hidden="true" /> Dự án mới
+          </div>
+          <div className="project-bar-actions">
+            <div className="project-file-actions">
+              <button type="button" className="button" onClick={resetProject} title="Xóa dự án hiện tại để bắt đầu dự án mới">
+                <FilePlus2 size={14} aria-hidden="true" /> Dự án mới
+              </button>
+              <input ref={importInputRef} type="file" accept=".json,application/json" className="sr-only"
+                aria-label="Chọn tệp dự án JSON" onChange={(event) => void importProjectFile(event)} />
+            </div>
+            <button type="button" className="button theme-toggle-btn"
+              aria-label={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+              aria-pressed={theme === "light"}
+              title={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+              onClick={toggleTheme}>
+              {theme === "dark" ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
+              {theme === "dark" ? "Sáng" : "Tối"}
+            </button>
+            <button type="button" className="button ai-status-btn" aria-haspopup="dialog"
+              title={byokActive ? `BYOK trực tiếp · Model: ${byok.model}` : aiStatus?.model ? `Model máy chủ: ${aiStatus.model} · Bấm để cấu hình BYOK` : "Cài đặt Gemini AI & BYOK"}
+              onClick={() => setAiSettingsOpen(true)}>
+              <span className={`ai-status-dot ${geminiConfigured ? "is-ready" : "is-missing"}`} aria-hidden="true" />
+              {aiStatusText}
+            </button>
+            <HelpButton />
+          </div>
+        </div>
+        <div className="topbar-nav-row">
+          <div className="topbar-nav-inner">
+            <nav aria-label="Không gian dự án" className="workspace-nav">
+              {WORKSPACES.map(({ id, label, icon: Icon }) => (
+                <button key={id} type="button" aria-current={workspace === id ? "page" : undefined}
+                  aria-controls={`workspace-${id}`} className="workspace-link" onClick={() => goTo(id)}>
+                  <Icon size={16} aria-hidden="true" />
+                  {label}
+                  {stepDone[id] && <Check size={14} aria-hidden="true" className="nav-check" />}
+                  {(id === "setup" && assistant.draft || id === "planning" && proposal && !proposal.plan.recovery ||
+                    id === "recovery" && proposal?.plan.recovery) &&
+                    <span className="nav-indicator"><span className="sr-only">Có bản xem trước</span></span>}
                 </button>
-                <input ref={importInputRef} type="file" accept=".json,application/json" className="sr-only"
-                  aria-label="Chọn tệp dự án JSON" onChange={(event) => void importProjectFile(event)} />
-              </div>
-              <button type="button" className="button theme-toggle-btn"
-                aria-label={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
-                aria-pressed={theme === "light"}
-                title={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
-                onClick={toggleTheme}>
-                {theme === "dark" ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
-                {theme === "dark" ? "Sáng" : "Tối"}
-              </button>
-              <button type="button" className="button ai-status-btn" aria-haspopup="dialog"
-                title={byokActive ? `BYOK trực tiếp · Model: ${byok.model}` : aiStatus?.model ? `Model máy chủ: ${aiStatus.model} · Bấm để cấu hình BYOK` : "Cài đặt Gemini AI & BYOK"}
-                onClick={() => setAiSettingsOpen(true)}>
-                <span className={`ai-status-dot ${geminiConfigured ? "is-ready" : "is-missing"}`} aria-hidden="true" />
-                {aiStatusText}
-              </button>
-              <HelpButton />
+              ))}
+            </nav>
+            <div className="project-counts">
+              <span><ListTodo size={14} aria-hidden="true" /> {ir.tasks.length} công việc</span>
+              <span><UsersRound size={14} aria-hidden="true" /> {members.length} thành viên</span>
             </div>
           </div>
-          {importError && (
-            <div className="project-bar-alert">
-              <div role="alert" className="notice error flex items-center justify-between gap-3">
-                <span>{importError}</span>
-                <button type="button" className="button quiet icon-button" aria-label="Đóng thông báo lỗi"
-                  onClick={() => setImportError("")}><X size={14} aria-hidden="true" /></button>
-              </div>
+        </div>
+        {importError && (
+          <div className="project-bar-alert">
+            <div role="alert" className="notice error flex items-center justify-between gap-3">
+              <span>{importError}</span>
+              <button type="button" className="button quiet icon-button" aria-label="Đóng thông báo lỗi"
+                onClick={() => setImportError("")}><X size={14} aria-hidden="true" /></button>
             </div>
-          )}
-        </header>
+          </div>
+        )}
+      </header>
+
+      <main className="min-w-0">
 
         <div className="workspace">
           <section id="workspace-setup" aria-labelledby="setup-heading" hidden={workspace !== "setup"} className="workspace-view setup-view">
