@@ -1755,7 +1755,7 @@ export default function App() {
               </div>
               {progressNotice}
               <Kanban key={instance} tasks={ir.tasks} members={members} lockedTasks={lockedTasks} onEdit={openTaskEditor}
-                dependencyConflicts={dependencyConflicts}
+                dependencyConflicts={dependencyConflicts} acceptedPlan={accepted} deadline={acceptedDeadline ?? null}
                 onMove={(index, status) => updateTask(index, { status }, false)} />
             </section>
             <ProgressEditor key={instance} calendar={calendar} tasks={ir.tasks} asOf={asOf} asOfInput={asOfInput} entries={entries} completed={completed}

@@ -3,7 +3,9 @@ import type { FormEvent } from "react";
 import { Clock3, GripVertical, Link2, Pencil, Plus, Trash2, UserRound, X } from "lucide-react";
 import { HelpButton } from "./ApplicationGuide";
 import type { EditableTask } from "./draft";
+import { analyzeKanbanTasks, type KanbanFilterId } from "./kanbanFilters";
 import { MembersSectionIcon } from "./PastelIcons";
+import type { Plan } from "./plans";
 import type { StatusDependencyConflict } from "./progressReview";
 import { memberColorIndex } from "./scheduleView";
 import type { KanbanStatus, ProjectMember, Task } from "./types";
@@ -148,13 +150,16 @@ interface TaskListProps {
   onEdit: (index: number) => void;
 }
 
-export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, onEdit, onMove }: TaskListProps & {
+export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, acceptedPlan = null, deadline = null, onEdit, onMove }: TaskListProps & {
   dependencyConflicts: ReadonlyMap<string, StatusDependencyConflict>;
+  acceptedPlan?: Plan | null;
+  deadline?: string | null;
   onMove: (index: number, status: KanbanStatus) => void;
 }) {
   const [dragging, setDragging] = useState<number | null>(null);
   const [over, setOver] = useState<KanbanStatus | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [filter, setFilter] = useState<KanbanFilterId>("all");
   const board = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef<number | null>(null);
 
@@ -173,10 +178,87 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, onEdi
   }
 
   const taskById = new Map(tasks.map((item) => [item.id, item]));
+  const summary = analyzeKanbanTasks(tasks, members, acceptedPlan, deadline);
+  const activeFilter: KanbanFilterId =
+    filter === "ready" && summary.readyIds.size === 0 ? "all"
+      : filter === "blocked" && summary.blockedIds.size === 0 ? "all"
+        : filter === "overdue" && summary.overdueIds.size === 0 ? "all"
+          : filter;
+  const focusedIds =
+    activeFilter === "ready" ? summary.readyIds
+      : activeFilter === "blocked" ? summary.blockedIds
+        : activeFilter === "overdue" ? summary.overdueIds
+          : null;
+  const filterNote =
+    activeFilter === "ready"
+      ? `Đang làm nổi ${summary.readyIds.size} việc To Do đã đủ tiên quyết — có thể bắt tay làm ngay.`
+      : activeFilter === "blocked"
+        ? `Đang làm nổi ${summary.blockedIds.size} việc To Do còn vướng tiên quyết · Cần xong trước: ${summary.blockerSummary.join(", ")}.`
+        : activeFilter === "overdue"
+          ? `Đang làm nổi ${summary.overdueIds.size} việc vượt hạn mục tiêu theo lịch đang áp dụng.`
+          : "";
 
   return (
     <>
       <p className="sr-only" role="status">{announcement}</p>
+      {tasks.length > 0 && (
+        <div className="kanban-filter-wrap">
+          <div className="kanban-filter-bar" role="group" aria-label="Lọc nhanh công việc trên Kanban">
+            <button
+              type="button"
+              className="kanban-filter-chip"
+              aria-pressed={activeFilter === "all"}
+              onClick={() => setFilter("all")}
+            >
+              <span>Tất cả</span>
+              <span className="kanban-filter-count">{tasks.length}</span>
+            </button>
+            <button
+              type="button"
+              className="kanban-filter-chip"
+              data-filter-tone="ready"
+              aria-pressed={activeFilter === "ready"}
+              disabled={summary.readyIds.size === 0}
+              onClick={() => setFilter((current) => current === "ready" ? "all" : "ready")}
+            >
+              <span>Sẵn sàng làm ngay</span>
+              <span className="kanban-filter-count">{summary.readyIds.size}</span>
+            </button>
+            <button
+              type="button"
+              className="kanban-filter-chip"
+              data-filter-tone="blocked"
+              aria-pressed={activeFilter === "blocked"}
+              disabled={summary.blockedIds.size === 0}
+              onClick={() => setFilter((current) => current === "blocked" ? "all" : "blocked")}
+            >
+              <span>Đang bị chặn</span>
+              <span className="kanban-filter-count">{summary.blockedIds.size}</span>
+            </button>
+            {summary.overdueIds.size > 0 && (
+              <button
+                type="button"
+                className="kanban-filter-chip"
+                data-filter-tone="overdue"
+                aria-pressed={activeFilter === "overdue"}
+                onClick={() => setFilter((current) => current === "overdue" ? "all" : "overdue")}
+              >
+                <span>Vượt hạn</span>
+                <span className="kanban-filter-count">{summary.overdueIds.size}</span>
+              </button>
+            )}
+          </div>
+          {activeFilter !== "all" && (
+            <div className="kanban-filter-note" data-filter-tone={activeFilter} role="status">
+              <span className="kanban-filter-dot" aria-hidden="true" />
+              <span className="min-w-0 flex-1">{filterNote}</span>
+              <button type="button" className="kanban-filter-reset" onClick={() => setFilter("all")}>
+                Xem tất cả
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       <p className="helper min-[760px]:hidden">Cuộn ngang để xem các cột còn lại.</p>
       <div ref={board} className="kanban-board-surface overflow-x-auto" role="region" aria-label="Các cột Kanban" tabIndex={0}>
         <div className="kanban-columns">
@@ -216,8 +298,15 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, onEdi
                     const category = taskCategory(task);
                     const locked = lockedTasks.has(task.id);
                     const conflict = dependencyConflicts.get(task.id);
+                    const kanbanFocus = !focusedIds
+                      ? undefined
+                      : focusedIds.has(task.id)
+                        ? "match"
+                        : "dimmed";
+                    const filterTone = kanbanFocus === "match" && activeFilter !== "all" ? activeFilter : undefined;
                     return (
                       <li key={`${task.id}-${index}`} draggable={!locked} data-kanban-task-id={task.id}
+                        data-kanban-focus={kanbanFocus} data-filter-tone={filterTone}
                         onDragStart={(event) => {
                           if (locked) return;
                           event.dataTransfer.setData("text/plain", task.id);

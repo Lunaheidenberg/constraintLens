@@ -2,14 +2,15 @@
 
 ## Current State
 - **Branch:** `UX-Redesign` (local commits on `UX-Redesign`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone (Unified Pastel Icons & Clean Gantt/Kanban):** Removed the `ConstraintFocusStrip` ("Soi ràng buộc") per user feedback, resized all pastel icons in `PastelIcons.tsx` (`20–22px` for tabs/headings, `16–18px` for badges/buttons) to match text height, and redesigned `KanbanSectionIcon` into a framed 3-column Kanban board (verified 2026-12-03).
+- **Latest milestone (Kanban Actionable Filters & Deadline Rescue Proposal):** Added actionable Kanban focus filters (`Tất cả`, `Sẵn sàng làm ngay`, `Đang bị chặn`, `Vượt hạn`) via `kanbanFilters.ts` + `ProjectEditor.tsx`, added 3 unit tests in `kanban-filters.test.mjs`, and documented Deadline Rescue UI/algorithm options for team review in `docs/deadline-rescue-proposal.md` (verified 2026-12-03).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
   - [docs/ui-ux-contract.md](../docs/ui-ux-contract.md) — UI labels, 5 states, and UX invariants.
 
 ## Completed Milestones (Verified Locally)
-- **Unified Pastel Filled-Line Icons (`PastelIcons.tsx`):** Replaced section/feature/tab icons across the app at balanced `16–22px` sizes (`KanbanSectionIcon` redrawn inside a framed Kanban board; `SetupHubIcon` & `MembersSectionIcon` paths cleaned; `ConstraintFocusStrip` removed).
+- **Kanban Actionable Filters & Rescue Doc (`kanbanFilters.ts`, `ProjectEditor.tsx`, `docs/deadline-rescue-proposal.md`):** Highlights ready To Do tasks (all prerequisites `Done`), blocked To Do tasks (with unfinished prerequisite summary), and overdue tasks from the accepted plan while keeping all 3 columns/drag intact.
+- **Unified Pastel Filled-Line Icons (`414004e`):** Replaced section/feature/tab icons across the app at balanced `16–22px` sizes (`KanbanSectionIcon` redrawn inside a framed Kanban board; `SetupHubIcon` & `MembersSectionIcon` paths cleaned; `ConstraintFocusStrip` removed).
 - **Pastel Workspace Tab Icons (`7fbfd31`):** Added `SetupTabIcon`, `PlanningTabIcon`, and `ProgressTabIcon` with Light/Dark `--tab-icon-*` tokens.
 - **Stage 1 Top Bar & Precision Studio Shell (`25617db`):** Moved workspace navigation (`Thiết lập`, `Kế hoạch`, `Tiến độ`), project counts, and `BrandLensMark` into sticky `.project-bar` (`.topbar-primary` + `.topbar-nav-row`), removed `.app-rail` sidebar grid, standardized `--font-mono` / `tabular-nums`, and refreshed `#0b0e14` Dark / `#f6f7fa` Light canvas & Indigo accent tokens.
 - **Guide buttons (`04e3196`):** Tinted, larger guide launchers and clearer primary and corrective actions, verified on Edge in both themes at 360 px.
@@ -25,7 +26,7 @@
 ## Verified Commands & Baseline (Windows PowerShell 5.1)
 - **Frontend build:** `cd frontend; npm.cmd run build` — **PASS**. Clean `npm ci` and build also passed in a temporary copy because the running Windows dev server had locked binaries in the worktree.
 - **Frontend test suite (Node 24 + Edge):**
-  `cd frontend; $env:CONSTRAINTLENS_TEST_BROWSER = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"; node --test --test-concurrency=1` — **102/102 PASS**.
+  `cd frontend; $env:CONSTRAINTLENS_TEST_BROWSER = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"; node --test --test-concurrency=1` — **105/105 PASS**.
 - **Backend guide contract tests:** `.venv\Scripts\python.exe -m unittest tests/test_application_guide.py` — **14/14 PASS**.
 - **Full backend suite:** `.venv\Scripts\python.exe -m unittest discover -s tests` — **140/140 PASS** (at `271aefb`; no Python backend changes since; restore `.venv` via `uv sync --locked` if missing).
 
