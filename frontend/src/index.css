@@ -1585,7 +1585,7 @@
 .member-dot[data-tone="5"] { border-color: var(--member-5-border); background: var(--member-5-bg); }
 
 .kanban-column[data-status="todo"] {
-  --col-bg: rgb(28 33 43 / 0.88);
+  --col-bg: rgb(28 33 43 / 0.95);
   --col-border: #30394a;
   --col-accent: #64748b;
   --col-dot: #94a3b8;
@@ -1595,7 +1595,7 @@
   --col-empty-bg: rgb(18 22 29 / 0.62);
 }
 .kanban-column[data-status="doing"] {
-  --col-bg: rgb(25 40 66 / 0.88);
+  --col-bg: rgb(25 40 66 / 0.95);
   --col-border: #2c4a7c;
   --col-accent: #4b8dff;
   --col-dot: #60a5fa;
@@ -1605,7 +1605,7 @@
   --col-empty-bg: rgb(18 28 45 / 0.62);
 }
 .kanban-column[data-status="done"] {
-  --col-bg: rgb(20 45 38 / 0.88);
+  --col-bg: rgb(20 45 38 / 0.95);
   --col-border: #26594a;
   --col-accent: #34d399;
   --col-dot: #34d399;
@@ -1616,7 +1616,7 @@
 }
 
 :root[data-theme="light"] .kanban-column[data-status="todo"] {
-  --col-bg: rgb(241 243 247 / 0.9);
+  --col-bg: rgb(241 243 247 / 0.95);
   --col-border: #dce1ea;
   --col-accent: #94a3b8;
   --col-dot: #64748b;
@@ -1626,7 +1626,7 @@
   --col-empty-bg: rgb(255 255 255 / 0.62);
 }
 :root[data-theme="light"] .kanban-column[data-status="doing"] {
-  --col-bg: rgb(235 242 254 / 0.92);
+  --col-bg: rgb(235 242 254 / 0.95);
   --col-border: #bfdbfe;
   --col-accent: #3b82f6;
   --col-dot: #2563eb;
@@ -1636,7 +1636,7 @@
   --col-empty-bg: rgb(255 255 255 / 0.65);
 }
 :root[data-theme="light"] .kanban-column[data-status="done"] {
-  --col-bg: rgb(225 247 236 / 0.92);
+  --col-bg: rgb(225 247 236 / 0.95);
   --col-border: #a7f3d0;
   --col-accent: #10b981;
   --col-dot: #059669;
@@ -1644,6 +1644,13 @@
   --col-count-bg: #ffffff;
   --col-count-border: #a7f3d0;
   --col-empty-bg: rgb(255 255 255 / 0.65);
+}
+
+.kanban-board-surface:not([data-board-bg="plain"]) .kanban-column {
+  --col-shadow: 0 12px 28px -8px rgb(15 23 42 / 0.42), 0 2px 6px rgb(15 23 42 / 0.22);
+}
+:root[data-theme="light"] .kanban-board-surface:not([data-board-bg="plain"]) .kanban-column {
+  --col-shadow: 0 12px 28px -8px rgb(0 0 0 / 0.36), 0 2px 6px rgb(0 0 0 / 0.18);
 }
 
 .kanban-cat-pill[data-cat-tone="0"] { --cat-bg: rgb(244 114 182 / 0.16); --cat-ink: #f9a8d4; }
@@ -1661,23 +1668,26 @@
 :root[data-theme="light"] .kanban-cat-pill[data-cat-tone="5"] { --cat-bg: #e0f2fe; --cat-ink: #075985; }
 
 .kanban-board-surface[data-board-bg="dots"] {
-  background-color: #0d1117;
-  background-image: radial-gradient(rgb(148 163 184 / 0.16) 1.25px, transparent 1.25px);
+  border-color: #bcc6d6;
+  background-color: #cfd7e3;
+  background-image: radial-gradient(rgb(15 23 42 / 0.14) 1.25px, transparent 1.25px);
   background-size: 18px 18px;
 }
 .kanban-board-surface[data-board-bg="mist"] {
+  border-color: #c2ccd9;
   background:
-    radial-gradient(62% 75% at 12% 18%, rgb(75 141 255 / 0.16) 0%, transparent 65%),
-    radial-gradient(58% 72% at 88% 82%, rgb(52 211 153 / 0.14) 0%, transparent 68%),
-    radial-gradient(45% 55% at 52% 45%, rgb(139 92 246 / 0.1) 0%, transparent 70%),
-    #0e131b;
+    radial-gradient(62% 75% at 12% 18%, rgb(99 102 241 / 0.18) 0%, transparent 65%),
+    radial-gradient(58% 72% at 88% 82%, rgb(16 185 129 / 0.16) 0%, transparent 68%),
+    radial-gradient(45% 55% at 52% 45%, rgb(56 189 248 / 0.16) 0%, transparent 70%),
+    #d6deea;
 }
 .kanban-board-surface[data-board-bg="lens"] {
+  border-color: #c0cad8;
   background:
-    radial-gradient(circle at 50% 45%, rgb(144 186 255 / 0.11) 0%, transparent 56%),
-    linear-gradient(to right, rgb(148 163 184 / 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(148 163 184 / 0.08) 1px, transparent 1px),
-    #0e131b;
+    radial-gradient(circle at 50% 45%, rgb(67 56 202 / 0.1) 0%, transparent 58%),
+    linear-gradient(to right, rgb(15 23 42 / 0.085) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(15 23 42 / 0.085) 1px, transparent 1px),
+    #d4dce8;
   background-size: 100% 100%, 24px 24px, 24px 24px, auto;
 }
 .kanban-board-surface[data-board-bg="plain"] {
@@ -1687,23 +1697,26 @@
 }
 
 :root[data-theme="light"] .kanban-board-surface[data-board-bg="dots"] {
-  background-color: #e9edf3;
-  background-image: radial-gradient(rgb(15 23 42 / 0.11) 1.25px, transparent 1.25px);
+  border-color: #2a3242;
+  background-color: #1d2330;
+  background-image: radial-gradient(rgb(255 255 255 / 0.14) 1.25px, transparent 1.25px);
   background-size: 18px 18px;
 }
 :root[data-theme="light"] .kanban-board-surface[data-board-bg="mist"] {
+  border-color: #283144;
   background:
-    radial-gradient(62% 75% at 12% 18%, rgb(99 102 241 / 0.13) 0%, transparent 65%),
-    radial-gradient(58% 72% at 88% 82%, rgb(16 185 129 / 0.12) 0%, transparent 68%),
-    radial-gradient(45% 55% at 52% 45%, rgb(56 189 248 / 0.12) 0%, transparent 70%),
-    #f1f4f9;
+    radial-gradient(62% 75% at 12% 18%, rgb(99 102 241 / 0.26) 0%, transparent 65%),
+    radial-gradient(58% 72% at 88% 82%, rgb(16 185 129 / 0.22) 0%, transparent 68%),
+    radial-gradient(45% 55% at 52% 45%, rgb(56 189 248 / 0.16) 0%, transparent 70%),
+    #1a202e;
 }
 :root[data-theme="light"] .kanban-board-surface[data-board-bg="lens"] {
+  border-color: #293243;
   background:
-    radial-gradient(circle at 50% 45%, rgb(67 56 202 / 0.08) 0%, transparent 58%),
-    linear-gradient(to right, rgb(15 23 42 / 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(15 23 42 / 0.055) 1px, transparent 1px),
-    #f3f5f9;
+    radial-gradient(circle at 50% 45%, rgb(129 140 248 / 0.16) 0%, transparent 56%),
+    linear-gradient(to right, rgb(255 255 255 / 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.08) 1px, transparent 1px),
+    #1b212d;
   background-size: 100% 100%, 24px 24px, 24px 24px, auto;
 }
 :root[data-theme="light"] .kanban-board-surface[data-board-bg="plain"] {
