@@ -197,7 +197,7 @@ function SectionTitle({ id, icon: Icon, children }: {
 }) {
   return (
     <h3 id={id} tabIndex={-1} className="section-title">
-      <Icon size={16} className="section-icon" /> {children}
+      <Icon size={22} className="section-icon" /> {children}
     </h3>
   );
 }
@@ -1368,7 +1368,7 @@ export default function App() {
           <div className="project-bar-actions">
             <div className="project-file-actions">
               <button type="button" className="button" onClick={resetProject} title="Xóa dự án hiện tại để bắt đầu dự án mới">
-                <NewProjectIcon size={15} /> Dự án mới
+                <NewProjectIcon size={18} /> Dự án mới
               </button>
               <input ref={importInputRef} type="file" accept=".json,application/json" className="sr-only"
                 aria-label="Chọn tệp dự án JSON" onChange={(event) => void importProjectFile(event)} />
@@ -1406,8 +1406,8 @@ export default function App() {
               ))}
             </nav>
             <div className="project-counts">
-              <span><TasksSectionIcon size={14} /> {ir.tasks.length} công việc</span>
-              <span><MembersSectionIcon size={14} /> {members.length} thành viên</span>
+              <span><TasksSectionIcon size={16} /> {ir.tasks.length} công việc</span>
+              <span><MembersSectionIcon size={16} /> {members.length} thành viên</span>
             </div>
           </div>
         </div>
@@ -1436,7 +1436,7 @@ export default function App() {
               <div className="section-bar">
                 <div className="min-w-0">
                   <h3 id="quickstart-heading" className="section-title">
-                    <QuickStartIcon size={16} className="section-icon" /> Hướng dẫn nhanh · Quy trình 3 bước
+                    <QuickStartIcon size={22} className="section-icon" /> Hướng dẫn nhanh · Quy trình 3 bước
                   </h3>
                   {!quickStartCollapsed && (
                     <p className="helper mt-1">
@@ -1446,7 +1446,7 @@ export default function App() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="button" className="button guide-trigger" onClick={startOnboardingTour}>
-                    <CompassTourIcon size={16} /> Hướng dẫn từng bước
+                    <CompassTourIcon size={18} /> Hướng dẫn từng bước
                   </button>
                   <button type="button" className="button quiet" aria-expanded={!quickStartCollapsed}
                     onClick={() => {
@@ -1501,7 +1501,7 @@ export default function App() {
               <div className="section-bar">
                 <div>
                   <h3 id="setup-hub-heading" className="section-title">
-                    <SetupHubIcon size={16} className="section-icon" /> Thiết lập dự án
+                    <SetupHubIcon size={22} className="section-icon" /> Thiết lập dự án
                   </h3>
                   <p className="helper mt-1">
                     Bấm để mở cửa sổ thiết lập tuần tự: (1) Thành viên &amp; ngày dự án, sau đó (2) Tạo khung công việc hoặc mô tả cho AI.
@@ -1728,7 +1728,7 @@ export default function App() {
                 );
               })() : !proposal && (
                 <div className="empty-state" role="status">
-                  <HelpSectionIcon size={18} />
+                  <HelpSectionIcon size={22} />
                   <div><p className="font-medium text-zinc-100">Chưa có lịch dự kiến</p><p>Chọn ngày bắt đầu, phân công công việc rồi tính lịch ban đầu.</p></div>
                 </div>
               )}
@@ -1743,7 +1743,7 @@ export default function App() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" className="button guide-trigger" onClick={startRecoveryTour}>
-                  <CompassTourIcon size={16} /> Hướng dẫn tiến độ
+                  <CompassTourIcon size={18} /> Hướng dẫn tiến độ
                 </button>
                 {accepted && <a className="button" href="#progress-heading">Báo cáo tiến độ <ArrowDown size={15} aria-hidden="true" /></a>}
               </div>
@@ -1755,7 +1755,7 @@ export default function App() {
               </div>
               {progressNotice}
               <Kanban key={instance} tasks={ir.tasks} members={members} lockedTasks={lockedTasks} onEdit={openTaskEditor}
-                dependencyConflicts={dependencyConflicts} acceptedPlan={accepted} deadline={acceptedDeadline ?? null}
+                dependencyConflicts={dependencyConflicts}
                 onMove={(index, status) => updateTask(index, { status }, false)} />
             </section>
             <ProgressEditor key={instance} calendar={calendar} tasks={ir.tasks} asOf={asOf} asOfInput={asOfInput} entries={entries} completed={completed}
@@ -1810,7 +1810,7 @@ export default function App() {
             <header className="section-bar">
               <div>
                 <h3 id="setup-modal-title" className="section-title">
-                  <SetupHubIcon size={16} className="section-icon" /> Thiết lập dự án
+                  <SetupHubIcon size={22} className="section-icon" /> Thiết lập dự án
                 </h3>
                 <p className="helper mt-0.5">
                   {setupStep === 1

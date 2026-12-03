@@ -18,7 +18,7 @@ export function HelpButton() {
   return (
     <button type="button" className="button guide-trigger" aria-haspopup="dialog"
       onClick={(event) => open(event.currentTarget)}>
-      <HelpSectionIcon size={16} /> Hướng dẫn sử dụng
+      <HelpSectionIcon size={18} /> Hướng dẫn sử dụng
     </button>
   );
 }
@@ -96,7 +96,7 @@ function GuidePanel({ workspace, api, onClose }: { workspace: Workspace; api: He
       onClose={() => { activeQuestion.current?.abort(); onClose(); }}>
       <header className="dialog-header guide-header">
         <h2 id="application-guide-title" className="section-title">
-          <HelpSectionIcon size={16} /> Hướng dẫn sử dụng
+          <HelpSectionIcon size={18} /> Hướng dẫn sử dụng
         </h2>
         <button type="button" className="button quiet icon-button" aria-label="Đóng trợ giúp"
           onClick={() => dialog.current?.close()}><X size={18} aria-hidden="true" /></button>

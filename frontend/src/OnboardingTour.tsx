@@ -278,7 +278,7 @@ export function OnboardingTour({
       <section className="panel tour-welcome-card" role="dialog" aria-modal="false" aria-label="Hướng dẫn bắt đầu nhanh">
         <div className="flex items-start justify-between gap-2">
           <span className="badge badge-accent">
-            <QuickStartIcon size={13} /> {isRecovery ? `Hướng dẫn Tiến độ · ${steps.length} bước` : `Làm quen nhanh · ${steps.length} bước`}
+            <QuickStartIcon size={16} /> {isRecovery ? `Hướng dẫn Tiến độ · ${steps.length} bước` : `Làm quen nhanh · ${steps.length} bước`}
           </span>
           <button type="button" className="button quiet icon-button" aria-label="Đóng thẻ chào" onClick={onDismiss}>
             <X size={15} aria-hidden="true" />

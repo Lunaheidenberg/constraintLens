@@ -49,7 +49,7 @@ export function ProgressEditor(props: ProgressEditorProps) {
   return (
     <section className="panel section-pad space-y-3" data-tour="progress-editor" aria-labelledby="progress-heading">
       <h3 id="progress-heading" tabIndex={-1} className="section-title">
-        <ReportSectionIcon size={16} className="section-icon" /> Báo cáo tiến độ
+        <ReportSectionIcon size={22} className="section-icon" /> Báo cáo tiến độ
       </h3>
       {!acceptedPlan ? (
         <div className="empty-state items-center justify-between flex-wrap">

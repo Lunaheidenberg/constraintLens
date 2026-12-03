@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { X } from "lucide-react";
-import { ConstraintFocusStrip } from "./ConstraintFocusStrip";
-import { deriveScheduleLenses } from "./constraintLens";
 import { dateAtOffset, dayOffset, formatDate } from "./calendar";
 import { localTodayIso } from "./demoPresets";
 import { assessDeadline, type Plan } from "./plans";
@@ -50,7 +48,6 @@ export function Schedule({ plan, members, deadline, compact = false }: {
   const [viewMode, setViewMode] = useState<"tasks" | "members">("tasks");
   const [scale, setScale] = useState<TimelineScale>("auto");
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  const [activeLensId, setActiveLensId] = useState<string | null>(null);
   const { calendar, recovery, scheduledTasks } = plan;
   const start = calendar.project_start_date;
   const finish = calendar.project_finish_day_exclusive;
@@ -71,26 +68,6 @@ export function Schedule({ plan, members, deadline, compact = false }: {
     completedTasks.some((task) => task.actual_end_day_exclusive > deadlineBoundary)
   );
   const activeMembers = allMembers.length ? members : plan.members;
-  const lenses = deriveScheduleLenses(plan, activeMembers, deadline);
-  const activeLens = activeLensId ? lenses.find((item) => item.id === activeLensId) ?? null : null;
-  const lensTaskIds = activeLens ? new Set(activeLens.taskIds) : null;
-
-  function lensProps(taskId: string) {
-    if (!activeLens || !lensTaskIds) return {};
-    return lensTaskIds.has(taskId)
-      ? { "data-lens-state": "match" as const, "data-lens-tone": activeLens.tone }
-      : { "data-lens-state": "dimmed" as const };
-  }
-
-  function laneLensProps(lane: ReturnType<typeof groupTasksByMember>[number]) {
-    if (!activeLens || !lensTaskIds) return {};
-    const matched =
-      lane.scheduled.some((task) => lensTaskIds.has(task.id)) ||
-      lane.completed.some((task) => lensTaskIds.has(task.id));
-    return matched
-      ? { "data-lens-state": "match" as const, "data-lens-tone": activeLens.tone }
-      : { "data-lens-state": "dimmed" as const };
-  }
   const swimlanes = viewMode === "members"
     ? groupTasksByMember(scheduledTasks, completedTasks, activeMembers, deadlineBoundary)
     : [];
@@ -171,7 +148,6 @@ export function Schedule({ plan, members, deadline, compact = false }: {
         data-tone={tone}
         data-selected={isSelected || undefined}
         data-relation={relation}
-        {...lensProps(task.id)}
         className={variant === "task" ? "gantt-task-card" : "gantt-swimlane-card"}
         style={{
           left: `calc(${position(task.start_day)} + 4px)`,
@@ -180,10 +156,7 @@ export function Schedule({ plan, members, deadline, compact = false }: {
         title={tip}
         aria-pressed={isSelected}
         aria-label={`${task.id} ${task.name} · ${member} · ${dates} · ${compactDuration}`}
-        onClick={() => {
-          setActiveLensId(null);
-          setSelectedTaskId((current) => current === task.id ? null : task.id);
-        }}
+        onClick={() => setSelectedTaskId((current) => current === task.id ? null : task.id)}
       >
         {split.overdue && (
           <span
@@ -250,14 +223,6 @@ export function Schedule({ plan, members, deadline, compact = false }: {
         {" · Bấm vào từng thẻ trên biểu đồ để xem chi tiết."}
       </p>
       {recovery?.remaining_horizon_days === 0 && <p className="notice success">Không còn công việc cần lập lịch.</p>}
-      <ConstraintFocusStrip
-        items={lenses}
-        activeId={activeLens?.id ?? null}
-        onSelect={(id) => {
-          setActiveLensId(id);
-          setSelectedTaskId(null);
-        }}
-      />
       <div className="gantt-toolbar">
         <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-zinc-300" aria-label="Chú giải biểu đồ">
           <li className="flex items-center gap-1.5"><span className="gantt-legend-swatch h-3 w-4 rounded border" aria-hidden="true" /> Công việc dự kiến</li>
@@ -324,7 +289,7 @@ export function Schedule({ plan, members, deadline, compact = false }: {
           {viewMode === "members" ? (
             swimlanes.map((lane) => (
               <div key={lane.memberId} className="gantt-row gantt-row-schedule">
-                <div className="gantt-label gantt-label-compact" {...laneLensProps(lane)}>
+                <div className="gantt-label gantt-label-compact">
                   <div className="flex items-center gap-1.5 font-semibold">
                     <span className="member-dot" data-tone={lane.colorIndex} aria-hidden="true" />
                     <span className="truncate">{lane.memberName}</span>
@@ -351,8 +316,8 @@ export function Schedule({ plan, members, deadline, compact = false }: {
                     </span>
                   ))}
                   {lane.completed.map((task) => (
-                    <span key={task.id} aria-hidden="true" {...lensProps(task.id)}
-                      className="gantt-completed-diamond absolute top-1/2 z-[6] size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[1px] bg-emerald-400"
+                    <span key={task.id} aria-hidden="true"
+                      className="absolute top-1/2 z-[6] size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[1px] bg-emerald-400"
                       title={`${task.id} · ${task.name} · Hoàn thành ${formatDate(task.actual_finish_date)}`}
                       style={{ left: position(task.actual_end_day_exclusive - 0.5) }} />
                   ))}
@@ -365,7 +330,7 @@ export function Schedule({ plan, members, deadline, compact = false }: {
                 const overdue = deadlineBoundary !== null && task.actual_end_day_exclusive > deadlineBoundary;
                 return (
                   <div key={task.id} className="gantt-row gantt-row-schedule">
-                    <div className="gantt-label gantt-label-compact" {...lensProps(task.id)}
+                    <div className="gantt-label gantt-label-compact"
                       title={`${task.id} · ${task.name}\n${memberById.get(task.assignee_id) ?? ""} · Hoàn thành thực tế ${formatDate(task.actual_finish_date)}`}>
                       <div className="gantt-title-wrap">
                         <span translate="no" className="gantt-id">{task.id}</span>
@@ -378,7 +343,7 @@ export function Schedule({ plan, members, deadline, compact = false }: {
                     <div className="gantt-lane" role="img" tabIndex={0} title={`Hoàn thành thực tế · ${formatDate(task.actual_finish_date)}`}
                       aria-label={`${task.name} · Hoàn thành thực tế ${formatDate(task.actual_finish_date)}`}>
                       {grid}
-                      <span aria-hidden="true" {...lensProps(task.id)} className={`gantt-completed-diamond absolute top-1/2 z-[6] size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[1px] ${overdue ? "bg-rose-400" : "bg-emerald-400"}`}
+                      <span aria-hidden="true" className={`absolute top-1/2 z-[6] size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[1px] ${overdue ? "bg-rose-400" : "bg-emerald-400"}`}
                         style={{ left: position(task.actual_end_day_exclusive - 0.5) }} />
                     </div>
                   </div>
@@ -392,7 +357,7 @@ export function Schedule({ plan, members, deadline, compact = false }: {
                 const dates = `${formatDate(startIso)} – ${formatDate(endIso)}`;
                 return (
                   <div key={task.id} className="gantt-row gantt-row-schedule">
-                    <div className="gantt-label gantt-label-compact" {...lensProps(task.id)} title={`${task.id} · ${task.name} (${dates})`}>
+                    <div className="gantt-label gantt-label-compact" title={`${task.id} · ${task.name} (${dates})`}>
                       <div className="gantt-title-wrap">
                         <span translate="no" className="gantt-id">{task.id}</span>
                         <span className="gantt-name">{task.name}</span>
@@ -465,13 +430,13 @@ export function Schedule({ plan, members, deadline, compact = false }: {
                 <dd className="flex flex-wrap items-center gap-1.5 font-medium">
                   {selectedScheduled.dependencies.map((depId) => (
                     <button key={`pre-${depId}`} type="button" translate="no" className="gantt-chain-chip is-pre"
-                      onClick={() => { if (scheduledTasks.some((t) => t.id === depId)) { setActiveLensId(null); setSelectedTaskId(depId); } }}>
+                      onClick={() => scheduledTasks.some((t) => t.id === depId) && setSelectedTaskId(depId)}>
                       ← {depId}
                     </button>
                   ))}
                   {[...directSuccessors].map((succId) => (
                     <button key={`suc-${succId}`} type="button" translate="no" className="gantt-chain-chip is-suc"
-                      onClick={() => { setActiveLensId(null); setSelectedTaskId(succId); }}>
+                      onClick={() => setSelectedTaskId(succId)}>
                       → {succId}
                     </button>
                   ))}

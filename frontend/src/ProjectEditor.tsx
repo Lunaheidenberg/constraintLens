@@ -2,11 +2,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Clock3, GripVertical, Link2, Pencil, Plus, Trash2, UserRound, X } from "lucide-react";
 import { HelpButton } from "./ApplicationGuide";
-import { ConstraintFocusStrip } from "./ConstraintFocusStrip";
-import { deriveKanbanLenses } from "./constraintLens";
 import type { EditableTask } from "./draft";
 import { MembersSectionIcon } from "./PastelIcons";
-import type { Plan } from "./plans";
 import type { StatusDependencyConflict } from "./progressReview";
 import { memberColorIndex } from "./scheduleView";
 import type { KanbanStatus, ProjectMember, Task } from "./types";
@@ -55,7 +52,7 @@ export function Members({ members, tasks, onAdd, onRename, onRemove }: MembersPr
   return (
     <section aria-labelledby="members-heading" className="space-y-2.5">
       <div className="flex items-center justify-between">
-        <h3 id="members-heading" className="section-title"><MembersSectionIcon size={15} className="section-icon" /> Thành viên</h3>
+        <h3 id="members-heading" className="section-title"><MembersSectionIcon size={22} className="section-icon" /> Thành viên</h3>
         <span className="badge tabular-nums">{members.length}</span>
       </div>
       {members.length === 0 && <p className="text-xs text-zinc-400">Thêm người phụ trách để phân công công việc.</p>}
@@ -151,16 +148,13 @@ interface TaskListProps {
   onEdit: (index: number) => void;
 }
 
-export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, acceptedPlan = null, deadline = null, onEdit, onMove }: TaskListProps & {
+export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, onEdit, onMove }: TaskListProps & {
   dependencyConflicts: ReadonlyMap<string, StatusDependencyConflict>;
-  acceptedPlan?: Plan | null;
-  deadline?: string | null;
   onMove: (index: number, status: KanbanStatus) => void;
 }) {
   const [dragging, setDragging] = useState<number | null>(null);
   const [over, setOver] = useState<KanbanStatus | null>(null);
   const [announcement, setAnnouncement] = useState("");
-  const [activeLensId, setActiveLensId] = useState<string | null>(null);
   const board = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef<number | null>(null);
 
@@ -179,14 +173,10 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, accep
   }
 
   const taskById = new Map(tasks.map((item) => [item.id, item]));
-  const lenses = deriveKanbanLenses(tasks, members, acceptedPlan, deadline, dependencyConflicts);
-  const activeLens = activeLensId ? lenses.find((item) => item.id === activeLensId) ?? null : null;
-  const lensTaskIds = activeLens ? new Set(activeLens.taskIds) : null;
 
   return (
     <>
       <p className="sr-only" role="status">{announcement}</p>
-      <ConstraintFocusStrip items={lenses} activeId={activeLens?.id ?? null} onSelect={setActiveLensId} />
       <p className="helper min-[760px]:hidden">Cuộn ngang để xem các cột còn lại.</p>
       <div ref={board} className="kanban-board-surface overflow-x-auto" role="region" aria-label="Các cột Kanban" tabIndex={0}>
         <div className="kanban-columns">
@@ -226,15 +216,8 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, accep
                     const category = taskCategory(task);
                     const locked = lockedTasks.has(task.id);
                     const conflict = dependencyConflicts.get(task.id);
-                    const lensState = !activeLens || !lensTaskIds
-                      ? undefined
-                      : lensTaskIds.has(task.id)
-                        ? "match"
-                        : "dimmed";
-                    const lensTone = lensState === "match" && activeLens ? activeLens.tone : undefined;
                     return (
                       <li key={`${task.id}-${index}`} draggable={!locked} data-kanban-task-id={task.id}
-                        data-lens-state={lensState} data-lens-tone={lensTone}
                         onDragStart={(event) => {
                           if (locked) return;
                           event.dataTransfer.setData("text/plain", task.id);

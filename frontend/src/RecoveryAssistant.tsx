@@ -169,7 +169,7 @@ export function RecoveryAssistant({ context, baseUrl }: { context: Context; base
   }}>
     <button ref={trigger} type="button" className="button guide-trigger" aria-expanded={open} aria-controls={open ? `${id}-panel` : undefined}
       onClick={() => open ? close() : setOpen(true)}>
-      <AssistantMessageIcon size={16} /> Trợ lý phân tích lịch
+      <AssistantMessageIcon size={18} /> Trợ lý phân tích lịch
     </button>
     {open && <section id={`${id}-panel`} className="recovery-assistant" aria-labelledby={`${id}-title`}>
       <div className="recovery-drawer-header">

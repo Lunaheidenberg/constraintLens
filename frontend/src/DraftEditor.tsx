@@ -73,7 +73,7 @@ export function DraftEditor({ result, confirming, error, blocked, onChange, onCo
       <div className="section-bar">
         <div className="min-w-0">
           <h3 id="draft-heading" tabIndex={-1} className="section-title">
-            <QuickStartIcon size={16} className="section-icon" /> Bản nháp Gemini
+            <QuickStartIcon size={22} className="section-icon" /> Bản nháp Gemini
           </h3>
           <p className="mt-1 break-words font-medium">{draft.project_name}</p>
           <p className="helper mt-1">{sourceLabel(sources.project_name)} · {draft.tasks.length} công việc</p>
@@ -105,7 +105,7 @@ export function DraftEditor({ result, confirming, error, blocked, onChange, onCo
       <div className="notice space-y-2" aria-label="Thành viên đề xuất trong bản nháp">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 font-medium text-zinc-200">
-            <MembersSectionIcon size={15} className="section-icon" />
+            <MembersSectionIcon size={18} className="section-icon" />
             Thành viên đề xuất ({draftMembers.length})
           </p>
           <div className="flex flex-wrap items-center gap-1.5">
