@@ -2,14 +2,15 @@
 
 ## Current State
 - **Branch:** `UX-Redesign` (local commits on `UX-Redesign`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone (Stage 1 of UI Redesign):** Replaced fixed left sidebar with a sticky 2-tier Precision Studio top bar (full horizontal width for Gantt & Kanban), custom concentric ConstraintLens SVG mark (`BrandLensMark`), and normalized Precision Studio Light/Dark + `--font-mono` tokens while keeping the tonal dot-grid Kanban (`#dce2ec` Light / `#090c11` Dark) and white-bordered Gantt cards (verified 2026-12-03).
+- **Latest milestone (Pastel Tab Icons on Top Bar):** Upgraded the 3 workspace tab icons (`SetupTabIcon`, `PlanningTabIcon`, `ProgressTabIcon`) to filled-line pastel SVGs with crisp outlines in both Light & Dark themes (verified 2026-12-03).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
   - [docs/ui-ux-contract.md](../docs/ui-ux-contract.md) — UI labels, 5 states, and UX invariants.
 
 ## Completed Milestones (Verified Locally)
-- **Stage 1 Top Bar & Precision Studio Shell (`App.tsx`, `index.css`, `index.html`):** Moved workspace navigation (`Thiết lập`, `Kế hoạch`, `Tiến độ`), project counts, and `BrandLensMark` into sticky `.project-bar` (`.topbar-primary` + `.topbar-nav-row`), removed `.app-rail` sidebar grid, standardized `--font-mono` / `tabular-nums`, and refreshed `#0b0e14` Dark / `#f6f7fa` Light canvas & Indigo accent tokens.
+- **Pastel Workspace Tab Icons (`App.tsx`, `index.css`):** Added `SetupTabIcon` (indigo pastel gear), `PlanningTabIcon` (sky-blue/indigo/amber mini-Gantt calendar), and `ProgressTabIcon` (green/yellow/peach 3-bar ascending chart) with Light/Dark `--tab-icon-*` CSS tokens.
+- **Stage 1 Top Bar & Precision Studio Shell (`25617db`):** Moved workspace navigation (`Thiết lập`, `Kế hoạch`, `Tiến độ`), project counts, and `BrandLensMark` into sticky `.project-bar` (`.topbar-primary` + `.topbar-nav-row`), removed `.app-rail` sidebar grid, standardized `--font-mono` / `tabular-nums`, and refreshed `#0b0e14` Dark / `#f6f7fa` Light canvas & Indigo accent tokens.
 - **Guide buttons (`04e3196`):** Tinted, larger guide launchers and clearer primary and corrective actions, verified on Edge in both themes at 360 px.
 - **Light workspace shell (`69ad746`):** White project header, soft gray sidebar, and indigo active tab. Verified on desktop and mobile in Edge, including switching back to dark mode.
 - **Recovery tour acceptance (`db44863`–`04f9611`):** Step 6 spotlights `Chấp nhận lịch` on `Tiếp tục`. A late proposal offers plan adjustment or ending the tour with the proposal unapplied. Users can finish without a proposal, and accepting an eligible proposal completes the tour automatically.

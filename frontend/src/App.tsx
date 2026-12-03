@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import {
   ArrowDown, ArrowRight, CalendarDays, ChartGantt, Check, ChevronDown, ChevronUp, CircleHelp, Compass,
   Download, ExternalLink, Eye, EyeOff, FilePlus2, Info, KeyRound, Layers3, LayoutGrid, ListTodo, LoaderCircle, Moon, Pencil, Play, Plus,
-  RefreshCw, Settings2, ShieldCheck, Sparkles, Sun, Upload, UsersRound, X,
+  RefreshCw, ShieldCheck, Sparkles, Sun, Upload, UsersRound, X,
 } from "lucide-react";
 import { ApplicationGuide, HelpButton, type HelpApi } from "./ApplicationGuide";
 import { BYOK_MODEL_PRESETS, DEFAULT_BYOK_MODEL, normalizeModelId, verifyByokKey, type ByokConfig } from "./byokGemini";
@@ -156,10 +156,49 @@ function newTask(ir: SchedulingIR, usedTaskIds: ReadonlySet<string>): Task {
   return { id: `T${number}`, name: "", duration: 1, dependencies: [], kanban_stage: category, category, status: "To Do", assignee_id: null };
 }
 
+function SetupTabIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="workspace-tab-icon">
+      <path
+        d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
+        fill="var(--tab-icon-setup-fill)"
+        stroke="var(--tab-icon-stroke)"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="12" r="3" fill="var(--tab-icon-hole)" stroke="var(--tab-icon-stroke)" strokeWidth="1.75" />
+    </svg>
+  );
+}
+
+function PlanningTabIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="workspace-tab-icon">
+      <rect x="3" y="4.5" width="18" height="16.5" rx="3" fill="var(--tab-icon-plan-body)" />
+      <path d="M3 7.5A3 3 0 0 1 6 4.5h12a3 3 0 0 1 3 3V9.5H3V7.5Z" fill="var(--tab-icon-plan-head)" />
+      <rect x="3" y="4.5" width="18" height="16.5" rx="3" stroke="var(--tab-icon-stroke)" strokeWidth="1.75" strokeLinejoin="round" />
+      <path d="M3 9.5h18M8 2.75v3.25M16 2.75v3.25" stroke="var(--tab-icon-stroke)" strokeWidth="1.75" strokeLinecap="round" />
+      <rect x="6" y="12" width="7.5" height="2.6" rx="1.1" fill="var(--tab-icon-plan-bar1)" stroke="var(--tab-icon-stroke)" strokeWidth="1.35" />
+      <rect x="10.5" y="16" width="7.5" height="2.6" rx="1.1" fill="var(--tab-icon-plan-bar2)" stroke="var(--tab-icon-stroke)" strokeWidth="1.35" />
+    </svg>
+  );
+}
+
+function ProgressTabIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="workspace-tab-icon">
+      <rect x="3.5" y="13" width="4.5" height="8" rx="1.5" fill="var(--tab-icon-prog-1)" stroke="var(--tab-icon-stroke)" strokeWidth="1.75" strokeLinejoin="round" />
+      <rect x="9.75" y="8.5" width="4.5" height="12.5" rx="1.5" fill="var(--tab-icon-prog-2)" stroke="var(--tab-icon-stroke)" strokeWidth="1.75" strokeLinejoin="round" />
+      <rect x="16" y="4" width="4.5" height="17" rx="1.5" fill="var(--tab-icon-prog-3)" stroke="var(--tab-icon-stroke)" strokeWidth="1.75" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 const WORKSPACES = [
-  { id: "setup", label: "Thiết lập", icon: Settings2 },
-  { id: "planning", label: "Kế hoạch", icon: CalendarDays },
-  { id: "recovery", label: "Tiến độ", icon: LayoutGrid },
+  { id: "setup", label: "Thiết lập", icon: SetupTabIcon },
+  { id: "planning", label: "Kế hoạch", icon: PlanningTabIcon },
+  { id: "recovery", label: "Tiến độ", icon: ProgressTabIcon },
 ] as const;
 
 const REQUEST_STATUS = {
@@ -1391,7 +1430,7 @@ export default function App() {
               {WORKSPACES.map(({ id, label, icon: Icon }) => (
                 <button key={id} type="button" aria-current={workspace === id ? "page" : undefined}
                   aria-controls={`workspace-${id}`} className="workspace-link" onClick={() => goTo(id)}>
-                  <Icon size={16} aria-hidden="true" />
+                  <Icon />
                   {label}
                   {stepDone[id] && <Check size={14} aria-hidden="true" className="nav-check" />}
                   {(id === "setup" && assistant.draft || id === "planning" && proposal && !proposal.plan.recovery ||

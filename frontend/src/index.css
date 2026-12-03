@@ -81,6 +81,17 @@
     --control-height: 2.125rem;
     --page-width: 96rem;
     --page-gutter: clamp(1rem, 3vw, 2.5rem);
+    --tab-icon-stroke: #cbd5e1;
+    --tab-icon-stroke-active: #f8fafc;
+    --tab-icon-hole: #0f131b;
+    --tab-icon-setup-fill: rgb(165 180 252 / 0.34);
+    --tab-icon-plan-body: rgb(30 41 59 / 0.85);
+    --tab-icon-plan-head: rgb(56 189 248 / 0.42);
+    --tab-icon-plan-bar1: rgb(129 140 248 / 0.55);
+    --tab-icon-plan-bar2: rgb(251 191 36 / 0.48);
+    --tab-icon-prog-1: rgb(74 222 128 / 0.44);
+    --tab-icon-prog-2: rgb(250 204 21 / 0.44);
+    --tab-icon-prog-3: rgb(251 146 60 / 0.48);
   }
 
   :root[data-theme="light"] {
@@ -155,6 +166,17 @@
     --kanban-card-bg: #ffffff;
     --kanban-card-shadow: 0 1px 3px rgb(15 23 42 / 0.06), 0 1px 2px rgb(15 23 42 / 0.04);
     --kanban-card-hover-shadow: 0 6px 14px -3px rgb(15 23 42 / 0.1), 0 2px 4px rgb(15 23 42 / 0.05);
+    --tab-icon-stroke: #3f4858;
+    --tab-icon-stroke-active: #1e293b;
+    --tab-icon-hole: #ffffff;
+    --tab-icon-setup-fill: #e0e7ff;
+    --tab-icon-plan-body: #ffffff;
+    --tab-icon-plan-head: #bae6fd;
+    --tab-icon-plan-bar1: #c7d2fe;
+    --tab-icon-plan-bar2: #fde68a;
+    --tab-icon-prog-1: #bbf7d0;
+    --tab-icon-prog-2: #fef08a;
+    --tab-icon-prog-3: #fecaca;
   }
 
   body {
@@ -261,8 +283,11 @@
     transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
   }
   .workspace-link svg { flex: none; }
+  .workspace-tab-icon { transition: transform 150ms ease; }
+  .workspace-link:hover .workspace-tab-icon { transform: translateY(-0.5px) scale(1.04); }
   .workspace-link:hover { background: var(--raised); color: var(--text); }
   .workspace-link[aria-current] {
+    --tab-icon-stroke: var(--tab-icon-stroke-active);
     background: var(--accent-soft);
     border-bottom-color: var(--accent);
     color: var(--text);
@@ -1521,7 +1546,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .workspace-link, .button, .text-link, .inline-name-btn, .inline-dep-trigger, .kanban-card, .ai-mode-card, .theme-toggle-btn svg,
+    .workspace-link, .workspace-tab-icon, .button, .text-link, .inline-name-btn, .inline-dep-trigger, .kanban-card, .ai-mode-card, .theme-toggle-btn svg,
     .gantt-task-card, .gantt-swimlane-card, .gantt-cmp-bar.is-revised,
     .tour-spotlight-ring, .tour-popover, .tour-dot,
     .setup-modal-progress-bar, .setup-mode-thumb, .setup-mode-btn {
