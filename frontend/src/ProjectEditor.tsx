@@ -4,7 +4,6 @@ import { Clock3, GripVertical, Link2, Pencil, Plus, Trash2, UserRound, UsersRoun
 import { HelpButton } from "./ApplicationGuide";
 import type { EditableTask } from "./draft";
 import type { StatusDependencyConflict } from "./progressReview";
-import { loadKanbanBackdrop, saveKanbanBackdrop, type KanbanBackdrop } from "./projectStorage";
 import { memberColorIndex } from "./scheduleView";
 import type { KanbanStatus, ProjectMember, Task } from "./types";
 
@@ -14,12 +13,6 @@ const STATUS_KEYS: Record<KanbanStatus, "todo" | "doing" | "done"> = {
   Doing: "doing",
   Done: "done",
 };
-const BACKDROP_OPTIONS: readonly { value: KanbanBackdrop; label: string }[] = [
-  { value: "dots", label: "Chấm bi" },
-  { value: "mist", label: "Sương mờ" },
-  { value: "lens", label: "Lưới ống kính" },
-  { value: "plain", label: "Trơn" },
-];
 
 function memberInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -161,7 +154,6 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, onEdi
   const [dragging, setDragging] = useState<number | null>(null);
   const [over, setOver] = useState<KanbanStatus | null>(null);
   const [announcement, setAnnouncement] = useState("");
-  const [backdrop, setBackdrop] = useState<KanbanBackdrop>(() => loadKanbanBackdrop());
   const board = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef<number | null>(null);
 
@@ -171,11 +163,6 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, onEdi
       restoreFocus.current = null;
     }
   }, [tasks]);
-
-  function changeBackdrop(next: KanbanBackdrop) {
-    setBackdrop(next);
-    saveKanbanBackdrop(next);
-  }
 
   function move(index: number, status: KanbanStatus) {
     const task = tasks[index];
@@ -189,26 +176,8 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, onEdi
   return (
     <>
       <p className="sr-only" role="status">{announcement}</p>
-      <div className="kanban-toolbar">
-        <p className="helper min-[760px]:hidden">Cuộn ngang để xem các cột còn lại.</p>
-        <div className="kanban-bg-picker" role="group" aria-label="Nền bảng Kanban">
-          <span className="helper">Nền bảng:</span>
-          <div className="gantt-segmented">
-            {BACKDROP_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className="button quiet gantt-seg-btn"
-                aria-pressed={backdrop === option.value}
-                onClick={() => changeBackdrop(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div ref={board} className="kanban-board-surface overflow-x-auto" data-board-bg={backdrop} role="region" aria-label="Các cột Kanban" tabIndex={0}>
+      <p className="helper min-[760px]:hidden">Cuộn ngang để xem các cột còn lại.</p>
+      <div ref={board} className="kanban-board-surface overflow-x-auto" role="region" aria-label="Các cột Kanban" tabIndex={0}>
         <div className="kanban-columns">
           {STATUSES.map((status) => {
             const columnTasks = tasks.map((task, index) => ({ task, index }))

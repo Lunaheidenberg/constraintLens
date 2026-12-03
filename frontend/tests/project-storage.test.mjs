@@ -4,8 +4,8 @@ import { parseDateInput } from "../src/calendar.ts";
 import { readyDemoPresets } from "../src/demoPresets.ts";
 import { initialPlans, planReducer } from "../src/plans.ts";
 import {
-  exportFileName, KANBAN_BACKDROP_STORAGE_KEY, loadKanbanBackdrop, loadQuickStartCollapsed, loadStoredTheme, loadStoredWorkspace, parseWorkspaceJson,
-  saveKanbanBackdrop, saveQuickStartCollapsed, saveStoredTheme, saveStoredWorkspace, serializeWorkspace, clearStoredWorkspace,
+  exportFileName, loadQuickStartCollapsed, loadStoredTheme, loadStoredWorkspace, parseWorkspaceJson,
+  saveQuickStartCollapsed, saveStoredTheme, saveStoredWorkspace, serializeWorkspace, clearStoredWorkspace,
   THEME_STORAGE_KEY,
 } from "../src/projectStorage.ts";
 
@@ -156,46 +156,6 @@ test("loadStoredTheme and saveStoredTheme persist dark/light preference safely",
     assert.equal(loadStoredTheme(), "dark");
     saveStoredTheme("dark");
     assert.equal(loadStoredTheme(), "dark");
-  } finally {
-    if (original === undefined) delete globalThis.localStorage;
-    else Object.defineProperty(globalThis, "localStorage", { configurable: true, value: original });
-  }
-});
-
-test("loadKanbanBackdrop and saveKanbanBackdrop persist board backdrop preference safely", () => {
-  const original = globalThis.localStorage;
-  const store = new Map();
-  try {
-    Object.defineProperty(globalThis, "localStorage", {
-      configurable: true,
-      value: {
-        getItem: (key) => store.get(key) ?? null,
-        setItem: (key, val) => store.set(key, String(val)),
-        removeItem: (key) => store.delete(key),
-      },
-    });
-    assert.equal(loadKanbanBackdrop(), "dots");
-    for (const mode of ["mist", "lens", "plain", "dots"]) {
-      saveKanbanBackdrop(mode);
-      assert.equal(store.get(KANBAN_BACKDROP_STORAGE_KEY), mode);
-      assert.equal(loadKanbanBackdrop(), mode);
-    }
-    store.set(KANBAN_BACKDROP_STORAGE_KEY, "invalid-backdrop");
-    assert.equal(loadKanbanBackdrop(), "dots");
-  } finally {
-    if (original === undefined) delete globalThis.localStorage;
-    else Object.defineProperty(globalThis, "localStorage", { configurable: true, value: original });
-  }
-
-  Object.defineProperty(globalThis, "localStorage", {
-    configurable: true,
-    get() {
-      throw new Error("storage blocked");
-    },
-  });
-  try {
-    assert.equal(loadKanbanBackdrop(), "dots");
-    assert.doesNotThrow(() => saveKanbanBackdrop("mist"));
   } finally {
     if (original === undefined) delete globalThis.localStorage;
     else Object.defineProperty(globalThis, "localStorage", { configurable: true, value: original });
