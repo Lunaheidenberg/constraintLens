@@ -1,10 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ChangeEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ChangeEvent, type ComponentType, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import {
-  ArrowDown, ArrowRight, CalendarDays, ChartGantt, Check, ChevronDown, ChevronUp, CircleHelp, Compass,
-  Download, ExternalLink, Eye, EyeOff, FilePlus2, Info, KeyRound, Layers3, LayoutGrid, ListTodo, LoaderCircle, Moon, Pencil, Play, Plus,
-  RefreshCw, ShieldCheck, Sparkles, Sun, Upload, UsersRound, X,
+  ArrowDown, ArrowRight, Check, ChevronDown, ChevronUp,
+  Download, ExternalLink, Eye, EyeOff, Info, KeyRound, LoaderCircle, Moon, Pencil, Play, Plus,
+  RefreshCw, ShieldCheck, Sun, Upload, X,
 } from "lucide-react";
+import {
+  CalendarSectionIcon, CompassTourIcon, GanttSectionIcon, HelpSectionIcon, KanbanSectionIcon,
+  MembersSectionIcon, NewProjectIcon, PlanningTabIcon, ProgressTabIcon, QuickStartIcon, SetupHubIcon,
+  SetupTabIcon, TasksSectionIcon,
+} from "./PastelIcons";
 import { ApplicationGuide, HelpButton, type HelpApi } from "./ApplicationGuide";
 import { BYOK_MODEL_PRESETS, DEFAULT_BYOK_MODEL, normalizeModelId, verifyByokKey, type ByokConfig } from "./byokGemini";
 import { formatDate, isCalendarDate, parseDateInput } from "./calendar";
@@ -156,45 +161,6 @@ function newTask(ir: SchedulingIR, usedTaskIds: ReadonlySet<string>): Task {
   return { id: `T${number}`, name: "", duration: 1, dependencies: [], kanban_stage: category, category, status: "To Do", assignee_id: null };
 }
 
-function SetupTabIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="workspace-tab-icon">
-      <path
-        d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
-        fill="var(--tab-icon-setup-fill)"
-        stroke="var(--tab-icon-stroke)"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="12" cy="12" r="3" fill="var(--tab-icon-hole)" stroke="var(--tab-icon-stroke)" strokeWidth="1.75" />
-    </svg>
-  );
-}
-
-function PlanningTabIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="workspace-tab-icon">
-      <rect x="3" y="4.5" width="18" height="16.5" rx="3" fill="var(--tab-icon-plan-body)" />
-      <path d="M3 7.5A3 3 0 0 1 6 4.5h12a3 3 0 0 1 3 3V9.5H3V7.5Z" fill="var(--tab-icon-plan-head)" />
-      <rect x="3" y="4.5" width="18" height="16.5" rx="3" stroke="var(--tab-icon-stroke)" strokeWidth="1.75" strokeLinejoin="round" />
-      <path d="M3 9.5h18M8 2.75v3.25M16 2.75v3.25" stroke="var(--tab-icon-stroke)" strokeWidth="1.75" strokeLinecap="round" />
-      <rect x="6" y="12" width="7.5" height="2.6" rx="1.1" fill="var(--tab-icon-plan-bar1)" stroke="var(--tab-icon-stroke)" strokeWidth="1.35" />
-      <rect x="10.5" y="16" width="7.5" height="2.6" rx="1.1" fill="var(--tab-icon-plan-bar2)" stroke="var(--tab-icon-stroke)" strokeWidth="1.35" />
-    </svg>
-  );
-}
-
-function ProgressTabIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="workspace-tab-icon">
-      <rect x="3.5" y="13" width="4.5" height="8" rx="1.5" fill="var(--tab-icon-prog-1)" stroke="var(--tab-icon-stroke)" strokeWidth="1.75" strokeLinejoin="round" />
-      <rect x="9.75" y="8.5" width="4.5" height="12.5" rx="1.5" fill="var(--tab-icon-prog-2)" stroke="var(--tab-icon-stroke)" strokeWidth="1.75" strokeLinejoin="round" />
-      <rect x="16" y="4" width="4.5" height="17" rx="1.5" fill="var(--tab-icon-prog-3)" stroke="var(--tab-icon-stroke)" strokeWidth="1.75" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 const WORKSPACES = [
   { id: "setup", label: "Thiết lập", icon: SetupTabIcon },
   { id: "planning", label: "Kế hoạch", icon: PlanningTabIcon },
@@ -226,12 +192,12 @@ function BrandLensMark() {
 
 function SectionTitle({ id, icon: Icon, children }: {
   id: string;
-  icon: typeof LayoutGrid;
-  children: React.ReactNode;
+  icon: ComponentType<{ size?: number; className?: string }>;
+  children: ReactNode;
 }) {
   return (
     <h3 id={id} tabIndex={-1} className="section-title">
-      <Icon size={15} aria-hidden="true" className="section-icon" /> {children}
+      <Icon size={16} className="section-icon" /> {children}
     </h3>
   );
 }
@@ -1402,7 +1368,7 @@ export default function App() {
           <div className="project-bar-actions">
             <div className="project-file-actions">
               <button type="button" className="button" onClick={resetProject} title="Xóa dự án hiện tại để bắt đầu dự án mới">
-                <FilePlus2 size={14} aria-hidden="true" /> Dự án mới
+                <NewProjectIcon size={15} /> Dự án mới
               </button>
               <input ref={importInputRef} type="file" accept=".json,application/json" className="sr-only"
                 aria-label="Chọn tệp dự án JSON" onChange={(event) => void importProjectFile(event)} />
@@ -1440,8 +1406,8 @@ export default function App() {
               ))}
             </nav>
             <div className="project-counts">
-              <span><ListTodo size={14} aria-hidden="true" /> {ir.tasks.length} công việc</span>
-              <span><UsersRound size={14} aria-hidden="true" /> {members.length} thành viên</span>
+              <span><TasksSectionIcon size={14} /> {ir.tasks.length} công việc</span>
+              <span><MembersSectionIcon size={14} /> {members.length} thành viên</span>
             </div>
           </div>
         </div>
@@ -1470,7 +1436,7 @@ export default function App() {
               <div className="section-bar">
                 <div className="min-w-0">
                   <h3 id="quickstart-heading" className="section-title">
-                    <Sparkles size={15} aria-hidden="true" className="section-icon text-[var(--accent)]" /> Hướng dẫn nhanh · Quy trình 3 bước
+                    <QuickStartIcon size={16} className="section-icon" /> Hướng dẫn nhanh · Quy trình 3 bước
                   </h3>
                   {!quickStartCollapsed && (
                     <p className="helper mt-1">
@@ -1480,7 +1446,7 @@ export default function App() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="button" className="button guide-trigger" onClick={startOnboardingTour}>
-                    <Compass size={15} aria-hidden="true" /> Hướng dẫn từng bước
+                    <CompassTourIcon size={16} /> Hướng dẫn từng bước
                   </button>
                   <button type="button" className="button quiet" aria-expanded={!quickStartCollapsed}
                     onClick={() => {
@@ -1535,7 +1501,7 @@ export default function App() {
               <div className="section-bar">
                 <div>
                   <h3 id="setup-hub-heading" className="section-title">
-                    <Layers3 size={16} aria-hidden="true" className="section-icon" /> Thiết lập dự án
+                    <SetupHubIcon size={16} className="section-icon" /> Thiết lập dự án
                   </h3>
                   <p className="helper mt-1">
                     Bấm để mở cửa sổ thiết lập tuần tự: (1) Thành viên &amp; ngày dự án, sau đó (2) Tạo khung công việc hoặc mô tả cho AI.
@@ -1666,7 +1632,7 @@ export default function App() {
             <section className="panel section-pad space-y-3" aria-labelledby="solve-heading">
               <div className="section-bar">
                 <div>
-                  <SectionTitle id="solve-heading" icon={ChartGantt}>Lập lịch</SectionTitle>
+                  <SectionTitle id="solve-heading" icon={GanttSectionIcon}>Lập lịch</SectionTitle>
                   <p className="helper mt-1">Chỉnh ngày trực tiếp tại đây (đồng bộ với Thiết lập), tính theo ngày dương lịch kể cả cuối tuần.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1730,7 +1696,7 @@ export default function App() {
             </section>
             <section aria-labelledby="tasks-heading" data-tour="planning-tasks" className="space-y-2">
               <div className="section-bar">
-                <SectionTitle id="tasks-heading" icon={ListTodo}>Công việc</SectionTitle>
+                <SectionTitle id="tasks-heading" icon={TasksSectionIcon}>Công việc</SectionTitle>
                 {unassigned > 0 && <span className="badge badge-warning">{unassigned} chưa phân công</span>}
               </div>
               <TaskTable tasks={ir.tasks} members={members} lockedTasks={lockedTasks} onEdit={openTaskEditor} onAdd={() => openTaskEditor("new")}
@@ -1738,7 +1704,7 @@ export default function App() {
                 onAssign={(index, assignee_id) => updateTask(index, { assignee_id })} />
             </section>
             <section aria-labelledby="schedule-heading" data-tour="schedule-section" className="space-y-3">
-              <SectionTitle id="schedule-heading" icon={ChartGantt}>Gantt · Lịch dự kiến</SectionTitle>
+              <SectionTitle id="schedule-heading" icon={GanttSectionIcon}>Gantt · Lịch dự kiến</SectionTitle>
               {plans.stale && <p className="notice warning" role="status">Đã bỏ đề xuất vì dữ liệu thay đổi. Hãy lập lịch lại.</p>}
               {proposal?.source === "planning" && renderProposal()}
               {accepted ? (() => {
@@ -1762,7 +1728,7 @@ export default function App() {
                 );
               })() : !proposal && (
                 <div className="empty-state" role="status">
-                  <CircleHelp size={18} aria-hidden="true" />
+                  <HelpSectionIcon size={18} />
                   <div><p className="font-medium text-zinc-100">Chưa có lịch dự kiến</p><p>Chọn ngày bắt đầu, phân công công việc rồi tính lịch ban đầu.</p></div>
                 </div>
               )}
@@ -1777,19 +1743,19 @@ export default function App() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" className="button guide-trigger" onClick={startRecoveryTour}>
-                  <Compass size={15} aria-hidden="true" /> Hướng dẫn tiến độ
+                  <CompassTourIcon size={16} /> Hướng dẫn tiến độ
                 </button>
                 {accepted && <a className="button" href="#progress-heading">Báo cáo tiến độ <ArrowDown size={15} aria-hidden="true" /></a>}
               </div>
             </div>
             <section aria-labelledby="kanban-heading" data-tour="recovery-kanban" className="space-y-3">
               <div className="section-bar">
-                <SectionTitle id="kanban-heading" icon={LayoutGrid}>Bảng Kanban</SectionTitle>
+                <SectionTitle id="kanban-heading" icon={KanbanSectionIcon}>Bảng Kanban</SectionTitle>
                 <p className="helper">Kéo thẻ hoặc chọn Di chuyển để cập nhật trạng thái.</p>
               </div>
               {progressNotice}
               <Kanban key={instance} tasks={ir.tasks} members={members} lockedTasks={lockedTasks} onEdit={openTaskEditor}
-                dependencyConflicts={dependencyConflicts}
+                dependencyConflicts={dependencyConflicts} acceptedPlan={accepted} deadline={acceptedDeadline ?? null}
                 onMove={(index, status) => updateTask(index, { status }, false)} />
             </section>
             <ProgressEditor key={instance} calendar={calendar} tasks={ir.tasks} asOf={asOf} asOfInput={asOfInput} entries={entries} completed={completed}
@@ -1806,7 +1772,7 @@ export default function App() {
               onRequest={(solve) => void requestRecovery(solve)} />
             <section aria-labelledby="recovery-comparison-heading" data-tour="recovery-comparison" className="space-y-3">
               <div className="section-bar">
-                <SectionTitle id="recovery-comparison-heading" icon={ChartGantt}>So sánh kế hoạch</SectionTitle>
+                <SectionTitle id="recovery-comparison-heading" icon={GanttSectionIcon}>So sánh kế hoạch</SectionTitle>
                 <div className="flex flex-wrap items-center gap-3">
                   {workspace === "recovery" && accepted && proposal?.source !== "progress" && !comparisonPair({ ...plans, proposal: null }) && (() => {
                     const singleAcceptedContext = acceptedRecoveryContext(plans, instance);
@@ -1844,7 +1810,7 @@ export default function App() {
             <header className="section-bar">
               <div>
                 <h3 id="setup-modal-title" className="section-title">
-                  <Layers3 size={16} aria-hidden="true" className="section-icon" /> Thiết lập dự án
+                  <SetupHubIcon size={16} className="section-icon" /> Thiết lập dự án
                 </h3>
                 <p className="helper mt-0.5">
                   {setupStep === 1
@@ -1894,7 +1860,7 @@ export default function App() {
             {setupStep === 1 ? (
               <div key="step-1" data-tour="setup-step-1" className="setup-wizard-panel setup-stage-enter is-from-left">
                 <section aria-labelledby="calendar-heading" data-tour="setup-calendar">
-                  <SectionTitle id="calendar-heading" icon={CalendarDays}>Lịch dự án</SectionTitle>
+                  <SectionTitle id="calendar-heading" icon={CalendarSectionIcon}>Lịch dự án</SectionTitle>
                   <div className="setup-calendar-fields">
                     <DateField label="Ngày bắt đầu dự án" value={dateInputs.start} required quickToday
                       onChange={(value) => changeCalendar("start", value)} />
@@ -1941,7 +1907,7 @@ export default function App() {
             ) : (
               <div key="step-2" data-tour="setup-step-2" className="setup-wizard-panel setup-stage-enter is-from-right">
                 <div className="section-bar">
-                  <SectionTitle id="source-heading" icon={ListTodo}>Tạo công việc</SectionTitle>
+                  <SectionTitle id="source-heading" icon={TasksSectionIcon}>Tạo công việc</SectionTitle>
                   <div
                     className="setup-mode-switch"
                     data-tour="setup-mode-switch"

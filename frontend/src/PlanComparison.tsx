@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { GitCompareArrows } from "lucide-react";
+import { CompareSectionIcon } from "./PastelIcons";
 import { formatDate } from "./calendar";
 import { comparePlans, hasTaskChange, type ScheduleComparison, type TaskComparison } from "./comparison";
 import { ComparisonTimeline, taskTiming } from "./ComparisonTimeline";
@@ -157,7 +157,7 @@ export function PlanComparison({ plans, proposalExplanation, historyExplanation 
   const [timelineMode, setTimelineMode] = useState<"compare" | "schedule">("compare");
   const pair = comparisonPair(plans, reference);
   if (!pair) return <div className="empty-state">
-    <GitCompareArrows size={18} aria-hidden="true" />
+    <CompareSectionIcon size={18} />
     <div><p className="font-medium text-zinc-100">Chưa có hai lịch để so sánh</p><p>Gửi báo cáo tiến độ và đề xuất lịch mới để so sánh và giải thích thay đổi.</p></div>
   </div>;
   const comparison = comparePlans(pair.previous, pair.revised);

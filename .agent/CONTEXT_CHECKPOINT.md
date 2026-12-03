@@ -2,14 +2,15 @@
 
 ## Current State
 - **Branch:** `UX-Redesign` (local commits on `UX-Redesign`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone (Pastel Tab Icons on Top Bar):** Upgraded the 3 workspace tab icons (`SetupTabIcon`, `PlanningTabIcon`, `ProgressTabIcon`) to filled-line pastel SVGs with crisp outlines in both Light & Dark themes (verified 2026-12-03).
+- **Latest milestone (Stage 2 Constraint Focus Strip & Unified Pastel Icons):** Added interactive `ConstraintFocusStrip` (`constraintLens.ts`, `ConstraintFocusStrip.tsx`) to Gantt (`Schedule.tsx`) and Kanban (`ProjectEditor.tsx`), unified all section/feature icons via `PastelIcons.tsx`, and added `constraint-lens.test.mjs` (verified 2026-12-03).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
   - [docs/ui-ux-contract.md](../docs/ui-ux-contract.md) — UI labels, 5 states, and UX invariants.
 
 ## Completed Milestones (Verified Locally)
-- **Pastel Workspace Tab Icons (`App.tsx`, `index.css`):** Added `SetupTabIcon` (indigo pastel gear), `PlanningTabIcon` (sky-blue/indigo/amber mini-Gantt calendar), and `ProgressTabIcon` (green/yellow/peach 3-bar ascending chart) with Light/Dark `--tab-icon-*` CSS tokens.
+- **Stage 2 Constraint Focus Strip & Pastel Icons (`constraintLens.ts`, `ConstraintFocusStrip.tsx`, `PastelIcons.tsx`):** Computes real dependency chains, deadline overruns, queue waits, dependency conflicts, and bottleneck members across Gantt & dot-grid Kanban (`data-lens-state`, `data-lens-tone`); unified all workspace/section/button icons in pastel filled-line SVG style.
+- **Pastel Workspace Tab Icons (`7fbfd31`):** Added `SetupTabIcon`, `PlanningTabIcon`, and `ProgressTabIcon` with Light/Dark `--tab-icon-*` tokens.
 - **Stage 1 Top Bar & Precision Studio Shell (`25617db`):** Moved workspace navigation (`Thiết lập`, `Kế hoạch`, `Tiến độ`), project counts, and `BrandLensMark` into sticky `.project-bar` (`.topbar-primary` + `.topbar-nav-row`), removed `.app-rail` sidebar grid, standardized `--font-mono` / `tabular-nums`, and refreshed `#0b0e14` Dark / `#f6f7fa` Light canvas & Indigo accent tokens.
 - **Guide buttons (`04e3196`):** Tinted, larger guide launchers and clearer primary and corrective actions, verified on Edge in both themes at 360 px.
 - **Light workspace shell (`69ad746`):** White project header, soft gray sidebar, and indigo active tab. Verified on desktop and mobile in Edge, including switching back to dark mode.
@@ -24,7 +25,7 @@
 ## Verified Commands & Baseline (Windows PowerShell 5.1)
 - **Frontend build:** `cd frontend; npm.cmd run build` — **PASS**. Clean `npm ci` and build also passed in a temporary copy because the running Windows dev server had locked binaries in the worktree.
 - **Frontend test suite (Node 24 + Edge):**
-  `cd frontend; $env:CONSTRAINTLENS_TEST_BROWSER = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"; node --test --test-concurrency=1` — **102/102 PASS**.
+  `cd frontend; $env:CONSTRAINTLENS_TEST_BROWSER = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"; node --test --test-concurrency=1` — **106/106 PASS**.
 - **Backend guide contract tests:** `.venv\Scripts\python.exe -m unittest tests/test_application_guide.py` — **14/14 PASS**.
 - **Full backend suite:** `.venv\Scripts\python.exe -m unittest discover -s tests` — **140/140 PASS** (at `271aefb`; no Python backend changes since; restore `.venv` via `uv sync --locked` if missing).
 
@@ -36,8 +37,8 @@
 - **Secrets/BYOK:** Never persist BYOK API keys to `localStorage`, JSON exports, logs, or server payloads; never stage `.env`.
 
 ## Open / Next
-- **Stage 2 (Planned next upon user approval):** Add interactive **Constraint Focus Strip (Soi ràng buộc)** chips synced across Gantt schedule cards and dot-grid Kanban.
-- **Stage 3 (Planned):** Align Setup tables, Setup 2-step modal, Progress editor, and PlanComparison to Precision Studio borders & monospace tokens.
+- **Stage 3 (Planned next upon user approval):** Align Setup tables, Setup 2-step modal, Progress editor, and PlanComparison to Precision Studio borders & monospace tokens.
+- **Team Logo Design (Pending user discussion):** Draft custom ConstraintLens team SVG logo variants once user shares direction.
 - Update this checkpoint in-place (`<= 120` lines) at the end of verified milestones.
 - Sync `.agent/rules/architecture.md` if core architecture changes.
 - Push/PR commits only upon explicit user request.

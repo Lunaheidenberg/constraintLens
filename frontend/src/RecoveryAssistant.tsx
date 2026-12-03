@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { LoaderCircle, MessageSquareText, X } from "lucide-react";
+import { LoaderCircle, X } from "lucide-react";
+import { AssistantMessageIcon } from "./PastelIcons";
 import { explainRecovery, type RecoveryExplanation, type RecoveryFact, type RecoveryIntent, type RecoveryResponse } from "./recoveryApi";
 import type { RecoveryContext } from "./recoveryContext";
 import { describeRecoveryFact, summarizeRecovery } from "./recoveryFacts";
@@ -168,7 +169,7 @@ export function RecoveryAssistant({ context, baseUrl }: { context: Context; base
   }}>
     <button ref={trigger} type="button" className="button guide-trigger" aria-expanded={open} aria-controls={open ? `${id}-panel` : undefined}
       onClick={() => open ? close() : setOpen(true)}>
-      <MessageSquareText size={16} aria-hidden="true" /> Trợ lý phân tích lịch
+      <AssistantMessageIcon size={16} /> Trợ lý phân tích lịch
     </button>
     {open && <section id={`${id}-panel`} className="recovery-assistant" aria-labelledby={`${id}-title`}>
       <div className="recovery-drawer-header">

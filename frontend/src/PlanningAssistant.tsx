@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { LoaderCircle, Sparkles } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
+import { QuickStartIcon } from "./PastelIcons";
 import { byokClarify, byokGenerateDraft, type ByokConfig } from "./byokGemini";
 import { generateProjectDraft, type DraftRequestUpdates } from "./draft";
 import { cancelPlanningRequest, confirmPlanningDraft, planningApi, type ClarificationSession, type PlanningApplyTarget } from "./planning";
@@ -188,7 +189,7 @@ export function PlanningInput({ assistant, applyBlocked = "", onResetProject }: 
       )}
       <div className="setup-draft-actions">
         <button className="button setup-draft-button" data-tour="setup-ai-submit" disabled={!!phase || (!asking && !assistant.prompt.trim())}>
-          {phase ? <LoaderCircle size={15} className="busy-icon" aria-hidden="true" /> : <Sparkles size={15} aria-hidden="true" />}
+          {phase ? <LoaderCircle size={15} className="busy-icon" aria-hidden="true" /> : <QuickStartIcon size={15} />}
           {phase === "clarifying" ? "Đang làm rõ…" : phase === "generating" ? "Đang tạo bản nháp…"
             : asking ? "Tạo bản nháp" : "AI giúp lập kế hoạch"}
         </button>

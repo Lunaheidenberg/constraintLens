@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, Sparkles, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, X } from "lucide-react";
+import { QuickStartIcon } from "./PastelIcons";
 import {
   computeAutoAdvance,
   computePopoverPlacement,
@@ -277,7 +278,7 @@ export function OnboardingTour({
       <section className="panel tour-welcome-card" role="dialog" aria-modal="false" aria-label="Hướng dẫn bắt đầu nhanh">
         <div className="flex items-start justify-between gap-2">
           <span className="badge badge-accent">
-            <Sparkles size={13} aria-hidden="true" /> {isRecovery ? `Hướng dẫn Tiến độ · ${steps.length} bước` : `Làm quen nhanh · ${steps.length} bước`}
+            <QuickStartIcon size={13} /> {isRecovery ? `Hướng dẫn Tiến độ · ${steps.length} bước` : `Làm quen nhanh · ${steps.length} bước`}
           </span>
           <button type="button" className="button quiet icon-button" aria-label="Đóng thẻ chào" onClick={onDismiss}>
             <X size={15} aria-hidden="true" />

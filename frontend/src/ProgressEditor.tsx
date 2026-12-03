@@ -1,4 +1,5 @@
-import { ArrowRight, ClipboardList, LoaderCircle } from "lucide-react";
+import { ArrowRight, LoaderCircle } from "lucide-react";
+import { ReportSectionIcon } from "./PastelIcons";
 import { dateAtOffset, formatDate, parseDateInput } from "./calendar";
 import { DateField } from "./DateField";
 import type { Plan } from "./plans";
@@ -48,7 +49,7 @@ export function ProgressEditor(props: ProgressEditorProps) {
   return (
     <section className="panel section-pad space-y-3" data-tour="progress-editor" aria-labelledby="progress-heading">
       <h3 id="progress-heading" tabIndex={-1} className="section-title">
-        <ClipboardList size={16} className="section-icon" aria-hidden="true" /> Báo cáo tiến độ
+        <ReportSectionIcon size={16} className="section-icon" /> Báo cáo tiến độ
       </h3>
       {!acceptedPlan ? (
         <div className="empty-state items-center justify-between flex-wrap">

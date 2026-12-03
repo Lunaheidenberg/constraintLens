@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { CircleHelp, LoaderCircle, X } from "lucide-react";
+import { LoaderCircle, X } from "lucide-react";
+import { HelpSectionIcon } from "./PastelIcons";
 import type { HelpAnswer, HelpSuggestion, Workspace } from "./types";
 
 export interface HelpApi {
@@ -17,7 +18,7 @@ export function HelpButton() {
   return (
     <button type="button" className="button guide-trigger" aria-haspopup="dialog"
       onClick={(event) => open(event.currentTarget)}>
-      <CircleHelp size={16} aria-hidden="true" /> Hướng dẫn sử dụng
+      <HelpSectionIcon size={16} /> Hướng dẫn sử dụng
     </button>
   );
 }
@@ -95,7 +96,7 @@ function GuidePanel({ workspace, api, onClose }: { workspace: Workspace; api: He
       onClose={() => { activeQuestion.current?.abort(); onClose(); }}>
       <header className="dialog-header guide-header">
         <h2 id="application-guide-title" className="section-title">
-          <CircleHelp size={16} aria-hidden="true" /> Hướng dẫn sử dụng
+          <HelpSectionIcon size={16} /> Hướng dẫn sử dụng
         </h2>
         <button type="button" className="button quiet icon-button" aria-label="Đóng trợ giúp"
           onClick={() => dialog.current?.close()}><X size={18} aria-hidden="true" /></button>
