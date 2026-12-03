@@ -191,11 +191,11 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, accep
           : null;
   const filterNote =
     activeFilter === "ready"
-      ? `Đang làm nổi ${summary.readyIds.size} việc To Do đã đủ tiên quyết — có thể bắt tay làm ngay.`
+      ? `Có ${summary.readyIds.size} việc ở cột To Do đã đủ điều kiện, có thể bắt đầu ngay.`
       : activeFilter === "blocked"
-        ? `Đang làm nổi ${summary.blockedIds.size} việc To Do còn vướng tiên quyết · Cần xong trước: ${summary.blockerSummary.join(", ")}.`
+        ? `Có ${summary.blockedIds.size} việc ở cột To Do đang chờ hoàn thành trước: ${summary.blockerSummary.join(", ")}.`
         : activeFilter === "overdue"
-          ? `Đang làm nổi ${summary.overdueIds.size} việc vượt hạn mục tiêu theo lịch đang áp dụng.`
+          ? `Có ${summary.overdueIds.size} việc đang dự kiến hoàn thành trễ hơn hạn mục tiêu.`
           : "";
 
   return (
@@ -252,9 +252,6 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, accep
             <div className="kanban-filter-note" data-filter-tone={activeFilter} role="status">
               <span className="kanban-filter-dot" aria-hidden="true" />
               <span className="min-w-0 flex-1">{filterNote}</span>
-              <button type="button" className="kanban-filter-reset" onClick={() => setFilter("all")}>
-                Xem tất cả
-              </button>
             </div>
           )}
         </div>
@@ -266,8 +263,9 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, accep
             const columnTasks = tasks.map((task, index) => ({ task, index }))
               .filter(({ task }) => (task.status ?? "To Do") === status);
             return (
-              <section key={status} aria-label={status} data-status={STATUS_KEYS[status]}
-                className={`kanban-column ${over === status ? "is-over" : ""}`}
+              <div
+                key={status}
+                className="kanban-column-lane"
                 onDragOver={(event) => {
                   if (dragging === null) return;
                   event.preventDefault();
@@ -282,7 +280,10 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, accep
                   if (dragging !== null) move(dragging, status);
                   setDragging(null);
                   setOver(null);
-                }}>
+                }}
+              >
+                <section aria-label={status} data-status={STATUS_KEYS[status]}
+                  className={`kanban-column ${over === status ? "is-over" : ""}`}>
                 <div className="mb-2.5 flex items-center gap-2 px-1">
                   <span aria-hidden="true" className="kanban-status-dot" />
                   <h4 className="text-sm font-semibold">{status}</h4>
@@ -388,7 +389,8 @@ export function Kanban({ tasks, members, lockedTasks, dependencyConflicts, accep
                   })}
                 </ul>
               </section>
-            );
+            </div>
+          );
           })}
         </div>
       </div>

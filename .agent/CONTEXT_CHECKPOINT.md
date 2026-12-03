@@ -2,14 +2,14 @@
 
 ## Current State
 - **Branch:** `UX-Redesign` (local commits on `UX-Redesign`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone (Kanban Actionable Filters & Deadline Rescue Proposal):** Added actionable Kanban focus filters (`Tất cả`, `Sẵn sàng làm ngay`, `Đang bị chặn`, `Vượt hạn`) via `kanbanFilters.ts` + `ProjectEditor.tsx`, added 3 unit tests in `kanban-filters.test.mjs`, and documented Deadline Rescue UI/algorithm options for team review in `docs/deadline-rescue-proposal.md` (verified 2026-12-03).
+- **Latest milestone (Kanban UX Polish & Full-Height Drop Lanes):** Polished Kanban filter copy, removed redundant inline reset link, and wrapped each `.kanban-column` in `.kanban-column-lane` so dragging onto the dot-grid space below shorter columns still drops cleanly (verified 2026-12-03).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
   - [docs/ui-ux-contract.md](../docs/ui-ux-contract.md) — UI labels, 5 states, and UX invariants.
 
 ## Completed Milestones (Verified Locally)
-- **Kanban Actionable Filters & Rescue Doc (`kanbanFilters.ts`, `ProjectEditor.tsx`, `docs/deadline-rescue-proposal.md`):** Highlights ready To Do tasks (all prerequisites `Done`), blocked To Do tasks (with unfinished prerequisite summary), and overdue tasks from the accepted plan while keeping all 3 columns/drag intact.
+- **Kanban Actionable Filters, Full-Height Drop Lanes & Rescue Doc (`f7a848a` + latest):** Ready/blocked/overdue focus filters (`kanbanFilters.ts`, `ProjectEditor.tsx`), full-height `.kanban-column-lane` drop targets under shorter columns, and `docs/deadline-rescue-proposal.md` for team review.
 - **Unified Pastel Filled-Line Icons (`414004e`):** Replaced section/feature/tab icons across the app at balanced `16–22px` sizes (`KanbanSectionIcon` redrawn inside a framed Kanban board; `SetupHubIcon` & `MembersSectionIcon` paths cleaned; `ConstraintFocusStrip` removed).
 - **Pastel Workspace Tab Icons (`7fbfd31`):** Added `SetupTabIcon`, `PlanningTabIcon`, and `ProgressTabIcon` with Light/Dark `--tab-icon-*` tokens.
 - **Stage 1 Top Bar & Precision Studio Shell (`25617db`):** Moved workspace navigation (`Thiết lập`, `Kế hoạch`, `Tiến độ`), project counts, and `BrandLensMark` into sticky `.project-bar` (`.topbar-primary` + `.topbar-nav-row`), removed `.app-rail` sidebar grid, standardized `--font-mono` / `tabular-nums`, and refreshed `#0b0e14` Dark / `#f6f7fa` Light canvas & Indigo accent tokens.
