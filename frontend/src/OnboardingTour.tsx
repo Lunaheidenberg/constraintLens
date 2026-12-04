@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, X } from "lucide-react";
 import { QuickStartIcon } from "./PastelIcons";
 import {
@@ -13,6 +13,24 @@ import {
   type TourPhase,
   type TourProgressSignals,
 } from "./onboarding";
+
+function LensBadge() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="tour-lens-grad" x1="3" y1="3" x2="29" y2="29" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#4338ca" />
+          <stop offset="55%" stopColor="#2563eb" />
+          <stop offset="100%" stopColor="#0284c7" />
+        </linearGradient>
+      </defs>
+      <circle cx="16" cy="16" r="14.5" fill="url(#tour-lens-grad)" stroke="rgba(255,255,255,0.45)" strokeWidth="1.2" />
+      <line x1="18.6" y1="18.6" x2="22.8" y2="22.8" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" />
+      <circle cx="13.8" cy="13.8" r="6.2" fill="rgba(255,255,255,0.18)" stroke="#ffffff" strokeWidth="2.1" />
+      <path d="M 10.2 11.4 A 4.4 4.4 0 0 1 14.5 9.2" stroke="#6ee7b7" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 function findVisibleTarget(selector: string | undefined): HTMLElement | null {
   if (!selector) return null;
@@ -92,6 +110,44 @@ export function OnboardingTour({
   const [spotlight, setSpotlight] = useState<RectBox | null>(null);
   const [usingFallback, setUsingFallback] = useState(false);
   const [popoverSize, setPopoverSize] = useState<{ width: number; height: number }>({ width: 356, height: 240 });
+  const [lensNudgeKey, setLensNudgeKey] = useState(0);
+  const [nudged, setNudged] = useState(false);
+  const nudgeTimerRef = useRef<number | null>(null);
+
+  function triggerLensNudge() {
+    if (nudgeTimerRef.current !== null) {
+      window.clearTimeout(nudgeTimerRef.current);
+    }
+    setLensNudgeKey((prev) => prev + 1);
+    setNudged(true);
+    nudgeTimerRef.current = window.setTimeout(() => {
+      setNudged(false);
+      nudgeTimerRef.current = null;
+    }, 440);
+  }
+
+  function handleBlockedInteraction(event: SyntheticEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    triggerLensNudge();
+  }
+
+  useEffect(() => {
+    if (phase === "active" && !paused) return;
+    if (nudgeTimerRef.current !== null) {
+      window.clearTimeout(nudgeTimerRef.current);
+      nudgeTimerRef.current = null;
+    }
+    setNudged(false);
+  }, [phase, paused]);
+
+  useEffect(() => {
+    return () => {
+      if (nudgeTimerRef.current !== null) {
+        window.clearTimeout(nudgeTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const prev = prevSignalsRef.current;
@@ -379,21 +435,70 @@ export function OnboardingTour({
 
   return (
     <>
-      {spotlight && (
+      {spotlight ? (
+        <>
+          <div
+            aria-hidden="true"
+            className="tour-blocker"
+            style={{ top: 0, left: 0, right: 0, height: Math.max(0, spotlight.top) }}
+            onPointerDown={handleBlockedInteraction}
+            onClick={handleBlockedInteraction}
+          />
+          <div
+            aria-hidden="true"
+            className="tour-blocker"
+            style={{ top: Math.max(0, spotlight.top + spotlight.height), left: 0, right: 0, bottom: 0 }}
+            onPointerDown={handleBlockedInteraction}
+            onClick={handleBlockedInteraction}
+          />
+          <div
+            aria-hidden="true"
+            className="tour-blocker"
+            style={{ top: Math.max(0, spotlight.top), left: 0, width: Math.max(0, spotlight.left), height: Math.max(0, spotlight.height) }}
+            onPointerDown={handleBlockedInteraction}
+            onClick={handleBlockedInteraction}
+          />
+          <div
+            aria-hidden="true"
+            className="tour-blocker"
+            style={{ top: Math.max(0, spotlight.top), left: Math.max(0, spotlight.left + spotlight.width), right: 0, height: Math.max(0, spotlight.height) }}
+            onPointerDown={handleBlockedInteraction}
+            onClick={handleBlockedInteraction}
+          />
+          <div
+            aria-hidden="true"
+            className={`tour-spotlight-ring ${nudged ? "is-nudged" : ""}`}
+            style={{
+              top: spotlight.top,
+              left: spotlight.left,
+              width: spotlight.width,
+              height: spotlight.height,
+            }}
+          >
+            <span className="tour-lens-surface" aria-hidden="true">
+              <span key={`${tourId}-${step.id}-${showingAcceptance}-${lensNudgeKey}`} className="tour-lens-sheen" />
+            </span>
+            <span
+              key={`badge-${tourId}-${step.id}-${showingAcceptance}`}
+              className={`tour-lens-badge ${spotlight.top < 20 ? "is-bottom" : ""} ${spotlight.left + spotlight.width > viewport.width - 20 ? "is-inside-right" : ""}`}
+              aria-hidden="true"
+            >
+              <LensBadge />
+            </span>
+          </div>
+        </>
+      ) : (
         <div
           aria-hidden="true"
-          className="tour-spotlight-ring"
-          style={{
-            top: spotlight.top,
-            left: spotlight.left,
-            width: spotlight.width,
-            height: spotlight.height,
-          }}
+          className="tour-blocker"
+          style={{ inset: 0 }}
+          onPointerDown={handleBlockedInteraction}
+          onClick={handleBlockedInteraction}
         />
       )}
       <section
         ref={popoverRef}
-        className="panel tour-popover"
+        className={`panel tour-popover ${nudged && !spotlight ? "is-nudged" : ""}`}
         role="dialog"
         aria-modal="false"
         aria-label={title}

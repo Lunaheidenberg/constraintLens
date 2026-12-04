@@ -1478,19 +1478,29 @@
     animation: tour-card-enter 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .tour-welcome-card.is-complete { border-color: var(--success-border); }
+  .tour-blocker {
+    position: fixed;
+    z-index: 49;
+    pointer-events: auto;
+    background: transparent;
+    cursor: not-allowed;
+  }
   .tour-spotlight-ring {
     position: fixed;
     z-index: 50;
     pointer-events: none;
     border-radius: 10px;
     border: 2px solid var(--accent);
-    box-shadow: 0 0 0 9999px var(--tour-scrim), 0 0 0 4px var(--accent-soft), 0 0 24px rgb(75 141 255 / 0.32);
+    box-shadow: 0 0 0 9999px var(--tour-scrim), 0 0 0 4px var(--accent-soft), 0 0 26px rgb(37 99 235 / 0.34), inset 0 0 14px rgb(110 231 183 / 0.14);
     transition:
       top 340ms cubic-bezier(0.22, 1, 0.36, 1),
       left 340ms cubic-bezier(0.22, 1, 0.36, 1),
       width 340ms cubic-bezier(0.22, 1, 0.36, 1),
       height 340ms cubic-bezier(0.22, 1, 0.36, 1),
       opacity 200ms ease;
+  }
+  .tour-spotlight-ring.is-nudged {
+    animation: tour-lens-nudge 420ms ease;
   }
   .tour-spotlight-ring::after {
     content: "";
@@ -1500,6 +1510,44 @@
     border: 2px solid var(--accent);
     opacity: 0;
     animation: tour-pulse 1.9s ease-out infinite;
+  }
+  .tour-lens-surface {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .tour-lens-sheen {
+    position: absolute;
+    inset: -10% auto -10% 0;
+    width: 42%;
+    background: linear-gradient(90deg, transparent, rgb(110 231 183 / 0.22), rgb(255 255 255 / 0.34), transparent);
+    animation: tour-lens-sheen 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .tour-lens-badge {
+    position: absolute;
+    top: -15px;
+    right: -15px;
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    filter: drop-shadow(0 4px 10px rgb(37 99 235 / 0.38));
+    animation: tour-lens-settle 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .tour-lens-badge.is-bottom {
+    top: auto;
+    bottom: -15px;
+  }
+  .tour-lens-badge.is-inside-right {
+    right: 6px;
+  }
+  .tour-spotlight-ring.is-nudged .tour-lens-badge,
+  .tour-popover.is-nudged {
+    animation: tour-lens-nudge 420ms ease;
   }
   .tour-popover {
     position: fixed;
@@ -1655,6 +1703,7 @@
     }
     .busy-icon, .result-enter, .recovery-assistant,
     .tour-welcome-card, .tour-spotlight-ring::after,
+    .tour-lens-sheen, .tour-lens-badge, .tour-spotlight-ring.is-nudged, .tour-spotlight-ring.is-nudged .tour-lens-badge, .tour-popover.is-nudged,
     .setup-modal-backdrop, .setup-modal, .setup-stage-enter, .setup-pane-enter,
     .task-dialog[open], .ai-settings-dialog[open], .guide-dialog[open], .calendar-dialog[open] {
       animation: none;
@@ -1999,6 +2048,25 @@
   0% { opacity: 0.65; transform: scale(0.98); }
   75% { opacity: 0; transform: scale(1.06); }
   100% { opacity: 0; transform: scale(1.06); }
+}
+
+@keyframes tour-lens-sheen {
+  0% { opacity: 0; transform: translateX(-140%) skewX(-24deg); }
+  35% { opacity: 0.42; }
+  100% { opacity: 0; transform: translateX(240%) skewX(-24deg); }
+}
+
+@keyframes tour-lens-settle {
+  0% { opacity: 0; transform: scale(0.84) rotate(-14deg); }
+  65% { opacity: 1; transform: scale(1.06) rotate(4deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes tour-lens-nudge {
+  0%, 100% { transform: translateX(0) scale(1); }
+  25% { transform: translateX(-3px) scale(1.015); }
+  55% { transform: translateX(3px) scale(1.015); }
+  80% { transform: translateX(-1px) scale(1.005); }
 }
 
 @keyframes setup-backdrop-in {
