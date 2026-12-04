@@ -20,6 +20,8 @@ export interface TourPathOption {
   label: string;
   detail: string;
   primary?: boolean;
+  selector?: string;
+  fallbackSelector?: string;
 }
 
 export interface TourStep {
@@ -100,14 +102,17 @@ export const SETUP_TOUR_STEPS: readonly TourStep[] = [
         label: "Thiết lập dự án mới",
         detail: "Bấm «Thiết lập dự án» để mở cửa sổ 2 bước đặt ngày, thêm thành viên và tạo việc.",
         primary: true,
+        selector: '[data-tour="open-setup-modal"]',
       },
       {
         label: "Mở dự án mẫu",
         detail: "Mở «Kịch bản & mẫu chạy thử» bên dưới để nạp nhanh dự án mẫu.",
+        selector: '[data-tour="setup-presets"]',
       },
       {
         label: "Nhập / Xuất JSON",
         detail: "Mở lại tệp dự án đã lưu trước đó hoặc sao lưu bản hiện tại.",
+        selector: '[data-tour="setup-json"]',
       },
     ],
     hint: "Bấm «Thiết lập dự án» (hoặc bấm «Tiếp theo» để mở nhanh cửa sổ thiết lập).",
@@ -137,14 +142,20 @@ export const SETUP_TOUR_STEPS: readonly TourStep[] = [
         label: "Tạo khung nhanh (Thủ công)",
         detail: "Chọn «Theo số lượng» hoặc «Dán danh sách» để sinh hàng loạt việc và sang thẳng Kế hoạch.",
         primary: true,
+        selector: '[data-tour="setup-scaffold-mode"]',
+        fallbackSelector: '[data-tour="setup-mode-switch"]',
       },
       {
         label: "Thêm từng việc (Thủ công)",
         detail: "Bấm «+ Thêm thủ công» để nhập đầy đủ tên, thời lượng, tiên quyết và người phụ trách.",
+        selector: '[data-tour="setup-manual-add"]',
+        fallbackSelector: '[data-tour="setup-mode-switch"]',
       },
       {
         label: "Mô tả cho AI (Gemini)",
         detail: "Chuyển sang tab «Mô tả cho AI», viết 1–3 câu để Gemini gợi ý danh sách việc & phụ thuộc.",
+        selector: '[data-tour="setup-ai-tab"]',
+        fallbackSelector: '[data-tour="setup-mode-switch"]',
       },
     ],
     hint: "Tạo xong ít nhất 1 việc rồi bấm «Xong · Sang Kế hoạch» (hoặc «Hoàn tất» để đóng hướng dẫn).",
@@ -164,10 +175,12 @@ export const PLANNING_TOUR_STEPS: readonly TourStep[] = [
         label: "Sửa trực tiếp trên bảng",
         detail: "Bấm từng ô để đổi tên, số ngày, việc tiên quyết và chọn Người phụ trách.",
         primary: true,
+        selector: '[data-tour="planning-tasks"]',
       },
       {
         label: "Thêm việc hoặc đổi ngày dự án",
         detail: "Dùng «+ Thêm công việc» ở góc trên hoặc chỉnh Ngày bắt đầu / Hạn chót ngay khung Lập lịch.",
+        selector: '[data-tour="planning-add-task"]',
       },
     ],
     hint: "Đảm bảo mọi công việc đều đã có người phụ trách rồi bấm «Tiếp theo».",
@@ -184,10 +197,12 @@ export const PLANNING_TOUR_STEPS: readonly TourStep[] = [
         label: "Tính lịch ban đầu / Lập lịch lại",
         detail: "Kiểm tra và chạy CP-SAT xếp lịch ngắn nhất, không trùng người và đúng thứ tự tiên quyết.",
         primary: true,
+        selector: '[data-tour="solve-initial"]',
       },
       {
         label: "Kiểm tra",
         detail: "Chỉ rà soát lỗi ràng buộc (vòng lặp, thiếu người) mà chưa tính lịch.",
+        selector: '[data-tour="validate-initial"]',
       },
     ],
     hint: "Biểu đồ Gantt đề xuất sẽ hiện ngay phía dưới sau khi tính xong.",
@@ -203,11 +218,14 @@ export const PLANNING_TOUR_STEPS: readonly TourStep[] = [
       {
         label: "Soi Gantt & giải thích lịch",
         detail: "Bấm vào thẻ Gantt để xem chuỗi phụ thuộc, đổi góc nhìn (việc / thành viên) hoặc mở Trợ lý phân tích lịch.",
+        selector: '[data-tour="schedule-section"]',
       },
       {
         label: "Chấp nhận lịch",
         detail: "Chốt mốc tham chiếu để mở khóa tab Tiến độ (hoặc «Hủy đề xuất» để chỉnh lại bảng).",
         primary: true,
+        selector: '[data-tour="accept-proposal"]',
+        fallbackSelector: '[data-tour="schedule-section"]',
       },
     ],
     hint: "Chấp nhận lịch xong là bạn sẵn sàng theo dõi thực tế ở tab Tiến độ.",
@@ -227,10 +245,13 @@ export const RECOVERY_TOUR_STEPS: readonly TourStep[] = [
         label: "Kéo thả trên Bảng Kanban",
         detail: "Kéo thẻ sang Doing / Done (hoặc chọn «Di chuyển») và lọc nhanh theo Sẵn sàng / Đang chờ / Quá hạn.",
         primary: true,
+        selector: '[data-tour="recovery-kanban"]',
       },
       {
         label: "Đổi trực tiếp trong bảng báo cáo",
         detail: "Chuyển cột Trạng thái ngay ở bảng Báo cáo tiến độ phía dưới.",
+        selector: '[data-tour="progress-table"]',
+        fallbackSelector: '[data-tour="progress-editor"]',
       },
     ],
     hint: "Việc sau chỉ sang Doing/Done khi các việc tiên quyết của nó đã Done.",
@@ -247,10 +268,14 @@ export const RECOVERY_TOUR_STEPS: readonly TourStep[] = [
         detail:
           "Chọn ngày báo cáo («Hôm nay»), nhập ngày hoàn thành (việc Done), ngày còn lại (việc Doing) và tích xác nhận việc To Do nếu khung vàng hiện lên.",
         primary: true,
+        selector: '[data-tour="progress-date"]',
+        fallbackSelector: '[data-tour="progress-editor"]',
       },
       {
         label: "Kiểm tra hoặc Đề xuất lịch mới",
         detail: "Bấm «Kiểm tra tiến độ» để soát lỗi dữ liệu, hoặc «Đề xuất lịch mới» để CP-SAT sắp lại phần việc còn lại.",
+        selector: '[data-tour="progress-actions"]',
+        fallbackSelector: '[data-tour="progress-editor"]',
       },
     ],
     hint: "Lịch mới sẽ giữ nguyên việc đã Done và tính lại từ ngày sau ngày báo cáo.",
@@ -265,11 +290,14 @@ export const RECOVERY_TOUR_STEPS: readonly TourStep[] = [
       {
         label: "Soi biểu đồ & hỏi Trợ lý",
         detail: "Bật «Xem lịch mới» để xem Gantt hoặc mở «Trợ lý phân tích lịch» để xem tóm tắt nguyên nhân thay đổi.",
+        selector: '[data-tour="recovery-comparison"]',
       },
       {
         label: "Chấp nhận hoặc Hủy đề xuất",
         detail: "Bấm «Chấp nhận lịch» để áp dụng mốc mới, hoặc «Hủy đề xuất» để sửa lại báo cáo.",
         primary: true,
+        selector: '[data-tour="proposal-actions"]',
+        fallbackSelector: '[data-tour="recovery-comparison"]',
       },
     ],
     hint: "Bấm «Tiếp tục» để chuyển tới nút Chấp nhận lịch, hoặc «Hủy đề xuất» để điều chỉnh báo cáo.",

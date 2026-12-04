@@ -1189,7 +1189,7 @@ export default function App() {
             <h4 id="proposal-heading" className="mt-2 text-base font-semibold">{accepted ? "Lịch mới đề xuất" : "Lịch ban đầu đề xuất"}</h4>
             {accepted && <p className="helper mt-1">Lịch đang áp dụng được giữ đến khi bạn chấp nhận lịch mới.</p>}
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2" data-tour="proposal-actions">
             <button className="button" onClick={() => {
               cancelScheduling();
               dispatchPlan({ type: "cancel" });
@@ -1563,7 +1563,7 @@ export default function App() {
                   <dd className="tabular-nums">{ir.tasks.length} việc</dd>
                 </div>
               </dl>
-              <div className="setup-json-bar">
+              <div className="setup-json-bar" data-tour="setup-json">
                 <div>
                   <p className="text-xs font-semibold">Tệp dự án (JSON)</p>
                   <p className="helper">Khôi phục nhanh toàn bộ dự án từ tệp đã lưu hoặc tải bản sao dự phòng.</p>
@@ -1595,7 +1595,7 @@ export default function App() {
                 }}
                 onStop={assistant.cancelRequest} />
             )}
-            <details className="setup-presets-disclosure">
+            <details className="setup-presets-disclosure" data-tour="setup-presets">
               <summary className="setup-presets-summary">
                 <span>Kịch bản &amp; mẫu chạy thử (dành cho giai đoạn kiểm thử)</span>
                 <ChevronDown size={15} aria-hidden="true" />
@@ -1655,7 +1655,7 @@ export default function App() {
                 <button type="button" className="button guide-trigger" onClick={startPlanningTour}>
                   <CompassTourIcon size={18} /> Hướng dẫn kế hoạch
                 </button>
-                <button className="button" onClick={() => openTaskEditor("new")}><Plus size={16} aria-hidden="true" /> Thêm công việc</button>
+                <button className="button" data-tour="planning-add-task" onClick={() => openTaskEditor("new")}><Plus size={16} aria-hidden="true" /> Thêm công việc</button>
               </div>
             </div>
             <section className="panel section-pad space-y-3" aria-labelledby="solve-heading">
@@ -1665,7 +1665,7 @@ export default function App() {
                   <p className="helper mt-1">Chỉnh ngày trực tiếp tại đây (đồng bộ với Thiết lập), tính theo ngày dương lịch kể cả cuối tuần.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button className="button" disabled={!!phase || localErrors.length > 0}
+                  <button className="button" data-tour="validate-initial" disabled={!!phase || localErrors.length > 0}
                     aria-describedby={localErrors.length ? "solve-requirements" : undefined} onClick={() => void validateProject(false)}>Kiểm tra</button>
                   <button className="button primary schedule-action" data-tour="solve-initial" disabled={!!phase || localErrors.length > 0 || planningNeedsReport}
                     aria-describedby={planningNeedsReport ? "planning-progress-required" : localErrors.length ? "solve-requirements" : undefined}
@@ -1956,6 +1956,7 @@ export default function App() {
                     <button
                       type="button"
                       className="setup-mode-btn"
+                      data-tour="setup-ai-tab"
                       aria-pressed={taskCreateMode === "ai"}
                       onClick={() => setTaskCreateMode("ai")}
                     >

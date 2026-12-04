@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Crosshair, X } from "lucide-react";
 import { QuickStartIcon } from "./PastelIcons";
 import {
   computeAutoAdvance,
@@ -13,26 +13,6 @@ import {
   type TourPhase,
   type TourProgressSignals,
 } from "./onboarding";
-
-function OpticalReticle() {
-  return (
-    <svg width="60" height="60" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="tour-reticle-grad" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#6366f1" stopOpacity="0.9" />
-          <stop offset="55%" stopColor="#38bdf8" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#6ee7b7" stopOpacity="0.9" />
-        </linearGradient>
-      </defs>
-      <circle cx="32" cy="32" r="24" stroke="url(#tour-reticle-grad)" strokeWidth="1.5" />
-      <circle cx="32" cy="32" r="16" stroke="rgba(110, 231, 183, 0.72)" strokeWidth="1" strokeDasharray="4 4" />
-      <line x1="32" y1="4" x2="32" y2="11" stroke="#6ee7b7" strokeWidth="1.5" strokeLinecap="round" />
-      <line x1="32" y1="53" x2="32" y2="60" stroke="#6ee7b7" strokeWidth="1.5" strokeLinecap="round" />
-      <line x1="4" y1="32" x2="11" y2="32" stroke="#6ee7b7" strokeWidth="1.5" strokeLinecap="round" />
-      <line x1="53" y1="32" x2="60" y2="32" stroke="#6ee7b7" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 function findVisibleTarget(selector: string | undefined): HTMLElement | null {
   if (!selector) return null;
@@ -110,17 +90,19 @@ export function OnboardingTour({
   const prevSignalsRef = useRef<TourProgressSignals>(signals);
   const popoverRef = useRef<HTMLElement>(null);
   const [spotlight, setSpotlight] = useState<RectBox | null>(null);
+  const [popoverAnchor, setPopoverAnchor] = useState<RectBox | null>(null);
+  const [hoveredPathIndex, setHoveredPathIndex] = useState<number | null>(null);
+  const [isTargetingOption, setIsTargetingOption] = useState(false);
   const [usingFallback, setUsingFallback] = useState(false);
   const [popoverSize, setPopoverSize] = useState<{ width: number; height: number }>({ width: 356, height: 240 });
-  const [lensNudgeKey, setLensNudgeKey] = useState(0);
   const [nudged, setNudged] = useState(false);
   const nudgeTimerRef = useRef<number | null>(null);
+  const hoveredPath = !showingAcceptance && hoveredPathIndex !== null ? step.paths?.[hoveredPathIndex] : undefined;
 
   function triggerLensNudge() {
     if (nudgeTimerRef.current !== null) {
       window.clearTimeout(nudgeTimerRef.current);
     }
-    setLensNudgeKey((prev) => prev + 1);
     setNudged(true);
     nudgeTimerRef.current = window.setTimeout(() => {
       setNudged(false);
@@ -133,6 +115,10 @@ export function OnboardingTour({
     event.stopPropagation();
     triggerLensNudge();
   }
+
+  useEffect(() => {
+    setHoveredPathIndex(null);
+  }, [tourId, stepIndex, phase, paused, showingAcceptance]);
 
   useEffect(() => {
     if (phase === "active" && !paused) return;
@@ -192,6 +178,8 @@ export function OnboardingTour({
   useLayoutEffect(() => {
     if (phase !== "active" || paused) {
       setSpotlight(null);
+      setPopoverAnchor(null);
+      setIsTargetingOption(false);
       setUsingFallback(false);
       return;
     }
@@ -215,22 +203,41 @@ export function OnboardingTour({
     };
 
     const measure = () => {
-      const primary = findVisibleTarget(acceptanceTarget ?? focusTarget) ?? findVisibleTarget(step.selector);
-      const fallback = !primary ? findVisibleTarget(step.fallbackSelector) : null;
-      const target = primary ?? fallback;
-      setUsingFallback(!primary && Boolean(fallback));
+      const basePrimary = findVisibleTarget(acceptanceTarget ?? focusTarget) ?? findVisibleTarget(step.selector);
+      const baseFallback = !basePrimary ? findVisibleTarget(step.fallbackSelector) : null;
+      const baseTarget = basePrimary ?? baseFallback;
+      const hoverTarget = hoveredPath
+        ? (findVisibleTarget(hoveredPath.selector) ?? findVisibleTarget(hoveredPath.fallbackSelector))
+        : null;
+      const target = hoverTarget ?? baseTarget;
+      const targeting = Boolean(hoverTarget);
+      setIsTargetingOption(targeting);
+      setUsingFallback(!hoverTarget && !basePrimary && Boolean(baseFallback));
       observeTargetChain(target);
+
+      const viewportBox = { width: window.innerWidth, height: window.innerHeight };
+      if (baseTarget) {
+        const bRect = baseTarget.getBoundingClientRect();
+        const bBox = computeSpotlightRect(
+          { top: bRect.top, left: bRect.left, width: bRect.width, height: bRect.height },
+          viewportBox,
+        );
+        setPopoverAnchor((prev) => (sameRect(prev, bBox) ? prev : bBox));
+      } else {
+        setPopoverAnchor((prev) => (prev === null ? prev : null));
+      }
+
       if (!target) {
         setSpotlight((prev) => (prev === null ? prev : null));
-        return null;
+        return { target: null, targeting };
       }
       const rect = target.getBoundingClientRect();
       const box = computeSpotlightRect(
         { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
-        { width: window.innerWidth, height: window.innerHeight },
+        viewportBox,
       );
       setSpotlight((prev) => (sameRect(prev, box) ? prev : box));
-      return target;
+      return { target, targeting };
     };
 
     const tick = () => {
@@ -252,8 +259,8 @@ export function OnboardingTour({
 
     observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => trackFor(320)) : null;
 
-    const targetEl = measure();
-    if (targetEl) {
+    const { target: targetEl, targeting } = measure();
+    if (targetEl && !targeting) {
       const reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
       targetEl.scrollIntoView({
         behavior: reducedMotion ? "auto" : "smooth",
@@ -302,6 +309,8 @@ export function OnboardingTour({
     step.fallbackSelector,
     focusTarget,
     acceptanceTarget,
+    hoveredPath?.selector,
+    hoveredPath?.fallbackSelector,
   ]);
 
   useLayoutEffect(() => {
@@ -414,7 +423,7 @@ export function OnboardingTour({
   const viewport = typeof window !== "undefined"
     ? { width: window.innerWidth, height: window.innerHeight }
     : { width: 1280, height: 800 };
-  const placement: PopoverPlacement = computePopoverPlacement(spotlight, viewport, popoverSize);
+  const placement: PopoverPlacement = computePopoverPlacement(popoverAnchor ?? spotlight, viewport, popoverSize);
   const title = showingAcceptance ? "Chấp nhận lịch" : step.title;
 
   function goToStep(nextIndex: number) {
@@ -469,7 +478,7 @@ export function OnboardingTour({
           />
           <div
             aria-hidden="true"
-            className={`tour-spotlight-ring ${nudged ? "is-nudged" : ""}`}
+            className={`tour-spotlight-ring ${isTargetingOption ? "is-targeting" : ""} ${nudged ? "is-nudged" : ""}`}
             style={{
               top: spotlight.top,
               left: spotlight.left,
@@ -477,12 +486,14 @@ export function OnboardingTour({
               height: spotlight.height,
             }}
           >
-            <span className="tour-lens-surface" aria-hidden="true">
-              <span key={`sheen-${tourId}-${step.id}-${showingAcceptance}-${lensNudgeKey}`} className="tour-lens-sheen" />
-              <span key={`reticle-${tourId}-${step.id}-${showingAcceptance}-${lensNudgeKey}`} className="tour-lens-reticle">
-                <OpticalReticle />
-              </span>
-            </span>
+            {isTargetingOption && (
+              <>
+                <span className="tour-reticle-corner is-tl" />
+                <span className="tour-reticle-corner is-tr" />
+                <span className="tour-reticle-corner is-bl" />
+                <span className="tour-reticle-corner is-br" />
+              </>
+            )}
           </div>
         </>
       ) : (
@@ -526,16 +537,31 @@ export function OnboardingTour({
         <h4 className="mt-2 text-base font-semibold">{title}</h4>
         {!showingAcceptance && <p className="helper mt-1">{step.description}</p>}
         {step.paths && step.paths.length > 0 && (
-          <ul className="tour-paths">
-            {step.paths.map((option) => (
-              <li key={option.label} className={`tour-path-item ${option.primary ? "is-primary" : ""}`}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="tour-path-title">{option.label}</span>
-                  {option.primary && <span className="badge badge-accent">Cơ bản</span>}
-                </div>
-                <p className="helper mt-0.5">{option.detail}</p>
-              </li>
-            ))}
+          <ul className="tour-paths" onMouseLeave={() => setHoveredPathIndex(null)}>
+            {step.paths.map((option, idx) => {
+              const interactive = Boolean(option.selector);
+              const targetingThis = hoveredPathIndex === idx && isTargetingOption;
+              return (
+                <li
+                  key={option.label}
+                  tabIndex={interactive ? 0 : undefined}
+                  className={`tour-path-item ${option.primary ? "is-primary" : ""} ${interactive ? "is-interactive" : ""} ${targetingThis ? "is-targeting" : ""}`}
+                  onMouseEnter={interactive ? () => setHoveredPathIndex(idx) : undefined}
+                  onMouseLeave={interactive ? () => setHoveredPathIndex((prev) => (prev === idx ? null : prev)) : undefined}
+                  onFocus={interactive ? () => setHoveredPathIndex(idx) : undefined}
+                  onBlur={interactive ? () => setHoveredPathIndex((prev) => (prev === idx ? null : prev)) : undefined}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="tour-path-title">{option.label}</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      {option.primary && <span className="badge badge-accent">Cơ bản</span>}
+                      {interactive && <Crosshair size={13} className="tour-path-crosshair" aria-hidden="true" />}
+                    </span>
+                  </div>
+                  <p className="helper mt-0.5">{option.detail}</p>
+                </li>
+              );
+            })}
           </ul>
         )}
         {usingFallback && step.fallbackHint ? (

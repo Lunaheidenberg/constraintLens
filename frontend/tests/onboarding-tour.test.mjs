@@ -116,6 +116,9 @@ test("all 3 tab tours run 3 single-path steps within their own workspace and sho
     for (const id of stepIdsWithPaths) {
       const step = steps.find((item) => item.id === id);
       assert.ok(step && Array.isArray(step.paths) && step.paths.length >= 2, `Missing parallel paths for ${id}`);
+      for (const option of step.paths) {
+        assert.ok(typeof option.selector === "string" && option.selector.length > 0, `Missing target selector for ${id}:${option.label}`);
+      }
     }
   }
 });

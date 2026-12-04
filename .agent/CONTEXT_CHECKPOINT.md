@@ -2,14 +2,15 @@
 
 ## Current State
 - **Branch:** `UX-Redesign` (local commits on `UX-Redesign`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone (Transient Optical Focus Ring Tour):** Replaced floating corner lens icon with transient 560ms `OpticalReticle` + `.tour-lens-sheen` inside `.tour-spotlight-ring` (fading cleanly to `opacity: 0` while preserving 4-panel `.tour-blocker` outside-click guard and nudge replay) in `OnboardingTour.tsx` & `index.css` (verified 2026-12-04: `npm.cmd run build`, **105/105** frontend/Edge tests).
+- **Latest milestone (Hover-to-Target Optical Corner Reticle):** Removed center `OpticalReticle` circle/sheen and added `selector` / `fallbackSelector` per `TourPathOption` (`onboarding.ts`, `App.tsx` `data-tour` anchors) so hovering/focusing any option card glides `.tour-spotlight-ring` onto that exact control with 4-corner optical reticle brackets (`.tour-reticle-corner`) while keeping `.tour-popover` anchored stably under the cursor (verified 2026-12-04: `npm.cmd run build`, **105/105** frontend/Edge tests, **14/14** guide tests).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
   - [docs/ui-ux-contract.md](../docs/ui-ux-contract.md) — UI labels, 5 states, and UX invariants.
 
 ## Completed Milestones (Verified Locally)
-- **Transient Optical Focus Ring (`UX-Redesign`, 2026-12-04):** Replaced floating corner lens icon with transient 560ms `OpticalReticle` + `.tour-lens-sheen` (`tour-lens-focus`, fading to `opacity: 0`) alongside 4-panel `.tour-blocker` in `OnboardingTour.tsx` & `index.css`; verified `npm.cmd run build` and **105/105** Edge/unit tests.
+- **Hover-to-Target Optical Reticle (`UX-Redesign`, 2026-12-04):** Added option-level `selector`/`fallbackSelector` in `onboarding.ts`, `data-tour` anchors in `App.tsx`, stable `popoverAnchor` + 4-corner `.tour-reticle-corner` lock-on in `OnboardingTour.tsx` & `index.css`, and selector assertions in `onboarding-tour.test.mjs`; verified `npm.cmd run build`, **105/105** Edge/unit tests, and **14/14** guide tests.
+- **Transient Optical Focus Ring (`42a9118`, 2026-12-04):** Replaced floating corner lens icon with transient 560ms `OpticalReticle` + `.tour-lens-sheen` (`tour-lens-focus`, fading to `opacity: 0`) alongside 4-panel `.tour-blocker` in `OnboardingTour.tsx` & `index.css`; verified `npm.cmd run build` and **105/105** Edge/unit tests.
 - **Animated Inspect-and-Dock Lens (`4c37d6a`, 2026-12-04):** Upgraded tour corner mark to transparent 48px `AnimatedLens` (`tour-lens-inspect` curved sweep, `tour-lens-idle` float, mint glint, `tour-lens-wiggle` on outside clicks) in `OnboardingTour.tsx` & `index.css`; verified `npm.cmd run build` and **105/105** Edge/unit tests.
 - **Lens Spotlight & Outside-Click Guard (`bcf0db1`, 2026-12-04):** Added `LensBadge` corner mark, diagonal `.tour-lens-sheen`, `tour-lens-nudge`, and 4-panel `.tour-blocker` cutout in `OnboardingTour.tsx` & `index.css`; verified `npm.cmd run build` and **105/105** Edge/unit tests.
 - **3 Tab-Scoped Onboarding Tours (`aa9a59c`, 2026-12-04):** Consolidated onboarding into 3 short 3-step flows (`setup`, `planning`, `recovery`) showing parallel options via `.tour-paths` in `onboarding.ts`, `OnboardingTour.tsx`, `App.tsx`; verified `npm.cmd run build`, **105/105** Edge/unit tests, and **14/14** guide tests.
