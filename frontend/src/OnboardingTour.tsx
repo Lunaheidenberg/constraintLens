@@ -66,11 +66,11 @@ export function OnboardingTour({
   onRevisePlan: () => void;
   onStartNextTour?: () => void;
 }) {
-  const steps = getTourSteps(tourId, signals.taskCreateMode);
+  const steps = getTourSteps(tourId);
   const step = steps[stepIndex] ?? steps[0];
   const comparingRecovery = step.id === "compare-recovery";
-  const comparisonAway = comparingRecovery && workspace !== step.workspace;
-  const paused = pausedByApp || comparisonAway;
+  const workspaceAway = workspace !== step.workspace;
+  const paused = pausedByApp || workspaceAway;
   const [previewedProposal, setPreviewedProposal] = useState<TourProgressSignals["proposalPlan"]>(null);
   const showingAcceptance = comparingRecovery && signals.hasRecoveryProposal &&
     previewedProposal !== null && previewedProposal === signals.proposalPlan;
@@ -97,7 +97,7 @@ export function OnboardingTour({
     const prev = prevSignalsRef.current;
     prevSignalsRef.current = signals;
     if (phase === "welcome") {
-      if ((tourId === "getting-started" && workspace !== "setup") || (tourId === "recovery" && workspace !== "recovery")) {
+      if (workspace !== tourId) {
         onSoftHide();
       }
       return;
@@ -121,7 +121,7 @@ export function OnboardingTour({
 
   useEffect(() => {
     if (phase !== "active" && phase !== "welcome" && !tourCompleted) return;
-    if (phase === "active" && comparisonAway) return;
+    if (phase === "active" && workspaceAway) return;
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         onDismiss();
@@ -129,7 +129,7 @@ export function OnboardingTour({
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [phase, comparisonAway, tourCompleted, onDismiss]);
+  }, [phase, workspaceAway, tourCompleted, onDismiss]);
 
   useLayoutEffect(() => {
     if (phase !== "active" || paused) {
@@ -234,7 +234,6 @@ export function OnboardingTour({
     workspace,
     signals.setupWizardOpen,
     signals.setupStep,
-    signals.taskCreateMode,
     signals.hasAllProgressEntries,
     signals.needsTodoConfirmation,
     signals.hasPlanningProposal,
@@ -273,25 +272,33 @@ export function OnboardingTour({
   if (phase === "active" && paused) return null;
 
   if (phase === "welcome") {
-    const isRecovery = tourId === "recovery";
+    const welcomeBadge = tourId === "recovery"
+      ? `Hướng dẫn Tiến độ · ${steps.length} bước`
+      : tourId === "planning"
+        ? `Hướng dẫn Kế hoạch · ${steps.length} bước`
+        : `Hướng dẫn Thiết lập · ${steps.length} bước`;
+    const welcomeTitle = tourId === "recovery"
+      ? "Cập nhật thực tế & lập lại lịch"
+      : tourId === "planning"
+        ? "Phân công & tính lịch tối ưu CP-SAT"
+        : "Tạo dự án nhanh cùng ConstraintLens";
+    const welcomeDesc = tourId === "recovery"
+      ? "Hướng dẫn 3 bước: đổi trạng thái Kanban, điền báo cáo tiến độ và đối chiếu lịch mới đề xuất."
+      : tourId === "planning"
+        ? "Hướng dẫn 3 bước: rà soát bảng công việc, tính lịch CP-SAT và chốt mốc trên biểu đồ Gantt."
+        : "Hướng dẫn 3 bước ngắn: chọn điểm bắt đầu, đặt ngày & thành viên, rồi chọn cách tạo công việc.";
     return (
       <section className="panel tour-welcome-card" role="dialog" aria-modal="false" aria-label="Hướng dẫn bắt đầu nhanh">
         <div className="flex items-start justify-between gap-2">
           <span className="badge badge-accent">
-            <QuickStartIcon size={16} /> {isRecovery ? `Hướng dẫn Tiến độ · ${steps.length} bước` : `Làm quen nhanh · ${steps.length} bước`}
+            <QuickStartIcon size={16} /> {welcomeBadge}
           </span>
           <button type="button" className="button quiet icon-button" aria-label="Đóng thẻ chào" onClick={onDismiss}>
             <X size={15} aria-hidden="true" />
           </button>
         </div>
-        <h3 className="mt-2 text-base font-semibold">
-          {isRecovery ? "Cập nhật thực tế & lập lại lịch" : "Tạo lịch đầu tiên cùng ConstraintLens"}
-        </h3>
-        <p className="helper mt-1">
-          {isRecovery
-            ? "Hướng dẫn nhanh cách đổi trạng thái trên Kanban, điền ngày báo cáo và đối chiếu lịch mới đề xuất."
-            : "Khung sáng sẽ đi từng bước nhỏ từ nút Thiết lập dự án, giới thiệu các nút bên trong cho đến khi tạo xong biểu đồ Gantt."}
-        </p>
+        <h3 className="mt-2 text-base font-semibold">{welcomeTitle}</h3>
+        <p className="helper mt-1">{welcomeDesc}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button type="button" className="button primary" onClick={onStart}>
             Bắt đầu hướng dẫn <ArrowRight size={15} aria-hidden="true" />
@@ -305,7 +312,21 @@ export function OnboardingTour({
   }
 
   if (tourCompleted) {
-    const isRecovery = tourId === "recovery";
+    const completedTitle = finishedWithoutAcceptance
+      ? "Bạn đã xem hết hướng dẫn."
+      : tourId === "recovery"
+        ? "Bạn đã nắm xong phần Tiến độ!"
+        : tourId === "planning"
+          ? "Bạn đã nắm xong phần Kế hoạch!"
+          : "Bạn đã nắm xong phần Thiết lập!";
+    const completedDesc = finishedWithoutAcceptance
+      ? signals.hasRecoveryProposal ? "Lịch đề xuất chưa được áp dụng." : "Bạn có thể mở lại hướng dẫn trong tab Tiến độ."
+      : tourId === "recovery"
+        ? "Bạn có thể tiếp tục cập nhật Kanban, điều chỉnh ngày báo cáo và xem lịch sử các bản lịch đã chấp nhận."
+        : tourId === "planning"
+          ? "Hãy bấm vào từng thẻ trên biểu đồ Gantt để xem chuỗi phụ thuộc, hoặc chuyển sang tab Tiến độ khi dự án bắt đầu thực thi."
+          : "Danh sách công việc đã sẵn sàng để bạn phân công và tối ưu lịch ở tab Kế hoạch.";
+    const nextTourLabel = tourId === "setup" ? "Hướng dẫn Kế hoạch" : tourId === "planning" ? "Hướng dẫn Tiến độ" : null;
     return (
       <section className="panel tour-welcome-card is-complete" role="status" aria-label="Hoàn thành hướng dẫn">
         <div className="flex items-start justify-between gap-2">
@@ -316,24 +337,15 @@ export function OnboardingTour({
             <X size={15} aria-hidden="true" />
           </button>
         </div>
-        <h3 className="mt-2 text-base font-semibold">
-          {finishedWithoutAcceptance ? "Bạn đã xem hết hướng dẫn."
-            : isRecovery ? "Bạn đã nắm trọn quy trình Tiến độ!" : "Bạn đã tạo xong lịch đầu tiên!"}
-        </h3>
-        <p className="helper mt-1">
-          {finishedWithoutAcceptance
-            ? signals.hasRecoveryProposal ? "Lịch đề xuất chưa được áp dụng." : "Bạn có thể mở lại hướng dẫn trong tab Tiến độ."
-            : isRecovery
-            ? "Bạn có thể tiếp tục cập nhật Kanban, điều chỉnh ngày báo cáo và xem lịch sử các bản lịch đã chấp nhận."
-            : "Hãy bấm vào từng thẻ trên biểu đồ Gantt để xem chuỗi phụ thuộc, hoặc chuyển sang tab Tiến độ khi dự án bắt đầu thực thi."}
-        </p>
+        <h3 className="mt-2 text-base font-semibold">{completedTitle}</h3>
+        <p className="helper mt-1">{completedDesc}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button type="button" className="button primary" onClick={onDismiss}>
             Bắt đầu làm việc
           </button>
-          {!isRecovery && onStartNextTour && (
+          {nextTourLabel && onStartNextTour && (
             <button type="button" className="button guide-trigger" onClick={onStartNextTour}>
-              Hướng dẫn Tiến độ <ArrowRight size={14} aria-hidden="true" />
+              {nextTourLabel} <ArrowRight size={14} aria-hidden="true" />
             </button>
           )}
         </div>

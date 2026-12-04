@@ -3,28 +3,16 @@ import type { assessDeadline, Plan } from "./plans";
 import type { CompletionDateConflict } from "./progressReport";
 import type { StatusDependencyConflict } from "./progressReview";
 
-export type TourId = "getting-started" | "recovery";
+export type TourId = "setup" | "planning" | "recovery";
 export type TourStepId =
-  | "open-setup"
-  | "setup-calendar"
-  | "setup-members"
-  | "setup-next-step"
-  | "setup-mode-switch"
-  | "manual-scaffold-mode"
-  | "manual-scaffold-create"
-  | "manual-single-add"
-  | "manual-finish-flow"
-  | "ai-description"
-  | "ai-generate-btn"
-  | "ai-finish-flow"
+  | "setup-start"
+  | "setup-basics"
+  | "setup-tasks"
   | "planning-tasks"
   | "solve-initial"
   | "accept-initial"
   | "update-status"
-  | "report-date"
-  | "report-entries"
-  | "confirm-todo"
-  | "propose-recovery"
+  | "report-progress"
   | "compare-recovery";
 export type TourPhase = "hidden" | "welcome" | "active" | "complete" | "complete-without-acceptance";
 
@@ -38,7 +26,6 @@ export interface TourStep {
   id: TourStepId;
   workspace: "setup" | "planning" | "recovery";
   modalStage?: "closed" | "step-1" | "step-2";
-  branch?: "manual" | "ai";
   selector: string;
   fallbackSelector?: string;
   title: string;
@@ -52,7 +39,7 @@ export interface TourProgressSignals {
   workspace: "setup" | "planning" | "recovery";
   setupWizardOpen: boolean;
   setupStep: 1 | 2;
-  taskCreateMode: "manual" | "ai";
+  taskCreateMode?: "manual" | "ai";
   hasStartDate: boolean;
   hasBasicsReady: boolean;
   memberCount: number;
@@ -100,204 +87,133 @@ export interface PopoverPlacement {
   arrowLeft: number | null;
 }
 
-const GETTING_STARTED_SHARED_PREFIX: readonly TourStep[] = [
+export const SETUP_TOUR_STEPS: readonly TourStep[] = [
   {
-    id: "open-setup",
+    id: "setup-start",
     workspace: "setup",
     modalStage: "closed",
-    selector: '[data-tour="open-setup-modal"]',
-    fallbackSelector: '[data-tour="setup-hub"]',
-    title: "Mở cửa sổ Thiết lập dự án",
-    description: "Bấm nút này để mở cửa sổ thiết lập lịch, thành viên và công việc cho dự án.",
-    hint: "Bấm trực tiếp nút đang sáng (hoặc bấm «Tiếp theo» để mở nhanh).",
+    selector: '[data-tour="setup-hub"]',
+    title: "Chọn điểm bắt đầu dự án",
+    description: "Bạn có thể bắt đầu ngay theo 1 trong 3 cách tại màn hình này:",
+    paths: [
+      {
+        label: "Thiết lập dự án mới",
+        detail: "Bấm «Thiết lập dự án» để mở cửa sổ 2 bước đặt ngày, thêm thành viên và tạo việc.",
+        primary: true,
+      },
+      {
+        label: "Mở dự án mẫu",
+        detail: "Mở «Kịch bản & mẫu chạy thử» bên dưới để nạp nhanh dự án mẫu.",
+      },
+      {
+        label: "Nhập / Xuất JSON",
+        detail: "Mở lại tệp dự án đã lưu trước đó hoặc sao lưu bản hiện tại.",
+      },
+    ],
+    hint: "Bấm «Thiết lập dự án» (hoặc bấm «Tiếp theo» để mở nhanh cửa sổ thiết lập).",
   },
   {
-    id: "setup-calendar",
+    id: "setup-basics",
     workspace: "setup",
     modalStage: "step-1",
-    selector: '[data-tour="setup-calendar"]',
+    selector: '[data-tour="setup-step-1"]',
     fallbackSelector: '[data-tour="open-setup-modal"]',
-    title: "Bước 1/2 · Chọn ngày dự án",
-    description: "Đặt Ngày bắt đầu dự án (bấm nhanh nút «Hôm nay») và thêm Hạn chót nếu dự án có mốc kết thúc.",
-    hint: "Sau khi chọn ngày bắt đầu, hướng dẫn sẽ tự trượt xuống mục Thành viên.",
+    title: "Đặt ngày dự án & thêm thành viên",
+    description:
+      "Đặt Ngày bắt đầu dự án (có nút «Hôm nay»), thêm Hạn chót nếu cần, và thêm ít nhất 1 thành viên ngay trong Bước 1/2.",
+    hint: "Xong cả ngày bắt đầu và thành viên, bấm «Tiếp theo: Tạo công việc» (hoặc «Tiếp theo» trên thẻ này).",
     fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
   },
   {
-    id: "setup-members",
+    id: "setup-tasks",
     workspace: "setup",
-    modalStage: "step-1",
-    selector: '[data-tour="setup-members"]',
+    modalStage: "step-2",
+    selector: '[data-tour="setup-step-2"]',
     fallbackSelector: '[data-tour="open-setup-modal"]',
-    title: "Bước 1/2 · Thêm thành viên",
-    description: "Nhập tên từng người vào ô bên dưới rồi bấm «+ Thêm». Có thể sửa tên hoặc xóa thành viên chưa được giao việc.",
-    hint: "Cần ít nhất 1 thành viên để mở khóa bước Tạo công việc.",
-    fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
-  },
-  {
-    id: "setup-next-step",
-    workspace: "setup",
-    modalStage: "step-1",
-    selector: '[data-tour="setup-next-step"]',
-    fallbackSelector: '[data-tour="open-setup-modal"]',
-    title: "Sang Bước 2: Tạo công việc",
-    description: "Khi đã có ngày bắt đầu hợp lệ và ít nhất 1 thành viên, nút này sẽ sáng lên để chuyển sang màn Tạo công việc.",
-    hint: "Bấm «Tiếp theo: Tạo công việc» (hoặc bấm «Tiếp theo» trên thẻ này để xem trước Bước 2).",
+    title: "Tạo danh sách công việc",
+    description: "Chọn 1 trong 3 cách tạo công việc ngay tại Bước 2/2 (không cần tách nhánh):",
+    paths: [
+      {
+        label: "Tạo khung nhanh (Thủ công)",
+        detail: "Chọn «Theo số lượng» hoặc «Dán danh sách» để sinh hàng loạt việc và sang thẳng Kế hoạch.",
+        primary: true,
+      },
+      {
+        label: "Thêm từng việc (Thủ công)",
+        detail: "Bấm «+ Thêm thủ công» để nhập đầy đủ tên, thời lượng, tiên quyết và người phụ trách.",
+      },
+      {
+        label: "Mô tả cho AI (Gemini)",
+        detail: "Chuyển sang tab «Mô tả cho AI», viết 1–3 câu để Gemini gợi ý danh sách việc & phụ thuộc.",
+      },
+    ],
+    hint: "Tạo xong ít nhất 1 việc rồi bấm «Xong · Sang Kế hoạch» (hoặc «Hoàn tất» để đóng hướng dẫn).",
     fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
   },
 ];
 
-const GETTING_STARTED_SHARED_SUFFIX: readonly TourStep[] = [
+export const PLANNING_TOUR_STEPS: readonly TourStep[] = [
   {
     id: "planning-tasks",
     workspace: "planning",
-    modalStage: "closed",
     selector: '[data-tour="planning-tasks"]',
-    title: "Chỉnh tên & phân công trong bảng",
-    description: "Bấm trực tiếp vào từng ô để sửa tên việc, thời lượng, công việc tiên quyết và chọn người phụ trách.",
-    hint: "Khi mọi việc đã có người phụ trách, bấm «Tiếp theo» để tính lịch.",
+    title: "Rà soát bảng công việc & phân công",
+    description: "Cập nhật kế hoạch nhanh ngay tại tab này theo 2 cách:",
+    paths: [
+      {
+        label: "Sửa trực tiếp trên bảng",
+        detail: "Bấm từng ô để đổi tên, số ngày, việc tiên quyết và chọn Người phụ trách.",
+        primary: true,
+      },
+      {
+        label: "Thêm việc hoặc đổi ngày dự án",
+        detail: "Dùng «+ Thêm công việc» ở góc trên hoặc chỉnh Ngày bắt đầu / Hạn chót ngay khung Lập lịch.",
+      },
+    ],
+    hint: "Đảm bảo mọi công việc đều đã có người phụ trách rồi bấm «Tiếp theo».",
   },
   {
     id: "solve-initial",
     workspace: "planning",
-    modalStage: "closed",
     selector: '[data-tour="solve-initial"]',
     fallbackSelector: '[data-tour="planning-tasks"]',
-    title: "Tính lịch tối ưu bằng CP-SAT",
-    description: "Bấm «Tính lịch ban đầu» để bộ giải tự động sắp lịch không trùng người và đúng thứ tự tiên quyết.",
-    hint: "Biểu đồ Gantt đề xuất sẽ xuất hiện ngay phía dưới.",
+    title: "Kiểm tra & Tính lịch tối ưu CP-SAT",
+    description: "Chọn 1 trong 2 nút trong khung Lập lịch:",
+    paths: [
+      {
+        label: "Tính lịch ban đầu / Lập lịch lại",
+        detail: "Kiểm tra và chạy CP-SAT xếp lịch ngắn nhất, không trùng người và đúng thứ tự tiên quyết.",
+        primary: true,
+      },
+      {
+        label: "Kiểm tra",
+        detail: "Chỉ rà soát lỗi ràng buộc (vòng lặp, thiếu người) mà chưa tính lịch.",
+      },
+    ],
+    hint: "Biểu đồ Gantt đề xuất sẽ hiện ngay phía dưới sau khi tính xong.",
   },
   {
     id: "accept-initial",
     workspace: "planning",
-    modalStage: "closed",
     selector: '[data-tour="accept-proposal"]',
     fallbackSelector: '[data-tour="schedule-section"]',
-    title: "Xem Gantt & Chấp nhận lịch",
-    description: "Bấm vào từng thẻ Gantt để kiểm tra chuỗi phụ thuộc, rồi bấm «Chấp nhận lịch» để chốt mốc tham chiếu.",
-    hint: "Chốt xong lịch là bạn sẵn sàng theo dõi ở tab Tiến độ.",
+    title: "Xem biểu đồ Gantt & Chấp nhận lịch",
+    description: "Kiểm tra lịch đề xuất trước khi chốt làm mốc theo dõi:",
+    paths: [
+      {
+        label: "Soi Gantt & giải thích lịch",
+        detail: "Bấm vào thẻ Gantt để xem chuỗi phụ thuộc, đổi góc nhìn (việc / thành viên) hoặc mở Trợ lý phân tích lịch.",
+      },
+      {
+        label: "Chấp nhận lịch",
+        detail: "Chốt mốc tham chiếu để mở khóa tab Tiến độ (hoặc «Hủy đề xuất» để chỉnh lại bảng).",
+        primary: true,
+      },
+    ],
+    hint: "Chấp nhận lịch xong là bạn sẵn sàng theo dõi thực tế ở tab Tiến độ.",
     fallbackHint: "Hãy bấm «Tính lịch ban đầu» ở bước trước để tạo lịch đề xuất rồi chấp nhận.",
   },
 ];
-
-export const GETTING_STARTED_MANUAL_STEPS: readonly TourStep[] = [
-  ...GETTING_STARTED_SHARED_PREFIX,
-  {
-    id: "setup-mode-switch",
-    workspace: "setup",
-    modalStage: "step-2",
-    branch: "manual",
-    selector: '[data-tour="setup-mode-switch"]',
-    fallbackSelector: '[data-tour="open-setup-modal"]',
-    title: "Chọn cách tạo: Thủ công hoặc AI",
-    description: "Bạn đang mở nhánh «Thủ công». Bấm sang «Mô tả cho AI» nếu muốn xem hướng dẫn lập kế hoạch bằng Gemini AI.",
-    hint: "Đang theo nhánh Thủ công · Bấm «Tiếp theo» để xem chi tiết 3 nút tạo việc thủ công.",
-    fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
-  },
-  {
-    id: "manual-scaffold-mode",
-    workspace: "setup",
-    modalStage: "step-2",
-    branch: "manual",
-    selector: '[data-tour="setup-scaffold-mode"]',
-    fallbackSelector: '[data-tour="open-setup-modal"]',
-    title: "Thủ công · Chọn kiểu tạo khung",
-    description: "Chọn «Theo số lượng» để sinh nhanh 3, 5 hoặc 8 việc trống, hoặc chọn «Dán danh sách» để dán mỗi dòng 1 tên công việc.",
-    hint: "Bạn có thể đặt sẵn thời lượng mặc định (ngày) trước khi sinh khung.",
-    fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
-  },
-  {
-    id: "manual-scaffold-create",
-    workspace: "setup",
-    modalStage: "step-2",
-    branch: "manual",
-    selector: '[data-tour="setup-scaffold-btn"]',
-    fallbackSelector: '[data-tour="open-setup-modal"]',
-    title: "Thủ công · Tạo khung & sang Kế hoạch",
-    description: "Bấm nút này để tạo ngay hàng loạt công việc nối tiếp và chuyển thẳng sang bảng Kế hoạch điền tên, thời lượng và người làm.",
-    hint: "Phù hợp nhất khi bạn muốn dựng nhanh toàn bộ khung dự án trong vài giây.",
-    fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
-  },
-  {
-    id: "manual-single-add",
-    workspace: "setup",
-    modalStage: "step-2",
-    branch: "manual",
-    selector: '[data-tour="setup-manual-add"]',
-    fallbackSelector: '[data-tour="open-setup-modal"]',
-    title: "Thủ công · Thêm từng việc chi tiết",
-    description: "Hoặc bấm «+ Thêm thủ công» để mở biểu mẫu nhập đầy đủ tên, danh mục, thời lượng, công việc tiên quyết và người phụ trách cho từng việc một.",
-    hint: "Lưu xong công việc đầu tiên, hướng dẫn sẽ chỉ tới nút «Xong · Sang Kế hoạch».",
-    fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
-  },
-  {
-    id: "manual-finish-flow",
-    workspace: "setup",
-    modalStage: "step-2",
-    branch: "manual",
-    selector: '[data-tour="setup-finish-btn"]',
-    fallbackSelector: '[data-tour="open-setup-modal"]',
-    title: "Thủ công · Sang tab Kế hoạch",
-    description: "Bạn có thể tiếp tục bấm «+ Thêm thủ công» nếu muốn tạo thêm việc, hoặc bấm «Xong · Sang Kế hoạch» khi đã đủ danh sách công việc.",
-    hint: "Bấm trực tiếp nút «Xong · Sang Kế hoạch» đang sáng để đóng cửa sổ và sang bảng Kế hoạch.",
-    fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại hoặc chuyển sang tab Kế hoạch.",
-  },
-  ...GETTING_STARTED_SHARED_SUFFIX,
-];
-
-export const GETTING_STARTED_AI_STEPS: readonly TourStep[] = [
-  ...GETTING_STARTED_SHARED_PREFIX,
-  {
-    id: "setup-mode-switch",
-    workspace: "setup",
-    modalStage: "step-2",
-    branch: "ai",
-    selector: '[data-tour="setup-mode-switch"]',
-    fallbackSelector: '[data-tour="open-setup-modal"]',
-    title: "Chọn cách tạo: Thủ công hoặc AI",
-    description: "Bạn đang mở nhánh «Mô tả cho AI». Bấm lại «Thủ công» nếu muốn xem hướng dẫn tạo khung hoặc thêm từng việc.",
-    hint: "Đang theo nhánh Mô tả cho AI · Bấm «Tiếp theo» để xem cách viết mô tả và gọi AI.",
-    fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
-  },
-  {
-    id: "ai-description",
-    workspace: "setup",
-    modalStage: "step-2",
-    branch: "ai",
-    selector: '[data-tour="setup-ai-input"]',
-    fallbackSelector: '[data-tour="setup-ai-pane"]',
-    title: "Mô tả cho AI · Nhập yêu cầu dự án",
-    description: "Viết 1–3 câu tiếng Việt mô tả mục tiêu, sản phẩm cần làm và các hạng mục chính. Mô tả càng rõ thì AI chia công việc càng sát.",
-    hint: "Nếu dự án hiện tại đã có dữ liệu, bấm «Tạo dự án mới» để có thể áp dụng bản nháp AI.",
-    fallbackHint: "Đang ở bước làm rõ yêu cầu của AI — hãy trả lời câu hỏi hoặc bấm «Sửa mô tả».",
-  },
-  {
-    id: "ai-generate-btn",
-    workspace: "setup",
-    modalStage: "step-2",
-    branch: "ai",
-    selector: '[data-tour="setup-ai-submit"]',
-    fallbackSelector: '[data-tour="setup-ai-pane"]',
-    title: "Mô tả cho AI · Gọi Gemini lập bản nháp",
-    description: "Bấm «AI giúp lập kế hoạch» (hoặc Ctrl+Enter) để Gemini hỏi thêm 1–3 câu làm rõ rồi đề xuất danh sách công việc, thời lượng và thứ tự tiên quyết.",
-    hint: "Nếu nút chưa hoạt động, hãy kiểm tra trạng thái «Gemini» trên thanh công cụ để nhập API key.",
-    fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
-  },
-  {
-    id: "ai-finish-flow",
-    workspace: "setup",
-    modalStage: "step-2",
-    branch: "ai",
-    selector: '[data-tour="setup-finish-btn"]',
-    fallbackSelector: '[data-tour="open-setup-modal"]',
-    title: "Mô tả cho AI · Duyệt bản nháp & sang Kế hoạch",
-    description: "Sau khi AI tạo xong, bạn sẽ kiểm tra/chỉnh sửa bản nháp rồi bấm «Áp dụng bản nháp» để đưa việc vào dự án — hoặc bấm «Xong · Sang Kế hoạch» bất cứ lúc nào.",
-    hint: "Bấm «Tiếp theo» để xem cách phân công và tính lịch ở tab Kế hoạch.",
-    fallbackHint: "Cửa sổ thiết lập đang đóng — bấm «Thiết lập dự án» để mở lại.",
-  },
-  ...GETTING_STARTED_SHARED_SUFFIX,
-];
-
-export const GETTING_STARTED_STEPS = GETTING_STARTED_MANUAL_STEPS;
 
 export const RECOVERY_TOUR_STEPS: readonly TourStep[] = [
   {
@@ -305,69 +221,67 @@ export const RECOVERY_TOUR_STEPS: readonly TourStep[] = [
     workspace: "recovery",
     selector: '[data-tour="recovery-kanban"]',
     title: "Cập nhật trạng thái thực tế",
-    description: "Kéo thả thẻ trên Bảng Kanban sang cột «Doing» hoặc «Done» (hoặc đổi nhanh ở cột Trạng thái trong bảng báo cáo bên dưới).",
-    hint: "Việc sau chỉ chuyển sang Doing/Done khi các việc tiên quyết của nó đã Done.",
+    description: "Cập nhật các việc đang làm hoặc đã xong theo 1 trong 2 cách (đồng bộ nhau):",
+    paths: [
+      {
+        label: "Kéo thả trên Bảng Kanban",
+        detail: "Kéo thẻ sang Doing / Done (hoặc chọn «Di chuyển») và lọc nhanh theo Sẵn sàng / Đang chờ / Quá hạn.",
+        primary: true,
+      },
+      {
+        label: "Đổi trực tiếp trong bảng báo cáo",
+        detail: "Chuyển cột Trạng thái ngay ở bảng Báo cáo tiến độ phía dưới.",
+      },
+    ],
+    hint: "Việc sau chỉ sang Doing/Done khi các việc tiên quyết của nó đã Done.",
   },
   {
-    id: "report-date",
+    id: "report-progress",
     workspace: "recovery",
-    selector: '[data-tour="progress-date"]',
-    fallbackSelector: '[data-tour="progress-editor"]',
-    title: "Chọn ngày báo cáo tiến độ",
-    description: "Đặt «Tiến độ xác nhận đến hết ngày» (có thể bấm nhanh nút «Hôm nay»). Lịch mới sẽ bắt đầu tính từ ngày kế tiếp.",
-    hint: "Chọn xong ngày báo cáo, hướng dẫn sẽ trượt xuống bảng nhập chi tiết từng việc.",
-  },
-  {
-    id: "report-entries",
-    workspace: "recovery",
-    selector: '[data-tour="progress-table"]',
-    fallbackSelector: '[data-tour="progress-editor"]',
-    title: "Nhập đủ ngày hoàn thành & ngày còn lại",
-    description: "Nhập «Ngày hoàn thành thực tế» cho TẤT CẢ việc đã Done (dùng nút «Dùng ngày báo cáo») và «Số ngày còn lại» cho mọi việc đang Doing (dùng nút «Theo kế hoạch» hoặc +/−).",
-    hint: "Phải điền đủ hết các việc Done/Doing thì mới tránh báo lỗi khi đề xuất lịch mới.",
-  },
-  {
-    id: "confirm-todo",
-    workspace: "recovery",
-    selector: '[data-tour="progress-todo-confirm"]',
-    fallbackSelector: '[data-tour="progress-actions"]',
-    title: "Xác nhận công việc chưa bắt đầu",
-    description: "Nếu có khung vàng liệt kê các việc đến ngày dự kiến nhưng vẫn ở «To Do», hãy kiểm tra lại rồi tích ô «Tôi xác nhận các công việc trên chưa bắt đầu».",
-    hint: "Tích xác nhận xong, nút «Đề xuất lịch mới» sẽ mở khóa ngay bên dưới.",
-    fallbackHint: "Hiện không có việc «To Do» nào cần xác nhận thêm — bấm «Tiếp theo» để sang bước Đề xuất lịch mới.",
-  },
-  {
-    id: "propose-recovery",
-    workspace: "recovery",
-    selector: '[data-tour="progress-actions"]',
-    fallbackSelector: '[data-tour="progress-editor"]',
-    title: "Kiểm tra tiến độ & Đề xuất lịch mới",
-    description: "Bấm «Kiểm tra tiến độ» nếu chỉ muốn soát lỗi dữ liệu, hoặc bấm «Đề xuất lịch mới» để CP-SAT giữ nguyên các việc đã xong và sắp lại phần còn lại.",
-    hint: "Nếu các việc sau bị ảnh hưởng, lịch đề xuất mới sẽ tự dời nối tiếp hợp lệ.",
+    selector: '[data-tour="progress-editor"]',
+    title: "Điền báo cáo tiến độ & Đề xuất lịch mới",
+    description: "Hoàn tất báo cáo tại khung này rồi kiểm tra hoặc lập lại lịch:",
+    paths: [
+      {
+        label: "Ngày báo cáo & chi tiết từng việc",
+        detail:
+          "Chọn ngày báo cáo («Hôm nay»), nhập ngày hoàn thành (việc Done), ngày còn lại (việc Doing) và tích xác nhận việc To Do nếu khung vàng hiện lên.",
+        primary: true,
+      },
+      {
+        label: "Kiểm tra hoặc Đề xuất lịch mới",
+        detail: "Bấm «Kiểm tra tiến độ» để soát lỗi dữ liệu, hoặc «Đề xuất lịch mới» để CP-SAT sắp lại phần việc còn lại.",
+      },
+    ],
+    hint: "Lịch mới sẽ giữ nguyên việc đã Done và tính lại từ ngày sau ngày báo cáo.",
   },
   {
     id: "compare-recovery",
     workspace: "recovery",
     selector: '[data-tour="recovery-comparison"]',
-    title: "So sánh trước/sau & Chấp nhận lịch mới",
-    description: "Đối chiếu ngày hoàn thành cũ – mới trên biểu đồ. Bạn có thể bật «Xem lịch mới» để xem Gantt hoặc hỏi «Trợ lý phân tích lịch» về thay đổi.",
-    hint: "Bấm «Chấp nhận lịch» để áp dụng lịch mới và hoàn tất hướng dẫn. Nếu cần sửa báo cáo, bấm «Hủy đề xuất».",
+    title: "So sánh trước/sau & Chấp nhận lịch",
+    description: "Đối chiếu tác động của tiến độ thực tế lên hạn chót trước khi áp dụng:",
+    paths: [
+      {
+        label: "Soi biểu đồ & hỏi Trợ lý",
+        detail: "Bật «Xem lịch mới» để xem Gantt hoặc mở «Trợ lý phân tích lịch» để xem tóm tắt nguyên nhân thay đổi.",
+      },
+      {
+        label: "Chấp nhận hoặc Hủy đề xuất",
+        detail: "Bấm «Chấp nhận lịch» để áp dụng mốc mới, hoặc «Hủy đề xuất» để sửa lại báo cáo.",
+        primary: true,
+      },
+    ],
+    hint: "Bấm «Tiếp tục» để chuyển tới nút Chấp nhận lịch, hoặc «Hủy đề xuất» để điều chỉnh báo cáo.",
   },
 ];
 
-export const TOUR_STEPS = GETTING_STARTED_MANUAL_STEPS;
+export const TOUR_STEPS = SETUP_TOUR_STEPS;
 
-export function getTourSteps(
-  tourId: TourId,
-  taskCreateMode: "manual" | "ai" = "manual",
-): readonly TourStep[] {
+export function getTourSteps(tourId: TourId): readonly TourStep[] {
+  if (tourId === "planning") return PLANNING_TOUR_STEPS;
   if (tourId === "recovery") return RECOVERY_TOUR_STEPS;
-  return taskCreateMode === "ai" ? GETTING_STARTED_AI_STEPS : GETTING_STARTED_MANUAL_STEPS;
-}
-
-function indexOfStep(steps: readonly TourStep[], id: TourStepId): number | null {
-  const idx = steps.findIndex((step) => step.id === id);
-  return idx >= 0 ? idx : null;
+  return SETUP_TOUR_STEPS;
 }
 
 export function computeAutoAdvance(
@@ -376,53 +290,29 @@ export function computeAutoAdvance(
   prev: TourProgressSignals,
   next: TourProgressSignals,
 ): number | "complete" | null {
-  if (tourId === "getting-started") {
-    const prevSteps = getTourSteps("getting-started", prev.taskCreateMode);
-    const steps = getTourSteps("getting-started", next.taskCreateMode);
-    const current = prevSteps[currentIndex];
-    if (!current) return null;
-
-    if (current.id === "open-setup") {
+  if (tourId === "setup") {
+    if (currentIndex === 0) {
       if (!prev.setupWizardOpen && next.setupWizardOpen) {
-        return indexOfStep(steps, next.setupStep === 2 ? "setup-mode-switch" : "setup-calendar");
+        return next.setupStep === 2 ? 2 : 1;
       }
       return null;
     }
-    if (current.id === "setup-calendar") {
-      if (!prev.hasStartDate && next.hasStartDate) return indexOfStep(steps, "setup-members");
-      if (prev.setupStep === 1 && next.setupStep === 2) return indexOfStep(steps, "setup-mode-switch");
-      return null;
+    if (currentIndex === 1) {
+      return prev.setupStep === 1 && next.setupStep === 2 ? 2 : null;
     }
-    if (current.id === "setup-members" || current.id === "setup-next-step") {
-      return prev.setupStep === 1 && next.setupStep === 2 ? indexOfStep(steps, "setup-mode-switch") : null;
+    if (currentIndex === 2) {
+      return prev.workspace !== "planning" && next.workspace === "planning" ? "complete" : null;
     }
-    if (
-      current.id === "setup-mode-switch" ||
-      current.id === "manual-scaffold-mode" ||
-      current.id === "manual-scaffold-create" ||
-      current.id === "manual-single-add" ||
-      current.id === "manual-finish-flow" ||
-      current.id === "ai-description" ||
-      current.id === "ai-generate-btn" ||
-      current.id === "ai-finish-flow"
-    ) {
-      if (prev.workspace !== "planning" && next.workspace === "planning") {
-        return indexOfStep(steps, "planning-tasks");
-      }
-      if (prev.taskCount === 0 && next.taskCount > 0) {
-        if (next.workspace === "planning") return indexOfStep(steps, "planning-tasks");
-        return indexOfStep(steps, next.taskCreateMode === "ai" ? "ai-finish-flow" : "manual-finish-flow");
-      }
-      if (current.branch && prev.taskCreateMode !== next.taskCreateMode) {
-        return indexOfStep(steps, next.taskCreateMode === "ai" ? "ai-description" : "manual-scaffold-mode");
-      }
-      return null;
+    return null;
+  }
+
+  if (tourId === "planning") {
+    if (currentIndex === 0 || currentIndex === 1) {
+      return !prev.hasPlanningProposal && next.hasPlanningProposal ? 2 : null;
     }
-    if (current.id === "planning-tasks" || current.id === "solve-initial") {
-      return !prev.hasPlanningProposal && next.hasPlanningProposal ? indexOfStep(steps, "accept-initial") : null;
-    }
-    if (current.id === "accept-initial") {
-      return (!prev.hasAccepted && next.hasAccepted) || (prev.hasPlanningProposal && !next.hasPlanningProposal && next.hasAccepted)
+    if (currentIndex === 2) {
+      return (!prev.hasAccepted && next.hasAccepted) ||
+        (prev.hasPlanningProposal && !next.hasPlanningProposal && next.hasAccepted)
         ? "complete"
         : null;
     }
@@ -432,27 +322,18 @@ export function computeAutoAdvance(
   if (currentIndex === 0) {
     if (!next.hasAccepted || next.statusDependencyConflict || next.completionDateConflict) return null;
     return next.hasProgressStatusChange &&
-      (!prev.hasProgressStatusChange || prev.statusDependencyConflict || prev.completionDateConflict) ? 1 : null;
+      (!prev.hasProgressStatusChange || prev.statusDependencyConflict || prev.completionDateConflict)
+      ? 1
+      : null;
   }
   if (currentIndex === 1) {
-    return !prev.hasReportDate && next.hasReportDate ? 2 : null;
+    return !prev.hasRecoveryProposal && next.hasRecoveryProposal ? 2 : null;
   }
   if (currentIndex === 2) {
-    if (next.completionDateConflict) return null;
-    if (next.hasAllProgressEntries && (!prev.hasAllProgressEntries || prev.completionDateConflict)) {
-      return next.needsTodoConfirmation ? 3 : 4;
-    }
-    return null;
-  }
-  if (currentIndex === 3) {
-    return prev.needsTodoConfirmation && !next.needsTodoConfirmation ? 4 : null;
-  }
-  if (currentIndex === 4) {
-    return !prev.hasRecoveryProposal && next.hasRecoveryProposal ? 5 : null;
-  }
-  if (currentIndex === 5) {
-    return prev.proposalPlan && !next.proposalPlan &&
-      next.acceptedPlan === prev.proposalPlan && next.acceptedPlan !== prev.acceptedPlan
+    return prev.proposalPlan &&
+      !next.proposalPlan &&
+      next.acceptedPlan === prev.proposalPlan &&
+      next.acceptedPlan !== prev.acceptedPlan
       ? "complete"
       : null;
   }
@@ -469,42 +350,48 @@ export function evaluateStepGuard(
   stepId: TourStepId,
   signals: TourProgressSignals,
 ): StepGuardState {
-  if (tourId === "getting-started") {
-    if (stepId === "setup-calendar" && !signals.hasStartDate) {
-      return {
-        ready: false,
-        warning: "Chưa xong: hãy đặt Ngày bắt đầu dự án hợp lệ (hoặc bấm «Hôm nay»).",
-      };
+  if (tourId === "setup") {
+    if (stepId === "setup-basics") {
+      if (!signals.hasStartDate) {
+        return {
+          ready: false,
+          warning: "Chưa xong: hãy đặt Ngày bắt đầu dự án hợp lệ (hoặc bấm «Hôm nay»).",
+        };
+      }
+      if (signals.memberCount === 0) {
+        return {
+          ready: false,
+          warning: "Chưa xong: hãy thêm ít nhất 1 thành viên tham gia.",
+        };
+      }
     }
-    if (stepId === "setup-members" && signals.memberCount === 0) {
-      return {
-        ready: false,
-        warning: "Chưa xong: hãy thêm ít nhất 1 thành viên tham gia.",
-      };
+    if (stepId === "setup-tasks") {
+      if (!signals.hasBasicsReady) {
+        return {
+          ready: false,
+          warning: !signals.hasStartDate
+            ? "Chưa mở khóa Bước 2: còn thiếu Ngày bắt đầu dự án hợp lệ."
+            : "Chưa mở khóa Bước 2: cần thêm ít nhất 1 thành viên.",
+          fixStepId: "setup-basics",
+          fixLabel: "Quay lại Bước 1/2",
+        };
+      }
+      if (signals.taskCount === 0) {
+        return {
+          ready: false,
+          warning: "Dự án chưa có công việc nào — hãy tạo ít nhất 1 việc trước khi sang Kế hoạch.",
+        };
+      }
     }
-    if (stepId === "setup-next-step" && !signals.hasBasicsReady) {
-      return {
-        ready: false,
-        warning: !signals.hasStartDate
-          ? "Chưa mở khóa Bước 2: còn thiếu Ngày bắt đầu dự án hợp lệ."
-          : "Chưa mở khóa Bước 2: cần thêm ít nhất 1 thành viên.",
-        fixStepId: !signals.hasStartDate ? "setup-calendar" : "setup-members",
-        fixLabel: !signals.hasStartDate ? "Quay lại chọn ngày" : "Quay lại thêm thành viên",
-      };
-    }
-    if ((stepId === "manual-finish-flow" || stepId === "ai-finish-flow") && signals.taskCount === 0) {
-      return {
-        ready: false,
-        warning: "Dự án chưa có công việc nào — hãy tạo ít nhất 1 việc trước khi sang Kế hoạch.",
-      };
-    }
+    return { ready: true };
+  }
+
+  if (tourId === "planning") {
     if (stepId === "planning-tasks") {
       if (signals.taskCount === 0) {
         return {
           ready: false,
-          warning: "Chưa có công việc nào trong bảng.",
-          fixStepId: "open-setup",
-          fixLabel: "Quay lại tạo việc",
+          warning: "Chưa có công việc nào trong bảng — hãy thêm việc hoặc quay lại Thiết lập.",
         };
       }
       if (signals.unassignedCount > 0) {
@@ -518,25 +405,21 @@ export function evaluateStepGuard(
       if (!signals.hasStartDate) {
         return {
           ready: false,
-          warning: "Chưa thể tính lịch: còn thiếu Ngày bắt đầu dự án.",
-          fixStepId: "setup-calendar",
-          fixLabel: "Quay lại chọn ngày",
+          warning: "Chưa thể tính lịch: còn thiếu Ngày bắt đầu dự án ở khung Lập lịch.",
         };
       }
       if (signals.memberCount === 0) {
         return {
           ready: false,
-          warning: "Chưa thể tính lịch: cần thêm ít nhất 1 thành viên.",
-          fixStepId: "setup-members",
-          fixLabel: "Quay lại thêm thành viên",
+          warning: "Chưa thể tính lịch: cần thêm ít nhất 1 thành viên ở tab Thiết lập.",
         };
       }
       if (signals.taskCount === 0) {
         return {
           ready: false,
           warning: "Chưa thể tính lịch: chưa có công việc nào.",
-          fixStepId: "open-setup",
-          fixLabel: "Quay lại tạo việc",
+          fixStepId: "planning-tasks",
+          fixLabel: "Quay lại bảng công việc",
         };
       }
       if (signals.unassignedCount > 0) {
@@ -573,12 +456,15 @@ export function evaluateStepGuard(
       warning: "Cần chấp nhận lịch ban đầu ở tab Kế hoạch trước khi báo cáo tiến độ.",
     };
   }
-  const checksProgress = stepId === "update-status" || stepId === "propose-recovery";
+  const checksProgress = stepId === "update-status" || stepId === "report-progress";
   if (checksProgress && signals.statusDependencyConflict) {
     const { task, dependencies } = signals.statusDependencyConflict;
-    const details = dependencies.slice(0, 3).map(({ id, task: dependency }) =>
-      dependency ? `${id} – ${dependency.name} (${dependency.status ?? "To Do"})` : `${id} (không tồn tại)`,
-    ).join(", ");
+    const details = dependencies
+      .slice(0, 3)
+      .map(({ id, task: dependency }) =>
+        dependency ? `${id} – ${dependency.name} (${dependency.status ?? "To Do"})` : `${id} (không tồn tại)`,
+      )
+      .join(", ");
     const more = dependencies.length > 3 ? ` (+${dependencies.length - 3} việc)` : "";
     return {
       ready: false,
@@ -587,64 +473,46 @@ export function evaluateStepGuard(
       fixLabel: `Đến thẻ ${task.id}`,
     };
   }
-  if ((checksProgress || stepId === "report-entries") && signals.completionDateConflict) {
+  if (checksProgress && signals.completionDateConflict) {
     const { task, finish, referenceDate, reason } = signals.completionDateConflict;
     const date = formatDate(referenceDate);
-    const requirement = reason === "dependency"
-      ? `phải sau ngày hoàn thành của ${signals.completionDateConflict.dependency.id} – ${signals.completionDateConflict.dependency.name} (${date})`
-      : reason === "before-start"
-        ? `phải từ ngày bắt đầu dự án (${date}) trở đi`
-        : `không được sau ngày báo cáo (${date})`;
+    const requirement =
+      reason === "dependency"
+        ? `phải sau ngày hoàn thành của ${signals.completionDateConflict.dependency.id} – ${signals.completionDateConflict.dependency.name} (${date})`
+        : reason === "before-start"
+          ? `phải từ ngày bắt đầu dự án (${date}) trở đi`
+          : `không được sau ngày báo cáo (${date})`;
     const warning = `Ngày hoàn thành của ${task.id} – ${task.name} (${formatDate(finish)}) ${requirement}.`;
     if (!signals.lockedTasks.has(task.id)) {
-      return { ready: false, warning, fixTask: { id: task.id, field: "finish" }, fixLabel: `Đến ngày hoàn thành của ${task.id}` };
+      return {
+        ready: false,
+        warning,
+        fixTask: { id: task.id, field: "finish" },
+        fixLabel: `Đến ngày hoàn thành của ${task.id}`,
+      };
     }
     if (reason === "after-report") {
-      return { ready: false, warning, fixStepId: "report-date", fixLabel: "Đến ngày báo cáo" };
+      return { ready: false, warning, fixStepId: "report-progress", fixLabel: "Đến ngày báo cáo" };
     }
     return { ready: false, warning };
   }
-  if (stepId === "report-date" && !signals.hasReportDate) {
-    return {
-      ready: false,
-      warning: "Chưa xong: hãy chọn ngày báo cáo hợp lệ (hoặc bấm «Hôm nay»).",
-    };
-  }
-  if (stepId === "report-entries" && signals.missingProgressTaskIds.length > 0) {
-    return {
-      ready: false,
-      warning: `Chưa xong: còn thiếu/sai dữ liệu ở ${formatTaskIdList(signals.missingProgressTaskIds)}.`,
-    };
-  }
-  if (stepId === "confirm-todo" && signals.needsTodoConfirmation) {
-    return {
-      ready: false,
-      warning: "Chưa xong: hãy tích ô «Tôi xác nhận các công việc trên chưa bắt đầu».",
-    };
-  }
-  if (stepId === "propose-recovery") {
+  if (stepId === "report-progress") {
     if (!signals.hasReportDate) {
       return {
         ready: false,
-        warning: "Chưa thể đề xuất lịch mới: chưa chọn ngày báo cáo.",
-        fixStepId: "report-date",
-        fixLabel: "Quay lại chọn ngày",
+        warning: "Chưa xong: hãy chọn ngày báo cáo hợp lệ (hoặc bấm «Hôm nay»).",
       };
     }
     if (signals.missingProgressTaskIds.length > 0) {
       return {
         ready: false,
-        warning: `Chưa thể đề xuất lịch mới: còn thiếu dữ liệu ở ${formatTaskIdList(signals.missingProgressTaskIds)}.`,
-        fixStepId: "report-entries",
-        fixLabel: "Quay lại nhập đủ",
+        warning: `Chưa xong: còn thiếu/sai dữ liệu ở ${formatTaskIdList(signals.missingProgressTaskIds)}.`,
       };
     }
     if (signals.needsTodoConfirmation) {
       return {
         ready: false,
-        warning: "Chưa thể đề xuất lịch mới: cần tích ô xác nhận công việc To Do trước.",
-        fixStepId: "confirm-todo",
-        fixLabel: "Quay lại xác nhận",
+        warning: "Chưa xong: hãy tích ô «Tôi xác nhận các công việc trên chưa bắt đầu».",
       };
     }
   }
@@ -653,8 +521,8 @@ export function evaluateStepGuard(
       return {
         ready: false,
         warning: "Chưa có lịch đề xuất mới để so sánh.",
-        fixStepId: "propose-recovery",
-        fixLabel: "Quay lại Đề xuất lịch",
+        fixStepId: "report-progress",
+        fixLabel: "Quay lại Báo cáo tiến độ",
       };
     }
     if (!signals.acceptProposalEnabled) {
@@ -667,7 +535,10 @@ export function evaluateStepGuard(
           fixLabel: "Điều chỉnh kế hoạch",
         };
       }
-      return { ready: false, warning: "Chưa thể chấp nhận lịch đề xuất hiện tại. Kiểm tra trạng thái đề xuất để biết thêm chi tiết." };
+      return {
+        ready: false,
+        warning: "Chưa thể chấp nhận lịch đề xuất hiện tại. Kiểm tra trạng thái đề xuất để biết thêm chi tiết.",
+      };
     }
   }
   return { ready: true };

@@ -513,7 +513,7 @@ export default function App() {
   const [tourPhase, setTourPhase] = useState<TourPhase>(() =>
     !restored && !loadOnboardingSeen() && readWorkspaceFromUrl() === "setup" ? "welcome" : "hidden",
   );
-  const [activeTourId, setActiveTourId] = useState<TourId>("getting-started");
+  const [activeTourId, setActiveTourId] = useState<TourId>("setup");
   const [tourStepIndex, setTourStepIndex] = useState(0);
   const [renamingProject, setRenamingProject] = useState(false);
   const [projectNameDraft, setProjectNameDraft] = useState("");
@@ -1275,26 +1275,35 @@ export default function App() {
     goTo("planning", "tasks-heading");
   }
 
-  const startOnboardingTour = useCallback(() => {
-    setActiveTourId("getting-started");
+  const startSetupTour = useCallback(() => {
+    setActiveTourId("setup");
     setTourStepIndex(0);
     setTourPhase("active");
     setSetupWizardOpen(false);
     setSetupStep(1);
-    setWorkspace("setup");
-  }, []);
+    if (workspace !== "setup") goTo("setup");
+  }, [workspace]);
+
+  const startPlanningTour = useCallback(() => {
+    setActiveTourId("planning");
+    setTourStepIndex(0);
+    setTourPhase("active");
+    setSetupWizardOpen(false);
+    if (workspace !== "planning") goTo("planning");
+  }, [workspace]);
 
   const startRecoveryTour = useCallback(() => {
     setActiveTourId("recovery");
     setTourStepIndex(0);
     setTourPhase("active");
+    setSetupWizardOpen(false);
     if (workspace !== "recovery") goTo("recovery");
   }, [workspace]);
 
   const dismissOnboardingTour = useCallback(() => {
     setTourPhase("hidden");
     if (activeTourId === "recovery") saveRecoveryOnboardingSeen(true);
-    else saveOnboardingSeen(true);
+    else if (activeTourId === "setup") saveOnboardingSeen(true);
   }, [activeTourId]);
 
   const softHideOnboardingTour = useCallback(() => {
@@ -1304,14 +1313,13 @@ export default function App() {
   const completeOnboardingTour = useCallback((completion: "complete" | "complete-without-acceptance" = "complete") => {
     setTourPhase(completion);
     if (activeTourId === "recovery") saveRecoveryOnboardingSeen(true);
-    else saveOnboardingSeen(true);
+    else if (activeTourId === "setup") saveOnboardingSeen(true);
   }, [activeTourId]);
 
   useEffect(() => {
-    if (tourPhase !== "active" || activeTourId !== "getting-started") return;
-    const activeStep = getTourSteps(activeTourId, taskCreateMode)[tourStepIndex];
+    if (tourPhase !== "active" || activeTourId !== "setup") return;
+    const activeStep = getTourSteps(activeTourId)[tourStepIndex];
     if (!activeStep) return;
-    if (activeStep.workspace !== workspace) setWorkspace(activeStep.workspace);
     if (activeStep.modalStage === "closed") {
       setSetupWizardOpen(false);
     } else if (activeStep.modalStage === "step-1") {
@@ -1461,8 +1469,8 @@ export default function App() {
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" className="button guide-trigger" onClick={startOnboardingTour}>
-                    <CompassTourIcon size={18} /> Hướng dẫn từng bước
+                  <button type="button" className="button guide-trigger" onClick={startSetupTour}>
+                    <CompassTourIcon size={18} /> Hướng dẫn thiết lập
                   </button>
                   <button type="button" className="button quiet" aria-expanded={!quickStartCollapsed}
                     onClick={() => {
@@ -1643,7 +1651,12 @@ export default function App() {
                 <h2 id="planning-heading" tabIndex={-1}>Kế hoạch</h2>
                 <p>Phân công công việc và xem lịch dự kiến của nhóm.</p>
               </div>
-              <button className="button" onClick={() => openTaskEditor("new")}><Plus size={16} aria-hidden="true" /> Thêm công việc</button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" className="button guide-trigger" onClick={startPlanningTour}>
+                  <CompassTourIcon size={18} /> Hướng dẫn kế hoạch
+                </button>
+                <button className="button" onClick={() => openTaskEditor("new")}><Plus size={16} aria-hidden="true" /> Thêm công việc</button>
+              </div>
             </div>
             <section className="panel section-pad space-y-3" aria-labelledby="solve-heading">
               <div className="section-bar">
@@ -2149,14 +2162,14 @@ export default function App() {
               proposalPlan: proposal?.plan ?? null,
               acceptedPlan: accepted,
             }}
-            onStart={activeTourId === "recovery" ? startRecoveryTour : startOnboardingTour}
+            onStart={activeTourId === "recovery" ? startRecoveryTour : activeTourId === "planning" ? startPlanningTour : startSetupTour}
             onDismiss={dismissOnboardingTour}
             onSoftHide={softHideOnboardingTour}
             onStepChange={setTourStepIndex}
             onComplete={completeOnboardingTour}
             onNavigateWorkspace={(view) => goTo(view)}
             onRevisePlan={revisePlan}
-            onStartNextTour={activeTourId === "getting-started" ? startRecoveryTour : undefined}
+            onStartNextTour={activeTourId === "setup" ? startPlanningTour : activeTourId === "planning" ? startRecoveryTour : undefined}
           />
         );
       })()}

@@ -13,11 +13,11 @@ import {
   computePopoverPlacement,
   computeSpotlightRect,
   evaluateStepGuard,
-  GETTING_STARTED_AI_STEPS,
-  GETTING_STARTED_MANUAL_STEPS,
-  GETTING_STARTED_STEPS,
   getTourSteps,
+  PLANNING_TOUR_STEPS,
   RECOVERY_TOUR_STEPS,
+  SETUP_TOUR_STEPS,
+  TOUR_STEPS,
 } from "../src/onboarding.ts";
 import { collectTaskProgress, findCompletionDateConflict } from "../src/progressReport.ts";
 import { statusDependencyConflicts } from "../src/progressReview.ts";
@@ -81,84 +81,50 @@ test("onboarding storage helpers persist both Getting Started and Recovery seen 
   }
 });
 
-test("both tours follow focused micro-step order with dedicated Manual and AI Setup branches", () => {
-  assert.equal(GETTING_STARTED_MANUAL_STEPS.length, 12);
-  assert.equal(GETTING_STARTED_AI_STEPS.length, 11);
-  assert.equal(GETTING_STARTED_STEPS.length, 12);
-  assert.equal(RECOVERY_TOUR_STEPS.length, 6);
+test("all 3 tab tours run 3 single-path steps within their own workspace and show parallel options", () => {
+  assert.equal(SETUP_TOUR_STEPS.length, 3);
+  assert.equal(PLANNING_TOUR_STEPS.length, 3);
+  assert.equal(RECOVERY_TOUR_STEPS.length, 3);
+  assert.equal(TOUR_STEPS, SETUP_TOUR_STEPS);
 
-  const manualSteps = getTourSteps("getting-started", "manual");
-  const aiSteps = getTourSteps("getting-started", "ai");
+  const setupSteps = getTourSteps("setup");
+  const planningSteps = getTourSteps("planning");
+  const recoverySteps = getTourSteps("recovery");
+
   assert.deepEqual(
-    manualSteps.map((step) => step.id),
-    [
-      "open-setup",
-      "setup-calendar",
-      "setup-members",
-      "setup-next-step",
-      "setup-mode-switch",
-      "manual-scaffold-mode",
-      "manual-scaffold-create",
-      "manual-single-add",
-      "manual-finish-flow",
-      "planning-tasks",
-      "solve-initial",
-      "accept-initial",
-    ],
-  );
-  assert.equal(manualSteps[8].id, "manual-finish-flow");
-  assert.equal(manualSteps[8].selector, '[data-tour="setup-finish-btn"]');
-  assert.deepEqual(
-    aiSteps.map((step) => step.id),
-    [
-      "open-setup",
-      "setup-calendar",
-      "setup-members",
-      "setup-next-step",
-      "setup-mode-switch",
-      "ai-description",
-      "ai-generate-btn",
-      "ai-finish-flow",
-      "planning-tasks",
-      "solve-initial",
-      "accept-initial",
-    ],
+    setupSteps.map((step) => step.id),
+    ["setup-start", "setup-basics", "setup-tasks"],
   );
   assert.deepEqual(
-    RECOVERY_TOUR_STEPS.map((step) => step.id),
-    [
-      "update-status",
-      "report-date",
-      "report-entries",
-      "confirm-todo",
-      "propose-recovery",
-      "compare-recovery",
-    ],
+    planningSteps.map((step) => step.id),
+    ["planning-tasks", "solve-initial", "accept-initial"],
+  );
+  assert.deepEqual(
+    recoverySteps.map((step) => step.id),
+    ["update-status", "report-progress", "compare-recovery"],
   );
 
-  // AI branch steps (5..7) must not mention Manual controls; Manual steps (5..8) must not target AI selectors
-  for (const step of aiSteps.slice(5, 8)) {
-    assert.equal(step.title.includes("Tạo khung") || step.description.includes("Tạo khung"), false);
-    assert.equal(step.description.includes("Thêm thủ công"), false);
-    assert.equal(step.selector.includes("setup-scaffold") || step.selector.includes("setup-manual"), false);
+  assert.equal(setupSteps.every((step) => step.workspace === "setup"), true);
+  assert.equal(planningSteps.every((step) => step.workspace === "planning"), true);
+  assert.equal(recoverySteps.every((step) => step.workspace === "recovery"), true);
+
+  for (const [steps, stepIdsWithPaths] of [
+    [setupSteps, ["setup-start", "setup-tasks"]],
+    [planningSteps, ["planning-tasks", "solve-initial", "accept-initial"]],
+    [recoverySteps, ["update-status", "report-progress", "compare-recovery"]],
+  ]) {
+    for (const id of stepIdsWithPaths) {
+      const step = steps.find((item) => item.id === id);
+      assert.ok(step && Array.isArray(step.paths) && step.paths.length >= 2, `Missing parallel paths for ${id}`);
+    }
   }
-  for (const step of manualSteps.slice(5, 9)) {
-    assert.equal(step.selector.includes("setup-ai"), false);
-  }
-
-  assert.equal(manualSteps.some((step) => step.selector.includes("preset-select")), false);
-  assert.equal(aiSteps.some((step) => step.selector.includes("preset-select")), false);
-  assert.equal(manualSteps.every((step) => !step.paths?.length), true);
-  assert.equal(aiSteps.every((step) => !step.paths?.length), true);
-  assert.equal(RECOVERY_TOUR_STEPS.every((step) => !step.paths?.length), true);
 });
 
-test("computeAutoAdvance handles edge-triggered transitions for Getting Started and Recovery tours", () => {
+test("computeAutoAdvance handles edge-triggered transitions for Setup, Planning, and Recovery tours", () => {
   const empty = {
     workspace: "setup",
     setupWizardOpen: false,
     setupStep: 1,
-    taskCreateMode: "manual",
     hasStartDate: false,
     hasBasicsReady: false,
     memberCount: 0,
@@ -183,73 +149,39 @@ test("computeAutoAdvance handles edge-triggered transitions for Getting Started 
     acceptedPlan: null,
   };
 
-  // Step 0 (open-setup) -> 1 (or 4 if opened straight to step 2)
-  assert.equal(computeAutoAdvance("getting-started", 0, empty, empty), null);
-  assert.equal(computeAutoAdvance("getting-started", 0, empty, { ...empty, setupWizardOpen: true, setupStep: 1 }), 1);
-  assert.equal(computeAutoAdvance("getting-started", 0, empty, { ...empty, setupWizardOpen: true, setupStep: 2 }), 4);
+  // Setup tour: setup-start -> setup-basics -> setup-tasks -> complete on planning navigation
+  assert.equal(computeAutoAdvance("setup", 0, empty, empty), null);
+  assert.equal(computeAutoAdvance("setup", 0, empty, { ...empty, setupWizardOpen: true, setupStep: 1 }), 1);
+  assert.equal(computeAutoAdvance("setup", 0, empty, { ...empty, setupWizardOpen: true, setupStep: 2 }), 2);
 
-  // Step 1 (setup-calendar) -> Step 2 (setup-members); Step 1/2/3 -> Step 4 (setup-mode-switch) when advancing modal step
-  const inStep1 = { ...empty, setupWizardOpen: true, setupStep: 1 };
-  assert.equal(computeAutoAdvance("getting-started", 1, inStep1, { ...inStep1, hasStartDate: true }), 2);
-  assert.equal(
-    computeAutoAdvance("getting-started", 1, { ...inStep1, hasStartDate: true, hasBasicsReady: true }, { ...inStep1, hasStartDate: true, hasBasicsReady: true, setupStep: 2 }),
-    4,
-  );
-  assert.equal(
-    computeAutoAdvance("getting-started", 2, { ...inStep1, hasStartDate: true, hasBasicsReady: true }, { ...inStep1, hasStartDate: true, hasBasicsReady: true, setupStep: 2 }),
-    4,
-  );
-  assert.equal(
-    computeAutoAdvance("getting-started", 3, { ...inStep1, hasStartDate: true, hasBasicsReady: true }, { ...inStep1, hasStartDate: true, hasBasicsReady: true, setupStep: 2 }),
-    4,
-  );
+  const inStep1 = { ...empty, setupWizardOpen: true, setupStep: 1, hasStartDate: true, hasBasicsReady: true };
+  assert.equal(computeAutoAdvance("setup", 1, inStep1, { ...inStep1, setupStep: 2 }), 2);
+
+  const inStep2 = { ...inStep1, setupStep: 2, taskCount: 2 };
+  assert.equal(computeAutoAdvance("setup", 2, inStep2, inStep2), null);
+  assert.equal(computeAutoAdvance("setup", 2, inStep2, { ...inStep2, workspace: "planning", setupWizardOpen: false }), "complete");
 
   // Replay on already-ready project must NOT auto-skip
-  const ready = { ...empty, setupWizardOpen: true, setupStep: 1, hasStartDate: true, hasBasicsReady: true, taskCount: 3, setupReady: true };
-  assert.equal(computeAutoAdvance("getting-started", 0, ready, ready), null);
-  assert.equal(computeAutoAdvance("getting-started", 1, ready, ready), null);
+  const ready = { ...inStep1, taskCount: 3, setupReady: true };
+  assert.equal(computeAutoAdvance("setup", 0, ready, ready), null);
+  assert.equal(computeAutoAdvance("setup", 1, ready, ready), null);
 
-  // Mode switch within Setup Step 2 snaps cleanly to step 5 of the newly selected branch
-  const inStep2 = { ...inStep1, hasStartDate: true, hasBasicsReady: true, setupStep: 2 };
-  assert.equal(computeAutoAdvance("getting-started", 6, inStep2, { ...inStep2, taskCreateMode: "ai" }), 5);
-  assert.equal(computeAutoAdvance("getting-started", 8, inStep2, { ...inStep2, taskCreateMode: "ai" }), 5);
-  assert.equal(computeAutoAdvance("getting-started", 7, { ...inStep2, taskCreateMode: "ai" }, { ...inStep2, taskCreateMode: "manual" }), 5);
-
-  // Adding a manual task while staying in Setup Step 2 -> index 8 (manual-finish-flow "Xong · Sang Kế hoạch"), NOT straight to Planning
-  assert.equal(computeAutoAdvance("getting-started", 7, inStep2, { ...inStep2, taskCount: 1 }), 8);
-  // Clicking "Xong · Sang Kế hoạch" (workspace -> planning) -> index 9 (planning-tasks)
-  assert.equal(
-    computeAutoAdvance("getting-started", 8, { ...inStep2, taskCount: 1 }, { ...inStep2, taskCount: 1, workspace: "planning", setupWizardOpen: false }),
-    9,
-  );
-  // Creating scaffold straight into Planning (workspace -> planning) -> index 9 (Manual) or index 8 (AI)
-  assert.equal(computeAutoAdvance("getting-started", 6, inStep2, { ...inStep2, taskCount: 4, workspace: "planning", setupWizardOpen: false }), 9);
-  assert.equal(
-    computeAutoAdvance("getting-started", 7, { ...inStep2, taskCreateMode: "ai" }, { ...inStep2, taskCreateMode: "ai", taskCount: 4, workspace: "planning", setupWizardOpen: false }),
-    8,
-  );
-
-  // Planning tasks / solve-initial -> accept-initial when proposal generated (index 11 for Manual, 10 for AI)
-  assert.equal(
-    computeAutoAdvance("getting-started", 9, { ...ready, workspace: "planning" }, { ...ready, workspace: "planning", hasPlanningProposal: true }),
-    11,
-  );
-  assert.equal(
-    computeAutoAdvance("getting-started", 10, { ...ready, workspace: "planning" }, { ...ready, workspace: "planning", hasPlanningProposal: true }),
-    11,
-  );
+  // Planning tour: planning-tasks / solve-initial -> accept-initial -> complete
+  const planBase = { ...ready, workspace: "planning", setupWizardOpen: false };
+  assert.equal(computeAutoAdvance("planning", 0, planBase, { ...planBase, hasPlanningProposal: true }), 2);
+  assert.equal(computeAutoAdvance("planning", 1, planBase, { ...planBase, hasPlanningProposal: true }), 2);
   assert.equal(
     computeAutoAdvance(
-      "getting-started",
-      11,
-      { ...ready, workspace: "planning", hasPlanningProposal: true, hasAccepted: false },
-      { ...ready, workspace: "planning", hasPlanningProposal: false, hasAccepted: true },
+      "planning",
+      2,
+      { ...planBase, hasPlanningProposal: true, hasAccepted: false },
+      { ...planBase, hasPlanningProposal: false, hasAccepted: true },
     ),
     "complete",
   );
 
-  // Recovery tour: update-status -> report-date -> report-entries -> (confirm-todo if needed) -> propose-recovery -> compare-recovery
-  const recBase = { ...ready, workspace: "recovery", hasAccepted: true };
+  // Recovery tour: update-status -> report-progress -> compare-recovery
+  const recBase = { ...planBase, workspace: "recovery", hasAccepted: true };
   assert.equal(computeAutoAdvance("recovery", 0, recBase, recBase), null);
   assert.equal(computeAutoAdvance("recovery", 0, recBase, { ...recBase, hasProgressStatusChange: true }), 1);
 
@@ -259,75 +191,28 @@ test("computeAutoAdvance handles edge-triggered transitions for Getting Started 
   assert.equal(computeAutoAdvance("recovery", 0, recBase, blocked), null);
   assert.equal(computeAutoAdvance("recovery", 0, blocked, blocked), null);
   assert.equal(computeAutoAdvance("recovery", 0, blocked, recStatus), 1);
-  assert.equal(computeAutoAdvance("recovery", 1, recStatus, { ...recStatus, hasReportDate: true }), 2);
 
-  // Partial progress entries or completion date conflict keep user on step 2 (report-entries)
-  const recDated = { ...recStatus, hasReportDate: true };
-  assert.equal(computeAutoAdvance("recovery", 2, recDated, recDated), null);
+  const recDated = { ...recStatus, hasReportDate: true, hasAllProgressEntries: true };
+  assert.equal(computeAutoAdvance("recovery", 1, recDated, recDated), null);
+  assert.equal(computeAutoAdvance("recovery", 1, recDated, { ...recDated, hasRecoveryProposal: true }), 2);
 
-  const dateConflict = findCompletionDateConflict(
-    [{ ...t5, status: "Done" }, t6],
-    { T5: { actual_finish_date: "2026-11-26" }, T6: { actual_finish_date: "2026-11-25" } },
-    "2026-11-20",
-    "2026-11-29",
-  );
-  const recEntriesWithConflict = { ...recDated, hasAllProgressEntries: true, completionDateConflict: dateConflict };
-  assert.equal(computeAutoAdvance("recovery", 2, recDated, recEntriesWithConflict), null);
-  assert.equal(
-    computeAutoAdvance("recovery", 2, recEntriesWithConflict, { ...recDated, hasAllProgressEntries: true }),
-    4,
-  );
-  assert.equal(
-    computeAutoAdvance("recovery", 2, recEntriesWithConflict, {
-      ...recDated,
-      hasAllProgressEntries: true,
-      needsTodoConfirmation: true,
-    }),
-    3,
-  );
-
-  // Completing all Done/Doing entries moves 2 -> 3 when To-Do confirmation is needed, or 2 -> 4 otherwise
-  assert.equal(
-    computeAutoAdvance("recovery", 2, recDated, { ...recDated, hasAllProgressEntries: true, needsTodoConfirmation: true }),
-    3,
-  );
-  assert.equal(
-    computeAutoAdvance("recovery", 2, recDated, { ...recDated, hasAllProgressEntries: true, needsTodoConfirmation: false }),
-    4,
-  );
-
-  // Checking To-Do confirmation unlocks and advances 3 -> 4 (propose-recovery)
-  assert.equal(
-    computeAutoAdvance(
-      "recovery",
-      3,
-      { ...recDated, hasAllProgressEntries: true, needsTodoConfirmation: true },
-      { ...recDated, hasAllProgressEntries: true, needsTodoConfirmation: false },
-    ),
-    4,
-  );
-
-  assert.equal(
-    computeAutoAdvance(
-      "recovery",
-      4,
-      { ...recDated, hasAllProgressEntries: true },
-      { ...recDated, hasAllProgressEntries: true, hasRecoveryProposal: true },
-    ),
-    5,
-  );
   const acceptedPlan = {};
   const proposalPlan = {};
   const comparing = { ...recDated, hasRecoveryProposal: true, proposalPlan, acceptedPlan };
   const afterRemoval = { ...comparing, hasRecoveryProposal: false, proposalPlan: null };
-  assert.equal(computeAutoAdvance("recovery", 5, comparing, comparing), null);
-  assert.equal(computeAutoAdvance("recovery", 5, comparing, afterRemoval), null);
-  assert.equal(computeAutoAdvance("recovery", 5, comparing, { ...afterRemoval, acceptedPlan: {} }), null);
-  assert.equal(computeAutoAdvance("recovery", 5, comparing, { ...afterRemoval, acceptedPlan: proposalPlan }), "complete");
+  assert.equal(computeAutoAdvance("recovery", 2, comparing, comparing), null);
+  assert.equal(computeAutoAdvance("recovery", 2, comparing, afterRemoval), null);
+  assert.equal(computeAutoAdvance("recovery", 2, comparing, { ...afterRemoval, acceptedPlan: {} }), null);
+  assert.equal(computeAutoAdvance("recovery", 2, comparing, { ...afterRemoval, acceptedPlan: proposalPlan }), "complete");
   const planningComparison = { ...comparing, workspace: "planning", hasRecoveryProposal: false };
-  assert.equal(computeAutoAdvance("recovery", 5, planningComparison, {
-    ...afterRemoval, workspace: "planning", acceptedPlan: proposalPlan,
-  }), "complete");
+  assert.equal(
+    computeAutoAdvance("recovery", 2, planningComparison, {
+      ...afterRemoval,
+      workspace: "planning",
+      acceptedPlan: proposalPlan,
+    }),
+    "complete",
+  );
 });
 
 test("evaluateStepGuard reports specific missing prerequisites and 1-click fix targets for Soft-guard", () => {
@@ -335,7 +220,6 @@ test("evaluateStepGuard reports specific missing prerequisites and 1-click fix t
     workspace: "setup",
     setupWizardOpen: true,
     setupStep: 1,
-    taskCreateMode: "manual",
     hasStartDate: false,
     hasBasicsReady: false,
     memberCount: 0,
@@ -360,13 +244,13 @@ test("evaluateStepGuard reports specific missing prerequisites and 1-click fix t
     acceptedPlan: null,
   };
 
-  assert.equal(evaluateStepGuard("getting-started", "setup-calendar", base).ready, false);
+  assert.equal(evaluateStepGuard("setup", "setup-basics", base).ready, false);
 
-  const missingMember = evaluateStepGuard("getting-started", "setup-next-step", { ...base, hasStartDate: true });
+  const missingMember = evaluateStepGuard("setup", "setup-tasks", { ...base, hasStartDate: true });
   assert.equal(missingMember.ready, false);
-  assert.equal(missingMember.fixStepId, "setup-members");
+  assert.equal(missingMember.fixStepId, "setup-basics");
 
-  const unassignedSolve = evaluateStepGuard("getting-started", "solve-initial", {
+  const unassignedSolve = evaluateStepGuard("planning", "solve-initial", {
     ...base,
     workspace: "planning",
     hasStartDate: true,
@@ -379,7 +263,7 @@ test("evaluateStepGuard reports specific missing prerequisites and 1-click fix t
   assert.equal(unassignedSolve.fixStepId, "planning-tasks");
   assert.ok(unassignedSolve.warning?.includes("2"));
 
-  const missingOneEntry = evaluateStepGuard("recovery", "report-entries", {
+  const missingOneEntry = evaluateStepGuard("recovery", "report-progress", {
     ...base,
     workspace: "recovery",
     hasAccepted: true,
@@ -389,7 +273,7 @@ test("evaluateStepGuard reports specific missing prerequisites and 1-click fix t
   assert.equal(missingOneEntry.ready, false);
   assert.ok(missingOneEntry.warning?.includes("T2"));
 
-  const missingManyEntries = evaluateStepGuard("recovery", "report-entries", {
+  const missingManyEntries = evaluateStepGuard("recovery", "report-progress", {
     ...base,
     workspace: "recovery",
     hasAccepted: true,
@@ -399,7 +283,7 @@ test("evaluateStepGuard reports specific missing prerequisites and 1-click fix t
   assert.equal(missingManyEntries.ready, false);
   assert.ok(missingManyEntries.warning?.includes("(+1 việc)"));
 
-  const missingTodoConfirm = evaluateStepGuard("recovery", "propose-recovery", {
+  const missingTodoConfirm = evaluateStepGuard("recovery", "report-progress", {
     ...base,
     workspace: "recovery",
     hasAccepted: true,
@@ -408,9 +292,9 @@ test("evaluateStepGuard reports specific missing prerequisites and 1-click fix t
     needsTodoConfirmation: true,
   });
   assert.equal(missingTodoConfirm.ready, false);
-  assert.equal(missingTodoConfirm.fixStepId, "confirm-todo");
+  assert.ok(missingTodoConfirm.warning?.includes("chưa bắt đầu"));
 
-  const readyPropose = evaluateStepGuard("recovery", "propose-recovery", {
+  const readyPropose = evaluateStepGuard("recovery", "report-progress", {
     ...base,
     workspace: "recovery",
     hasAccepted: true,
@@ -421,7 +305,7 @@ test("evaluateStepGuard reports specific missing prerequisites and 1-click fix t
   assert.equal(readyPropose.ready, true);
 
   const recovery = { ...base, workspace: "recovery", hasAccepted: true, hasReportDate: true };
-  const guardedSteps = ["update-status", "propose-recovery"];
+  const guardedSteps = ["update-status", "report-progress"];
   for (const status of ["Doing", "Done"]) {
     const statusDependencyConflict = statusDependencyConflicts([t5, { ...t6, status }], recovery.lockedTasks).get("T6");
     for (const step of guardedSteps) {
@@ -451,16 +335,21 @@ test("evaluateStepGuard reports specific missing prerequisites and 1-click fix t
     ["26/11/2026", /T5 – Frontend Checkout \(26\/11\/2026\)/],
   ]) {
     const completionDateConflict = checkFinish(finish);
-    for (const step of [...guardedSteps, "report-entries"]) {
+    for (const step of guardedSteps) {
       const guard = evaluateStepGuard("recovery", step, { ...recovery, lockedTasks, completionDateConflict });
       assert.equal(guard.ready, false);
       assert.match(guard.warning, /T6 – Kiểm thử tích hợp/);
       assert.match(guard.warning, expectedWarning);
       assert.deepEqual(guard.fixTask, { id: "T6", field: "finish" });
     }
-    assert.equal(computeAutoAdvance("recovery", 0, recovery, {
-      ...recovery, hasProgressStatusChange: true, completionDateConflict,
-    }), null);
+    assert.equal(
+      computeAutoAdvance("recovery", 0, recovery, {
+        ...recovery,
+        hasProgressStatusChange: true,
+        completionDateConflict,
+      }),
+      null,
+    );
   }
   assert.equal(checkFinish(""), undefined);
   assert.equal(checkFinish(reportDate.split("-").reverse().join("/")), undefined);
@@ -472,16 +361,19 @@ test("evaluateStepGuard reports specific missing prerequisites and 1-click fix t
 test("Recovery comparison warns about a late proposal and uses the acceptance button state", () => {
   const proposal = { hasRecoveryProposal: true, acceptProposalEnabled: false };
   const guard = (signals) => evaluateStepGuard("recovery", "compare-recovery", signals);
-  assert.equal(guard({ hasRecoveryProposal: false }).fixStepId, "propose-recovery");
-  assert.deepEqual(guard({
-    ...proposal,
-    proposalDeadline: { deadline: "2026-12-10", finalDate: "2026-12-11", daysLate: 1 },
-  }), {
-    ready: false,
-    warning: "Lịch đề xuất hoàn thành ngày 11/12/2026, trễ 1 ngày so với hạn chót 10/12/2026.",
-    revisePlan: true,
-    fixLabel: "Điều chỉnh kế hoạch",
-  });
+  assert.equal(guard({ hasRecoveryProposal: false }).fixStepId, "report-progress");
+  assert.deepEqual(
+    guard({
+      ...proposal,
+      proposalDeadline: { deadline: "2026-12-10", finalDate: "2026-12-11", daysLate: 1 },
+    }),
+    {
+      ready: false,
+      warning: "Lịch đề xuất hoàn thành ngày 11/12/2026, trễ 1 ngày so với hạn chót 10/12/2026.",
+      revisePlan: true,
+      fixLabel: "Điều chỉnh kế hoạch",
+    },
+  );
   assert.equal(guard({ ...proposal, proposalDeadline: { daysLate: 0 } }).ready, false);
   assert.equal(guard({ ...proposal, acceptProposalEnabled: true }).ready, true);
 });

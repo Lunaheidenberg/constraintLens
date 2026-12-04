@@ -133,11 +133,11 @@ function prepareRecoveryScenario() {
   }
   const compareTour = () => {
     const popover = find(".tour-popover");
-    return popover?.textContent.includes("Bước 6 / 6") && popover;
+    return popover?.textContent.includes("Bước 3 / 3") && popover;
   };
   async function showComparisonStep() {
     await click("Hướng dẫn tiến độ");
-    for (let step = 1; step < 6; step++) {
+    for (let step = 1; step < 3; step++) {
       const next = await waitFor(() => [...document.querySelectorAll(".tour-popover button")]
         .find((item) => ["Tiếp theo", "Xem trước bước sau"].includes(item.textContent.trim())),
         "Missing tour navigation");
@@ -253,12 +253,12 @@ function prepareRecoveryScenario() {
     change(moveT2(), "Done");
     await waitFor(() => find(".tour-guard")?.textContent.includes("T1 – Thiết kế biểu mẫu (To Do)"),
       "Recovery tour did not flag an incomplete prerequisite");
-    check(find(".tour-popover").textContent.includes("Bước 1 / 6"), "Tour advanced despite the dependency conflict");
+    check(find(".tour-popover").textContent.includes("Bước 1 / 3"), "Tour advanced despite the dependency conflict");
     await click("Đến thẻ T2");
     check(document.activeElement === moveT2(), "Fix button did not focus the blocked task's status");
     change(moveT2(), "Doing");
     change(find('select[aria-label^="Di chuyển T1:"]'), "Done");
-    await waitFor(() => find(".tour-popover")?.textContent.includes("Bước 2 / 6"), "Tour did not advance after fixing the conflict");
+    await waitFor(() => find(".tour-popover")?.textContent.includes("Bước 2 / 3"), "Tour did not advance after fixing the conflict");
     await click("Bỏ qua");
     change(find(".progress-dates input"), "21/11/2026");
     const firstFinish = await waitFor(() => actualFinish("T1"), "Missing T1 finish");
@@ -432,7 +432,7 @@ function prepareRecoveryScenario() {
     check(valid.payload.accepted.tasks[1].estimated_duration === 3 && valid.payload.proposal.tasks[1].estimated_duration === 4,
       "Edited task duration overwrote accepted snapshot");
     await click("Chấp nhận lịch");
-    await waitFor(() => find(".tour-welcome-card.is-complete")?.textContent.includes("Hoàn thành 6/6 bước"),
+    await waitFor(() => find(".tour-welcome-card.is-complete")?.textContent.includes("Hoàn thành 3/3 bước"),
       "Accepting the new schedule did not complete the tour");
     await click("Bắt đầu làm việc");
     await waitFor(() => !proposal() && find("#schedule-comparison")?.textContent.includes("Bạn đang xem lịch sử"), "Historical notice missing");
