@@ -713,3 +713,85 @@ export function computePopoverPlacement(
     arrowTop: null,
   };
 }
+
+export interface ScrollRevealInput {
+  target: RectBox;
+  container: { top: number; bottom: number };
+  popover?: RectBox | null;
+  padding?: number;
+}
+
+export function computeRevealScrollDelta({
+  target,
+  container,
+  popover = null,
+  padding = 12,
+}: ScrollRevealInput): number {
+  const safeTop = container.top + padding;
+  const safeBottom = container.bottom - padding;
+  const safeHeight = safeBottom - safeTop;
+  if (safeHeight <= 0) return 0;
+
+  let bandTop = safeTop;
+  let bandBottom = safeBottom;
+
+  if (popover) {
+    const horizOverlap =
+      Math.min(target.left + target.width, popover.left + popover.width) -
+      Math.max(target.left, popover.left);
+    if (horizOverlap > 16) {
+      const aboveTop = safeTop;
+      const aboveBottom = Math.min(safeBottom, popover.top - padding);
+      const spaceAbove = Math.max(0, aboveBottom - aboveTop);
+
+      const belowTop = Math.max(safeTop, popover.top + popover.height + padding);
+      const belowBottom = safeBottom;
+      const spaceBelow = Math.max(0, belowBottom - belowTop);
+
+      if (spaceAbove >= target.height && spaceBelow >= target.height) {
+        const targetCenter = target.top + target.height / 2;
+        const aboveMid = (aboveTop + aboveBottom) / 2;
+        const belowMid = (belowTop + belowBottom) / 2;
+        if (Math.abs(targetCenter - aboveMid) <= Math.abs(targetCenter - belowMid)) {
+          bandTop = aboveTop;
+          bandBottom = aboveBottom;
+        } else {
+          bandTop = belowTop;
+          bandBottom = belowBottom;
+        }
+      } else if (spaceBelow >= target.height) {
+        bandTop = belowTop;
+        bandBottom = belowBottom;
+      } else if (spaceAbove >= target.height) {
+        bandTop = aboveTop;
+        bandBottom = aboveBottom;
+      } else if (Math.max(spaceAbove, spaceBelow) >= Math.min(target.height, 88)) {
+        if (spaceBelow >= spaceAbove) {
+          bandTop = belowTop;
+          bandBottom = belowBottom;
+        } else {
+          bandTop = aboveTop;
+          bandBottom = aboveBottom;
+        }
+      }
+    }
+  }
+
+  const bandHeight = bandBottom - bandTop;
+  if (bandHeight <= 0) return 0;
+
+  if (target.height <= bandHeight) {
+    if (target.top >= bandTop && target.top + target.height <= bandBottom) {
+      return 0;
+    }
+    const desiredTop = bandTop + (bandHeight - target.height) / 2;
+    return Math.round(target.top - desiredTop);
+  }
+
+  const fillsBand = target.top <= bandTop + 16 && target.top + target.height >= bandBottom - 16;
+  const startsNearTop = target.top >= bandTop && target.top <= bandTop + Math.min(80, bandHeight * 0.25);
+  if (fillsBand || startsNearTop) {
+    return 0;
+  }
+  return Math.round(target.top - bandTop);
+}

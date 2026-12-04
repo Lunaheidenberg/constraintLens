@@ -11,6 +11,7 @@ import {
 import {
   computeAutoAdvance,
   computePopoverPlacement,
+  computeRevealScrollDelta,
   computeSpotlightRect,
   evaluateStepGuard,
   getTourSteps,
@@ -437,4 +438,67 @@ test("computePopoverPlacement positions below, flips top near bottom, and center
   );
   assert.equal(tightPlacement.side, "right");
   assert.equal(tightPlacement.left, 1280 - sideSize.width - 12);
+});
+
+test("computeRevealScrollDelta scrolls off-screen and popover-obstructed option targets into the visible band", () => {
+  const container = { top: 104, bottom: 720 };
+
+  // 1. Target comfortably visible with no popover overlap -> no scroll
+  assert.equal(
+    computeRevealScrollDelta({
+      target: { top: 260, left: 100, width: 500, height: 120 },
+      container,
+      popover: null,
+    }),
+    0,
+  );
+
+  // 2. Target below small viewport while popover sits in top half -> scroll down into band below popover
+  const topPopover = { top: 160, left: 320, width: 316, height: 220 };
+  const scrollDown = computeRevealScrollDelta({
+    target: { top: 860, left: 220, width: 640, height: 80 },
+    container,
+    popover: topPopover,
+  });
+  assert.ok(scrollDown > 0, `Expected positive scroll delta, got ${scrollDown}`);
+  const afterDownTop = 860 - scrollDown;
+  assert.ok(afterDownTop >= topPopover.top + topPopover.height + 12);
+  assert.ok(afterDownTop + 80 <= container.bottom - 12);
+
+  // 3. Target hidden behind sticky topbar -> negative scroll delta to reveal below topbar
+  const scrollUp = computeRevealScrollDelta({
+    target: { top: 40, left: 120, width: 500, height: 60 },
+    container,
+    popover: null,
+  });
+  assert.ok(scrollUp < 0, `Expected negative scroll delta, got ${scrollUp}`);
+  assert.ok(40 - scrollUp >= container.top + 12);
+
+  // 4. Popover sits near bottom -> scroll target into clear band above popover
+  const bottomPopover = { top: 440, left: 300, width: 316, height: 260 };
+  const revealAbove = computeRevealScrollDelta({
+    target: { top: 470, left: 200, width: 500, height: 90 },
+    container,
+    popover: bottomPopover,
+  });
+  assert.ok(revealAbove > 0, `Expected scroll to lift target above bottom popover, got ${revealAbove}`);
+  const afterAboveTop = 470 - revealAbove;
+  assert.ok(afterAboveTop >= container.top + 12);
+  assert.ok(afterAboveTop + 90 <= bottomPopover.top - 12);
+
+  // 5. Tall target taller than visible band -> align top near safeTop when off-screen, 0 once filling band
+  const tallOffscreen = computeRevealScrollDelta({
+    target: { top: 760, left: 80, width: 900, height: 780 },
+    container,
+    popover: null,
+  });
+  assert.equal(tallOffscreen, 760 - (container.top + 12));
+  assert.equal(
+    computeRevealScrollDelta({
+      target: { top: container.top + 12, left: 80, width: 900, height: 780 },
+      container,
+      popover: null,
+    }),
+    0,
+  );
 });

@@ -4,6 +4,7 @@ import { QuickStartIcon } from "./PastelIcons";
 import {
   computeAutoAdvance,
   computePopoverPlacement,
+  computeRevealScrollDelta,
   computeSpotlightRect,
   evaluateStepGuard,
   getTourSteps,
@@ -13,6 +14,55 @@ import {
   type TourPhase,
   type TourProgressSignals,
 } from "./onboarding";
+
+function findScrollContainer(el: HTMLElement): HTMLElement | null {
+  let node = el.parentElement;
+  while (node && node !== document.body && node !== document.documentElement) {
+    const style = window.getComputedStyle(node);
+    const overflowY = style.overflowY;
+    if ((overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay") && node.scrollHeight > node.clientHeight + 2) {
+      return node;
+    }
+    node = node.parentElement;
+  }
+  return null;
+}
+
+function scrollTargetIntoView(el: HTMLElement, popoverRect: RectBox | null): boolean {
+  const scrollContainer = findScrollContainer(el);
+  if (!scrollContainer && el.closest(".setup-modal-backdrop, dialog")) {
+    return false;
+  }
+  let container: { top: number; bottom: number };
+  if (scrollContainer) {
+    const cRect = scrollContainer.getBoundingClientRect();
+    container = {
+      top: Math.max(0, cRect.top),
+      bottom: Math.min(window.innerHeight, cRect.bottom),
+    };
+  } else {
+    const topbar = document.querySelector<HTMLElement>(".project-bar");
+    const topbarBottom = topbar ? Math.max(0, topbar.getBoundingClientRect().bottom) : 0;
+    container = { top: topbarBottom, bottom: window.innerHeight };
+  }
+  const rect = el.getBoundingClientRect();
+  const delta = computeRevealScrollDelta({
+    target: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
+    container,
+    popover: popoverRect,
+  });
+  if (Math.abs(delta) <= 4) {
+    return false;
+  }
+  const reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  const behavior: ScrollBehavior = reducedMotion ? "auto" : "smooth";
+  if (scrollContainer) {
+    scrollContainer.scrollBy({ top: delta, behavior });
+  } else {
+    window.scrollBy({ top: delta, behavior });
+  }
+  return true;
+}
 
 function findVisibleTarget(selector: string | undefined): HTMLElement | null {
   if (!selector) return null;
@@ -89,15 +139,19 @@ export function OnboardingTour({
   const focusTarget = focusedSelector === fixSelector ? focusedSelector : undefined;
   const prevSignalsRef = useRef<TourProgressSignals>(signals);
   const popoverRef = useRef<HTMLElement>(null);
+  const lastScrolledTargetRef = useRef<HTMLElement | null>(null);
   const [spotlight, setSpotlight] = useState<RectBox | null>(null);
   const [popoverAnchor, setPopoverAnchor] = useState<RectBox | null>(null);
   const [hoveredPathIndex, setHoveredPathIndex] = useState<number | null>(null);
+  const [selectedPathIndex, setSelectedPathIndex] = useState<number | null>(null);
+  const [frozenPlacement, setFrozenPlacement] = useState<PopoverPlacement | null>(null);
   const [isTargetingOption, setIsTargetingOption] = useState(false);
   const [usingFallback, setUsingFallback] = useState(false);
   const [popoverSize, setPopoverSize] = useState<{ width: number; height: number }>({ width: 356, height: 240 });
   const [nudged, setNudged] = useState(false);
   const nudgeTimerRef = useRef<number | null>(null);
-  const hoveredPath = !showingAcceptance && hoveredPathIndex !== null ? step.paths?.[hoveredPathIndex] : undefined;
+  const activePathIndex = !showingAcceptance ? (hoveredPathIndex ?? selectedPathIndex) : null;
+  const activePath = activePathIndex !== null ? step.paths?.[activePathIndex] : undefined;
 
   function triggerLensNudge() {
     if (nudgeTimerRef.current !== null) {
@@ -118,7 +172,16 @@ export function OnboardingTour({
 
   useEffect(() => {
     setHoveredPathIndex(null);
-  }, [tourId, stepIndex, phase, paused, showingAcceptance]);
+    setSelectedPathIndex(null);
+    setFrozenPlacement(null);
+    lastScrolledTargetRef.current = null;
+  }, [tourId, stepIndex, phase, paused, showingAcceptance, focusTarget]);
+
+  useEffect(() => {
+    const handleWindowResize = () => setFrozenPlacement(null);
+    window.addEventListener("resize", handleWindowResize);
+    return () => window.removeEventListener("resize", handleWindowResize);
+  }, []);
 
   useEffect(() => {
     if (phase === "active" && !paused) return;
@@ -181,6 +244,7 @@ export function OnboardingTour({
       setPopoverAnchor(null);
       setIsTargetingOption(false);
       setUsingFallback(false);
+      lastScrolledTargetRef.current = null;
       return;
     }
 
@@ -206,8 +270,8 @@ export function OnboardingTour({
       const basePrimary = findVisibleTarget(acceptanceTarget ?? focusTarget) ?? findVisibleTarget(step.selector);
       const baseFallback = !basePrimary ? findVisibleTarget(step.fallbackSelector) : null;
       const baseTarget = basePrimary ?? baseFallback;
-      const hoverTarget = hoveredPath
-        ? (findVisibleTarget(hoveredPath.selector) ?? findVisibleTarget(hoveredPath.fallbackSelector))
+      const hoverTarget = activePath
+        ? (findVisibleTarget(activePath.selector) ?? findVisibleTarget(activePath.fallbackSelector))
         : null;
       const target = hoverTarget ?? baseTarget;
       const targeting = Boolean(hoverTarget);
@@ -216,8 +280,9 @@ export function OnboardingTour({
       observeTargetChain(target);
 
       const viewportBox = { width: window.innerWidth, height: window.innerHeight };
-      if (baseTarget) {
-        const bRect = baseTarget.getBoundingClientRect();
+      const anchorSource = selectedPathIndex !== null && hoveredPathIndex === null && target ? target : baseTarget;
+      if (anchorSource) {
+        const bRect = anchorSource.getBoundingClientRect();
         const bBox = computeSpotlightRect(
           { top: bRect.top, left: bRect.left, width: bRect.width, height: bRect.height },
           viewportBox,
@@ -260,13 +325,17 @@ export function OnboardingTour({
     observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => trackFor(320)) : null;
 
     const { target: targetEl, targeting } = measure();
-    if (targetEl && !targeting) {
-      const reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-      targetEl.scrollIntoView({
-        behavior: reducedMotion ? "auto" : "smooth",
-        block: "center",
-        inline: "nearest",
-      });
+    let scrolled = false;
+    if (targetEl && targetEl !== lastScrolledTargetRef.current) {
+      lastScrolledTargetRef.current = targetEl;
+      let popoverRect: RectBox | null = null;
+      if (targeting && popoverRef.current) {
+        const pRect = popoverRef.current.getBoundingClientRect();
+        if (pRect.width > 0 && pRect.height > 0) {
+          popoverRect = { top: pRect.top, left: pRect.left, width: pRect.width, height: pRect.height };
+        }
+      }
+      scrolled = scrollTargetIntoView(targetEl, popoverRect);
     }
 
     if (popoverRef.current) {
@@ -276,7 +345,7 @@ export function OnboardingTour({
       }
     }
 
-    trackFor(560);
+    trackFor(scrolled ? 760 : 560);
 
     const handleMotionEnd = () => trackFor(180);
     window.addEventListener("scroll", measure, true);
@@ -309,8 +378,10 @@ export function OnboardingTour({
     step.fallbackSelector,
     focusTarget,
     acceptanceTarget,
-    hoveredPath?.selector,
-    hoveredPath?.fallbackSelector,
+    activePath?.selector,
+    activePath?.fallbackSelector,
+    selectedPathIndex,
+    hoveredPathIndex,
   ]);
 
   useLayoutEffect(() => {
@@ -423,8 +494,18 @@ export function OnboardingTour({
   const viewport = typeof window !== "undefined"
     ? { width: window.innerWidth, height: window.innerHeight }
     : { width: 1280, height: 800 };
-  const placement: PopoverPlacement = computePopoverPlacement(popoverAnchor ?? spotlight, viewport, popoverSize);
+  const livePlacement: PopoverPlacement = computePopoverPlacement(popoverAnchor ?? spotlight, viewport, popoverSize);
+  const placement: PopoverPlacement = frozenPlacement ?? livePlacement;
   const title = showingAcceptance ? "Chấp nhận lịch" : step.title;
+
+  function beginOptionPreview(idx: number) {
+    setFrozenPlacement((prev) => prev ?? livePlacement);
+    setHoveredPathIndex(idx);
+  }
+
+  function toggleOptionLock(idx: number) {
+    setSelectedPathIndex((prev) => (prev === idx ? null : idx));
+  }
 
   function goToStep(nextIndex: number) {
     const targetStep = steps[nextIndex];
@@ -513,6 +594,10 @@ export function OnboardingTour({
         aria-label={title}
         tabIndex={showingAcceptance ? -1 : undefined}
         style={{ top: placement.top, left: placement.left }}
+        onPointerLeave={() => {
+          setHoveredPathIndex(null);
+          setFrozenPlacement(null);
+        }}
       >
         {(placement.side === "bottom" || placement.side === "top") && placement.arrowLeft !== null && (
           <span
@@ -547,16 +632,25 @@ export function OnboardingTour({
           <ul className="tour-paths" onMouseLeave={() => setHoveredPathIndex(null)}>
             {step.paths.map((option, idx) => {
               const interactive = Boolean(option.selector);
-              const targetingThis = hoveredPathIndex === idx && isTargetingOption;
+              const isLockedOption = selectedPathIndex === idx;
+              const targetingThis = activePathIndex === idx && isTargetingOption;
               return (
                 <li
                   key={option.label}
                   tabIndex={interactive ? 0 : undefined}
-                  className={`tour-path-item ${option.primary ? "is-primary" : ""} ${interactive ? "is-interactive" : ""} ${targetingThis ? "is-targeting" : ""}`}
-                  onMouseEnter={interactive ? () => setHoveredPathIndex(idx) : undefined}
-                  onMouseLeave={interactive ? () => setHoveredPathIndex((prev) => (prev === idx ? null : prev)) : undefined}
-                  onFocus={interactive ? () => setHoveredPathIndex(idx) : undefined}
+                  aria-pressed={interactive ? isLockedOption : undefined}
+                  title={interactive ? "Di chuột để cuộn tới mục tiêu · Bấm để khóa khung vào mục này" : undefined}
+                  className={`tour-path-item ${option.primary ? "is-primary" : ""} ${interactive ? "is-interactive" : ""} ${targetingThis ? "is-targeting" : ""} ${isLockedOption ? "is-locked-option" : ""}`}
+                  onMouseEnter={interactive ? () => beginOptionPreview(idx) : () => setHoveredPathIndex(null)}
+                  onFocus={interactive ? () => beginOptionPreview(idx) : undefined}
                   onBlur={interactive ? () => setHoveredPathIndex((prev) => (prev === idx ? null : prev)) : undefined}
+                  onClick={interactive ? () => toggleOptionLock(idx) : undefined}
+                  onKeyDown={interactive ? (event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      toggleOptionLock(idx);
+                    }
+                  } : undefined}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="tour-path-title">{option.label}</span>

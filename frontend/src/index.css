@@ -1702,10 +1702,14 @@
   }
   .tour-path-item.is-interactive:hover,
   .tour-path-item.is-interactive:focus-visible,
-  .tour-path-item.is-targeting {
+  .tour-path-item.is-targeting,
+  .tour-path-item.is-locked-option {
     border-color: var(--accent);
     background: var(--accent-soft);
     outline: none;
+  }
+  .tour-path-item.is-locked-option {
+    box-shadow: 0 0 0 1px var(--accent);
   }
   .tour-path-title { font-weight: 600; color: var(--text); }
   .tour-path-crosshair {
