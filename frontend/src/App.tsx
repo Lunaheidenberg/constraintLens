@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ChangeEvent, type ComponentType, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import {
-  ArrowDown, ArrowRight, Check, ChevronDown, ChevronUp,
-  Download, ExternalLink, Eye, EyeOff, Info, KeyRound, LoaderCircle, Lock, Moon, Pencil, Play, Plus,
-  RefreshCw, ShieldCheck, Sun, Upload, X,
+  ArrowDown, ArrowRight, CalendarDays, Check, ChevronDown, ChevronUp,
+  Download, ExternalLink, Eye, EyeOff, Flag, Info, KeyRound, ListChecks, LoaderCircle, Lock, Moon, Pencil, Play, Plus,
+  RefreshCw, ShieldCheck, Sun, Upload, Users, X,
 } from "lucide-react";
 import {
   CalendarSectionIcon, CompassTourIcon, GanttSectionIcon, HelpSectionIcon, KanbanSectionIcon,
@@ -1599,20 +1599,20 @@ export default function App() {
                 </div>
               </div>
               <dl className="setup-summary-strip">
-                <div className="setup-summary-item">
-                  <dt>Thành viên</dt>
+                <div className="setup-summary-item" data-stat="members">
+                  <dt><Users size={14} aria-hidden="true" className="setup-summary-icon" /> Thành viên</dt>
                   <dd className="tabular-nums">{members.length > 0 ? `${members.length} người` : "Chưa thêm"}</dd>
                 </div>
-                <div className="setup-summary-item">
-                  <dt>Ngày bắt đầu</dt>
+                <div className="setup-summary-item" data-stat="start">
+                  <dt><CalendarDays size={14} aria-hidden="true" className="setup-summary-icon" /> Ngày bắt đầu</dt>
                   <dd className="tabular-nums">{calendar.project_start_date ? formatDate(calendar.project_start_date) : "Chưa đặt"}</dd>
                 </div>
-                <div className="setup-summary-item">
-                  <dt>Hạn chót</dt>
+                <div className="setup-summary-item" data-stat="deadline">
+                  <dt><Flag size={14} aria-hidden="true" className="setup-summary-icon" /> Hạn chót</dt>
                   <dd className="tabular-nums">{calendar.target_deadline_date ? formatDate(calendar.target_deadline_date) : "Tùy chọn"}</dd>
                 </div>
-                <div className="setup-summary-item">
-                  <dt>Công việc</dt>
+                <div className="setup-summary-item" data-stat="tasks">
+                  <dt><ListChecks size={14} aria-hidden="true" className="setup-summary-icon" /> Công việc</dt>
                   <dd className="tabular-nums">{ir.tasks.length} việc</dd>
                 </div>
               </dl>

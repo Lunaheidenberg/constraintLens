@@ -51,6 +51,8 @@
     --card-4-bg: #182e26; --card-4-border: #2f6b56; --card-4-ink: #e8fbf3; --card-4-muted: #9fd8c0; --card-4-tag-bg: rgb(255 255 255 / 0.08); --card-4-avatar-bg: #26996e; --card-4-avatar-ink: #ffffff;
     --card-5-bg: #182940; --card-5-border: #385f94; --card-5-ink: #eaf3ff; --card-5-muted: #a6c7f5; --card-5-tag-bg: rgb(255 255 255 / 0.08); --card-5-avatar-bg: #3b82f6; --card-5-avatar-ink: #ffffff;
     --quickstart-grad: linear-gradient(180deg, #19202b 0%, var(--panel) 100%);
+    --setup-hero-bg: linear-gradient(135deg, rgb(99 102 241 / 0.13) 0%, rgb(56 189 248 / 0.07) 52%, var(--panel) 100%);
+    --setup-hero-border: rgb(129 140 248 / 0.3);
     --table-hover: rgb(255 255 255 / 0.025);
     --shadow-panel: none;
     --shadow-popover: 0 12px 28px rgb(0 0 0 / 0.45);
@@ -142,6 +144,8 @@
     --card-4-bg: #ffffff; --card-4-border: #55b990; --card-4-ink: #111827; --card-4-muted: #6b7280; --card-4-tag-bg: #eaf8f2; --card-4-avatar-bg: #e7f7f0; --card-4-avatar-ink: #0f7a53;
     --card-5-bg: #ffffff; --card-5-border: #6ba0e8; --card-5-ink: #111827; --card-5-muted: #6b7280; --card-5-tag-bg: #edf4fe; --card-5-avatar-bg: #ebf3fe; --card-5-avatar-ink: #1d5bbf;
     --quickstart-grad: linear-gradient(180deg, #f7f8fa 0%, #ffffff 100%);
+    --setup-hero-bg: linear-gradient(135deg, rgb(79 70 229 / 0.065) 0%, rgb(14 165 233 / 0.045) 52%, var(--panel) 100%);
+    --setup-hero-border: rgb(99 102 241 / 0.24);
     --table-hover: rgb(15 23 42 / 0.03);
     --shadow-panel: 0 1px 2px rgb(15 23 42 / 0.04);
     --shadow-popover: 0 12px 28px rgb(15 23 42 / 0.14);
@@ -390,9 +394,9 @@
   .setup-view .page-heading { padding-bottom: 1.25rem; }
   .setup-view .page-heading.setup-hero-card {
     padding: 1.25rem 1.35rem;
-    border: 1px solid var(--line);
+    border: 1px solid var(--setup-hero-border);
     border-radius: var(--radius);
-    background: var(--panel);
+    background: var(--setup-hero-bg);
     box-shadow: var(--shadow-card, 0 1px 3px rgb(15 23 42 / 0.06));
   }
   .button.setup-hero-cta {
@@ -401,7 +405,16 @@
     font-size: 0.9375rem;
     font-weight: 650;
     border-radius: 0.625rem;
-    box-shadow: 0 4px 12px -2px rgb(15 23 42 / 0.16);
+    box-shadow: 0 6px 16px -4px rgb(79 70 229 / 0.34);
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  }
+  .button.setup-hero-cta:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px -4px rgb(79 70 229 / 0.42);
+  }
+  :root[data-theme="light"] .button.setup-hero-cta {
+    --accent-fill: #4f46e5;
+    --accent-hover: #4338ca;
   }
   .workspace-setup-gate {
     display: flex;
@@ -460,13 +473,22 @@
     gap: 0.625rem;
   }
   .setup-summary-item {
-    padding: 0.65rem 0.75rem;
+    padding: 0.7rem 0.85rem;
     border: 1px solid var(--line);
+    border-left: 3px solid var(--stat-accent, var(--line-strong));
     border-radius: var(--control-radius);
     background: var(--inset);
   }
-  .setup-summary-item dt { font-size: 0.75rem; color: var(--muted); }
-  .setup-summary-item dd { margin-top: 0.15rem; font-size: 0.875rem; font-weight: 600; color: var(--text); }
+  .setup-summary-item dt {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 550;
+    color: var(--muted);
+  }
+  .setup-summary-icon { flex: none; color: var(--stat-accent, var(--muted)); }
+  .setup-summary-item dd { margin-top: 0.25rem; font-size: 0.9375rem; font-weight: 650; color: var(--text); }
   .setup-stepper {
     display: flex;
     flex-wrap: wrap;
@@ -2103,6 +2125,16 @@
   outline-color: #f43f5e;
   box-shadow: 0 8px 20px -6px rgb(244 63 94 / 0.35);
 }
+
+.setup-summary-item[data-stat="members"] { --stat-accent: #38bdf8; }
+.setup-summary-item[data-stat="start"] { --stat-accent: #34d399; }
+.setup-summary-item[data-stat="deadline"] { --stat-accent: #fbbf24; }
+.setup-summary-item[data-stat="tasks"] { --stat-accent: #818cf8; }
+
+:root[data-theme="light"] .setup-summary-item[data-stat="members"] { --stat-accent: #0284c7; }
+:root[data-theme="light"] .setup-summary-item[data-stat="start"] { --stat-accent: #059669; }
+:root[data-theme="light"] .setup-summary-item[data-stat="deadline"] { --stat-accent: #d97706; }
+:root[data-theme="light"] .setup-summary-item[data-stat="tasks"] { --stat-accent: #4f46e5; }
 
 @keyframes busy-spin { to { transform: rotate(360deg); } }
 
