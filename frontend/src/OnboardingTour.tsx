@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type SyntheticEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, X } from "lucide-react";
 import { QuickStartIcon } from "./PastelIcons";
 import {
@@ -14,30 +14,22 @@ import {
   type TourProgressSignals,
 } from "./onboarding";
 
-function AnimatedLens() {
+function OpticalReticle() {
   return (
-    <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+    <svg width="60" height="60" viewBox="0 0 64 64" fill="none" aria-hidden="true">
       <defs>
-        <linearGradient id="tour-lens-rim" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#4338ca" />
-          <stop offset="55%" stopColor="#2563eb" />
-          <stop offset="100%" stopColor="#0284c7" />
+        <linearGradient id="tour-reticle-grad" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#6366f1" stopOpacity="0.9" />
+          <stop offset="55%" stopColor="#38bdf8" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#6ee7b7" stopOpacity="0.9" />
         </linearGradient>
-        <radialGradient id="tour-lens-glass" cx="38%" cy="34%" r="68%">
-          <stop offset="0%" stopColor="rgba(255,255,255,0.38)" />
-          <stop offset="58%" stopColor="rgba(110,231,183,0.16)" />
-          <stop offset="100%" stopColor="rgba(37,99,235,0.10)" />
-        </radialGradient>
       </defs>
-      <line x1="29.4" y1="29.4" x2="33.0" y2="33.0" stroke="#94a3b8" strokeWidth="3.6" strokeLinecap="round" />
-      <line x1="32.6" y1="32.6" x2="42.2" y2="42.2" stroke="url(#tour-lens-rim)" strokeWidth="6" strokeLinecap="round" />
-      <line x1="33.2" y1="33.2" x2="40.8" y2="40.8" stroke="rgba(255,255,255,0.45)" strokeWidth="1.4" strokeLinecap="round" />
-      <circle cx="20" cy="20" r="12.5" fill="url(#tour-lens-glass)" stroke="url(#tour-lens-rim)" strokeWidth="3.4" />
-      <circle cx="20" cy="20" r="10.4" stroke="rgba(255,255,255,0.75)" strokeWidth="1.1" />
-      <path d="M 12.6 15.8 A 8.4 8.4 0 0 1 19.6 11.4" stroke="#ffffff" strokeWidth="1.9" strokeLinecap="round" />
-      <g className="tour-lens-glint">
-        <path d="M 14 9.6 L 14.7 11.3 L 16.4 12 L 14.7 12.7 L 14 14.4 L 13.3 12.7 L 11.6 12 L 13.3 11.3 Z" fill="#6ee7b7" />
-      </g>
+      <circle cx="32" cy="32" r="24" stroke="url(#tour-reticle-grad)" strokeWidth="1.5" />
+      <circle cx="32" cy="32" r="16" stroke="rgba(110, 231, 183, 0.72)" strokeWidth="1" strokeDasharray="4 4" />
+      <line x1="32" y1="4" x2="32" y2="11" stroke="#6ee7b7" strokeWidth="1.5" strokeLinecap="round" />
+      <line x1="32" y1="53" x2="32" y2="60" stroke="#6ee7b7" strokeWidth="1.5" strokeLinecap="round" />
+      <line x1="4" y1="32" x2="11" y2="32" stroke="#6ee7b7" strokeWidth="1.5" strokeLinecap="round" />
+      <line x1="53" y1="32" x2="60" y2="32" stroke="#6ee7b7" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -443,11 +435,6 @@ export function OnboardingTour({
     setFocusedSelector(fixSelector);
   }
 
-  const scanX = spotlight ? -Math.round(Math.min(Math.max(spotlight.width * 0.52, 52), 220)) : 0;
-  const scanY = spotlight
-    ? Math.round(Math.min(Math.max(spotlight.height * 0.34, 24), 96)) * (spotlight.top < 24 ? -1 : 1)
-    : 0;
-
   return (
     <>
       {spotlight ? (
@@ -491,17 +478,9 @@ export function OnboardingTour({
             }}
           >
             <span className="tour-lens-surface" aria-hidden="true">
-              <span key={`${tourId}-${step.id}-${showingAcceptance}-${lensNudgeKey}`} className="tour-lens-sheen" />
-            </span>
-            <span
-              className={`tour-lens-dock ${spotlight.top < 24 ? "is-bottom" : ""} ${spotlight.left + spotlight.width > viewport.width - 24 ? "is-inside-right" : ""}`}
-              style={{ "--lens-scan-x": `${scanX}px`, "--lens-scan-y": `${scanY}px` } as CSSProperties}
-              aria-hidden="true"
-            >
-              <span key={`lens-${tourId}-${step.id}-${showingAcceptance}`} className="tour-lens-mover">
-                <span className="tour-lens-float">
-                  <AnimatedLens />
-                </span>
+              <span key={`sheen-${tourId}-${step.id}-${showingAcceptance}-${lensNudgeKey}`} className="tour-lens-sheen" />
+              <span key={`reticle-${tourId}-${step.id}-${showingAcceptance}-${lensNudgeKey}`} className="tour-lens-reticle">
+                <OpticalReticle />
               </span>
             </span>
           </div>

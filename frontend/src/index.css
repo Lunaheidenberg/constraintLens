@@ -1502,15 +1502,6 @@
   .tour-spotlight-ring.is-nudged {
     animation: tour-lens-nudge 420ms ease;
   }
-  .tour-spotlight-ring::after {
-    content: "";
-    position: absolute;
-    inset: -6px;
-    border-radius: 14px;
-    border: 2px solid var(--accent);
-    opacity: 0;
-    animation: tour-pulse 1.9s ease-out infinite;
-  }
   .tour-lens-surface {
     position: absolute;
     inset: 0;
@@ -1522,46 +1513,18 @@
     position: absolute;
     inset: -10% auto -10% 0;
     width: 42%;
+    opacity: 0;
     background: linear-gradient(90deg, transparent, rgb(110 231 183 / 0.22), rgb(255 255 255 / 0.34), transparent);
-    animation: tour-lens-sheen 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: tour-lens-sheen 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
-  .tour-lens-dock {
+  .tour-lens-reticle {
     position: absolute;
-    top: -22px;
-    right: -22px;
-    width: 48px;
-    height: 48px;
-    pointer-events: none;
-    z-index: 2;
-  }
-  .tour-lens-dock.is-bottom {
-    top: auto;
-    bottom: -22px;
-  }
-  .tour-lens-dock.is-inside-right {
-    right: 4px;
-  }
-  .tour-lens-mover {
-    display: block;
-    width: 100%;
-    height: 100%;
-    will-change: transform, opacity;
-    animation: tour-lens-inspect 960ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-  .tour-lens-float {
-    display: inline-grid;
+    inset: 0;
+    display: grid;
     place-items: center;
-    width: 100%;
-    height: 100%;
-    filter: drop-shadow(0 8px 16px rgb(37 99 235 / 0.34));
-    animation: tour-lens-idle 3.6s ease-in-out 1s infinite;
-  }
-  .tour-lens-glint {
-    transform-origin: 14px 12px;
-    animation: tour-lens-glint 2.6s ease-in-out infinite;
-  }
-  .tour-spotlight-ring.is-nudged .tour-lens-float {
-    animation: tour-lens-wiggle 440ms ease;
+    pointer-events: none;
+    opacity: 0;
+    animation: tour-lens-focus 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
   .tour-popover.is-nudged {
     animation: tour-lens-nudge 420ms ease;
@@ -1719,11 +1682,14 @@
       transition: none;
     }
     .busy-icon, .result-enter, .recovery-assistant,
-    .tour-welcome-card, .tour-spotlight-ring::after,
-    .tour-lens-sheen, .tour-lens-mover, .tour-lens-float, .tour-lens-glint, .tour-spotlight-ring.is-nudged, .tour-spotlight-ring.is-nudged .tour-lens-float, .tour-popover.is-nudged,
+    .tour-welcome-card,
+    .tour-lens-sheen, .tour-lens-reticle, .tour-spotlight-ring.is-nudged, .tour-popover.is-nudged,
     .setup-modal-backdrop, .setup-modal, .setup-stage-enter, .setup-pane-enter,
     .task-dialog[open], .ai-settings-dialog[open], .guide-dialog[open], .calendar-dialog[open] {
       animation: none;
+    }
+    .tour-lens-sheen, .tour-lens-reticle {
+      opacity: 0;
     }
     .theme-transitioning, .theme-transitioning * {
       transition: none !important;
@@ -2061,51 +2027,17 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-@keyframes tour-pulse {
-  0% { opacity: 0.65; transform: scale(0.98); }
-  75% { opacity: 0; transform: scale(1.06); }
-  100% { opacity: 0; transform: scale(1.06); }
-}
-
 @keyframes tour-lens-sheen {
   0% { opacity: 0; transform: translateX(-140%) skewX(-24deg); }
   35% { opacity: 0.42; }
   100% { opacity: 0; transform: translateX(240%) skewX(-24deg); }
 }
 
-@keyframes tour-lens-inspect {
-  0% {
-    opacity: 0;
-    transform: translate3d(var(--lens-scan-x, -110px), var(--lens-scan-y, 38px), 0) scale(1.18) rotate(-18deg);
-  }
-  18% {
-    opacity: 1;
-  }
-  62% {
-    opacity: 1;
-    transform: translate3d(calc(var(--lens-scan-x, -110px) * 0.32), calc(var(--lens-scan-y, 38px) * 0.14), 0) scale(1.1) rotate(8deg);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-  }
-}
-
-@keyframes tour-lens-idle {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-3px) rotate(-4deg); }
-}
-
-@keyframes tour-lens-glint {
-  0%, 100% { opacity: 0.45; transform: scale(0.88); }
-  50% { opacity: 1; transform: scale(1.15); }
-}
-
-@keyframes tour-lens-wiggle {
-  0%, 100% { transform: rotate(0deg) scale(1); }
-  25% { transform: rotate(-14deg) scale(1.1); }
-  55% { transform: rotate(10deg) scale(1.08); }
-  80% { transform: rotate(-5deg) scale(1.02); }
+@keyframes tour-lens-focus {
+  0% { opacity: 0; transform: scale(1.48) rotate(-18deg); }
+  28% { opacity: 0.9; transform: scale(0.96) rotate(4deg); }
+  58% { opacity: 0.72; transform: scale(1.02) rotate(0deg); }
+  100% { opacity: 0; transform: scale(0.86) rotate(0deg); }
 }
 
 @keyframes tour-lens-nudge {
