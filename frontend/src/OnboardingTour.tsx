@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type SyntheticEvent } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, X } from "lucide-react";
 import { QuickStartIcon } from "./PastelIcons";
 import {
@@ -14,20 +14,30 @@ import {
   type TourProgressSignals,
 } from "./onboarding";
 
-function LensBadge() {
+function AnimatedLens() {
   return (
-    <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
       <defs>
-        <linearGradient id="tour-lens-grad" x1="3" y1="3" x2="29" y2="29" gradientUnits="userSpaceOnUse">
+        <linearGradient id="tour-lens-rim" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#4338ca" />
           <stop offset="55%" stopColor="#2563eb" />
           <stop offset="100%" stopColor="#0284c7" />
         </linearGradient>
+        <radialGradient id="tour-lens-glass" cx="38%" cy="34%" r="68%">
+          <stop offset="0%" stopColor="rgba(255,255,255,0.38)" />
+          <stop offset="58%" stopColor="rgba(110,231,183,0.16)" />
+          <stop offset="100%" stopColor="rgba(37,99,235,0.10)" />
+        </radialGradient>
       </defs>
-      <circle cx="16" cy="16" r="14.5" fill="url(#tour-lens-grad)" stroke="rgba(255,255,255,0.45)" strokeWidth="1.2" />
-      <line x1="18.6" y1="18.6" x2="22.8" y2="22.8" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" />
-      <circle cx="13.8" cy="13.8" r="6.2" fill="rgba(255,255,255,0.18)" stroke="#ffffff" strokeWidth="2.1" />
-      <path d="M 10.2 11.4 A 4.4 4.4 0 0 1 14.5 9.2" stroke="#6ee7b7" strokeWidth="1.5" strokeLinecap="round" />
+      <line x1="29.4" y1="29.4" x2="33.0" y2="33.0" stroke="#94a3b8" strokeWidth="3.6" strokeLinecap="round" />
+      <line x1="32.6" y1="32.6" x2="42.2" y2="42.2" stroke="url(#tour-lens-rim)" strokeWidth="6" strokeLinecap="round" />
+      <line x1="33.2" y1="33.2" x2="40.8" y2="40.8" stroke="rgba(255,255,255,0.45)" strokeWidth="1.4" strokeLinecap="round" />
+      <circle cx="20" cy="20" r="12.5" fill="url(#tour-lens-glass)" stroke="url(#tour-lens-rim)" strokeWidth="3.4" />
+      <circle cx="20" cy="20" r="10.4" stroke="rgba(255,255,255,0.75)" strokeWidth="1.1" />
+      <path d="M 12.6 15.8 A 8.4 8.4 0 0 1 19.6 11.4" stroke="#ffffff" strokeWidth="1.9" strokeLinecap="round" />
+      <g className="tour-lens-glint">
+        <path d="M 14 9.6 L 14.7 11.3 L 16.4 12 L 14.7 12.7 L 14 14.4 L 13.3 12.7 L 11.6 12 L 13.3 11.3 Z" fill="#6ee7b7" />
+      </g>
     </svg>
   );
 }
@@ -433,6 +443,11 @@ export function OnboardingTour({
     setFocusedSelector(fixSelector);
   }
 
+  const scanX = spotlight ? -Math.round(Math.min(Math.max(spotlight.width * 0.52, 52), 220)) : 0;
+  const scanY = spotlight
+    ? Math.round(Math.min(Math.max(spotlight.height * 0.34, 24), 96)) * (spotlight.top < 24 ? -1 : 1)
+    : 0;
+
   return (
     <>
       {spotlight ? (
@@ -479,11 +494,15 @@ export function OnboardingTour({
               <span key={`${tourId}-${step.id}-${showingAcceptance}-${lensNudgeKey}`} className="tour-lens-sheen" />
             </span>
             <span
-              key={`badge-${tourId}-${step.id}-${showingAcceptance}`}
-              className={`tour-lens-badge ${spotlight.top < 20 ? "is-bottom" : ""} ${spotlight.left + spotlight.width > viewport.width - 20 ? "is-inside-right" : ""}`}
+              className={`tour-lens-dock ${spotlight.top < 24 ? "is-bottom" : ""} ${spotlight.left + spotlight.width > viewport.width - 24 ? "is-inside-right" : ""}`}
+              style={{ "--lens-scan-x": `${scanX}px`, "--lens-scan-y": `${scanY}px` } as CSSProperties}
               aria-hidden="true"
             >
-              <LensBadge />
+              <span key={`lens-${tourId}-${step.id}-${showingAcceptance}`} className="tour-lens-mover">
+                <span className="tour-lens-float">
+                  <AnimatedLens />
+                </span>
+              </span>
             </span>
           </div>
         </>

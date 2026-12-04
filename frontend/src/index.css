@@ -1525,27 +1525,44 @@
     background: linear-gradient(90deg, transparent, rgb(110 231 183 / 0.22), rgb(255 255 255 / 0.34), transparent);
     animation: tour-lens-sheen 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
-  .tour-lens-badge {
+  .tour-lens-dock {
     position: absolute;
-    top: -15px;
-    right: -15px;
+    top: -22px;
+    right: -22px;
+    width: 48px;
+    height: 48px;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .tour-lens-dock.is-bottom {
+    top: auto;
+    bottom: -22px;
+  }
+  .tour-lens-dock.is-inside-right {
+    right: 4px;
+  }
+  .tour-lens-mover {
+    display: block;
+    width: 100%;
+    height: 100%;
+    will-change: transform, opacity;
+    animation: tour-lens-inspect 960ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .tour-lens-float {
     display: inline-grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 999px;
-    filter: drop-shadow(0 4px 10px rgb(37 99 235 / 0.38));
-    animation: tour-lens-settle 380ms cubic-bezier(0.22, 1, 0.36, 1);
-    pointer-events: none;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 8px 16px rgb(37 99 235 / 0.34));
+    animation: tour-lens-idle 3.6s ease-in-out 1s infinite;
   }
-  .tour-lens-badge.is-bottom {
-    top: auto;
-    bottom: -15px;
+  .tour-lens-glint {
+    transform-origin: 14px 12px;
+    animation: tour-lens-glint 2.6s ease-in-out infinite;
   }
-  .tour-lens-badge.is-inside-right {
-    right: 6px;
+  .tour-spotlight-ring.is-nudged .tour-lens-float {
+    animation: tour-lens-wiggle 440ms ease;
   }
-  .tour-spotlight-ring.is-nudged .tour-lens-badge,
   .tour-popover.is-nudged {
     animation: tour-lens-nudge 420ms ease;
   }
@@ -1703,7 +1720,7 @@
     }
     .busy-icon, .result-enter, .recovery-assistant,
     .tour-welcome-card, .tour-spotlight-ring::after,
-    .tour-lens-sheen, .tour-lens-badge, .tour-spotlight-ring.is-nudged, .tour-spotlight-ring.is-nudged .tour-lens-badge, .tour-popover.is-nudged,
+    .tour-lens-sheen, .tour-lens-mover, .tour-lens-float, .tour-lens-glint, .tour-spotlight-ring.is-nudged, .tour-spotlight-ring.is-nudged .tour-lens-float, .tour-popover.is-nudged,
     .setup-modal-backdrop, .setup-modal, .setup-stage-enter, .setup-pane-enter,
     .task-dialog[open], .ai-settings-dialog[open], .guide-dialog[open], .calendar-dialog[open] {
       animation: none;
@@ -2056,10 +2073,39 @@
   100% { opacity: 0; transform: translateX(240%) skewX(-24deg); }
 }
 
-@keyframes tour-lens-settle {
-  0% { opacity: 0; transform: scale(0.84) rotate(-14deg); }
-  65% { opacity: 1; transform: scale(1.06) rotate(4deg); }
-  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+@keyframes tour-lens-inspect {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--lens-scan-x, -110px), var(--lens-scan-y, 38px), 0) scale(1.18) rotate(-18deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  62% {
+    opacity: 1;
+    transform: translate3d(calc(var(--lens-scan-x, -110px) * 0.32), calc(var(--lens-scan-y, 38px) * 0.14), 0) scale(1.1) rotate(8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes tour-lens-idle {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(-4deg); }
+}
+
+@keyframes tour-lens-glint {
+  0%, 100% { opacity: 0.45; transform: scale(0.88); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+@keyframes tour-lens-wiggle {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-14deg) scale(1.1); }
+  55% { transform: rotate(10deg) scale(1.08); }
+  80% { transform: rotate(-5deg) scale(1.02); }
 }
 
 @keyframes tour-lens-nudge {
