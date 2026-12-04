@@ -791,6 +791,15 @@
   .empty-state svg { flex: none; }
   .notice.warning { color: var(--warning); background: var(--warning-soft); border-color: var(--warning-border); }
   .notice.error { color: var(--danger); background: var(--danger-soft); border-color: var(--danger-border); }
+  .notice.error.deadline-miss-card {
+    border-left: 3.5px solid var(--overdue-border);
+    padding: 0.85rem 1rem;
+  }
+  .deadline-miss-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
   .notice.success { color: var(--success); background: var(--success-soft); border-color: var(--success-border); }
   .notice-info {
     display: grid;

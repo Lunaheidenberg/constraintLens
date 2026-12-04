@@ -62,7 +62,7 @@ function ComparisonSummary({ comparison, labels }: {
         <div className="notice flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="font-semibold">Hạn mục tiêu {formatDate(deadline.target)}</span>
           <span className="text-zinc-400">{labels.previous} · {deadlineLabel(deadline.previous)}</span>
-          <span className={`badge ${deadline.revised?.status === "late" ? "badge-warning" : deadline.revised ? "badge-success" : ""}`}>
+          <span className={`badge ${deadline.revised?.status === "late" ? "badge-danger" : deadline.revised ? "badge-success" : ""}`}>
             {labels.revised} · {deadlineLabel(deadline.revised)}
           </span>
           {deadline.latenessDelta !== null && <span className="text-zinc-400">

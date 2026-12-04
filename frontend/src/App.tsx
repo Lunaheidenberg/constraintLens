@@ -1294,7 +1294,7 @@ export default function App() {
       <section id="schedule-proposal" tabIndex={-1} className="panel proposal grid-cols-[minmax(0,1fr)] result-enter" aria-labelledby="proposal-heading">
         <div className="section-bar proposal-sticky-bar">
           <div>
-            <span className={`badge ${canAcceptCurrentProposal ? "badge-accent" : "badge-warning"}`}>{canAcceptCurrentProposal ? "Chờ chấp nhận" : "Chưa thể chấp nhận"}</span>
+            <span className={`badge ${canAcceptCurrentProposal ? "badge-accent" : late ? "badge-danger" : "badge-warning"}`}>{canAcceptCurrentProposal ? "Chờ chấp nhận" : "Chưa thể chấp nhận"}</span>
             <h4 id="proposal-heading" className="mt-2 text-base font-semibold">{accepted ? "Lịch mới đề xuất" : "Lịch ban đầu đề xuất"}</h4>
             {accepted && <p className="helper mt-1">Lịch đang áp dụng được giữ đến khi bạn chấp nhận lịch mới.</p>}
           </div>
