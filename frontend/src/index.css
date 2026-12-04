@@ -6,7 +6,9 @@
   :root {
     color-scheme: dark;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-    --canvas: #0b0e14;
+    --canvas: #0d1117;
+    --canvas-dot: rgb(148 163 184 / 0.14);
+    --canvas-dot-size: 20px;
     --rail: #0f131b;
     --topbar-bg: rgb(15 19 27 / 0.88);
     --panel: #131720;
@@ -99,7 +101,9 @@
 
   :root[data-theme="light"] {
     color-scheme: light;
-    --canvas: #f6f7fa;
+    --canvas: #eceff4;
+    --canvas-dot: rgb(15 23 42 / 0.17);
+    --canvas-dot-size: 20px;
     --rail: #ffffff;
     --topbar-bg: rgb(255 255 255 / 0.9);
     --panel: #ffffff;
@@ -147,7 +151,7 @@
     --setup-hero-bg: linear-gradient(135deg, rgb(79 70 229 / 0.065) 0%, rgb(14 165 233 / 0.045) 52%, var(--panel) 100%);
     --setup-hero-border: rgb(99 102 241 / 0.24);
     --table-hover: rgb(15 23 42 / 0.03);
-    --shadow-panel: 0 1px 2px rgb(15 23 42 / 0.04);
+    --shadow-panel: 0 1px 3px rgb(15 23 42 / 0.06), 0 1px 2px rgb(15 23 42 / 0.03);
     --shadow-popover: 0 12px 28px rgb(15 23 42 / 0.14);
     --shadow-drawer: -12px 0 32px rgb(15 23 42 / 0.14);
     --backdrop-strong: rgb(15 23 42 / 0.42);
@@ -186,7 +190,9 @@
   }
 
   body {
-    background: var(--canvas);
+    background-color: var(--canvas);
+    background-image: radial-gradient(var(--canvas-dot) 1.2px, transparent 1.2px);
+    background-size: var(--canvas-dot-size) var(--canvas-dot-size);
     color: var(--text);
     font-family: Inter, "Segoe UI", system-ui, sans-serif;
     font-size: 0.875rem;
@@ -396,7 +402,8 @@
     padding: 1.25rem 1.35rem;
     border: 1px solid var(--setup-hero-border);
     border-radius: var(--radius);
-    background: var(--setup-hero-bg);
+    background-color: var(--panel);
+    background-image: var(--setup-hero-bg);
     box-shadow: var(--shadow-card, 0 1px 3px rgb(15 23 42 / 0.06));
   }
   .button.setup-hero-cta {
