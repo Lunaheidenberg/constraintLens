@@ -85,8 +85,9 @@ export interface RectBox {
 export interface PopoverPlacement {
   top: number;
   left: number;
-  side: "bottom" | "top" | "center";
+  side: "bottom" | "top" | "left" | "right" | "center";
   arrowLeft: number | null;
+  arrowTop?: number | null;
 }
 
 export const SETUP_TOUR_STEPS: readonly TourStep[] = [
@@ -596,6 +597,16 @@ export function computeSpotlightRect(
   };
 }
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(value, max));
+}
+
+function overlapArea(a: RectBox, b: RectBox): number {
+  const x = Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left));
+  const y = Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top));
+  return x * y;
+}
+
 export function computePopoverPlacement(
   spotlight: RectBox | null,
   viewport: { width: number; height: number },
@@ -609,35 +620,95 @@ export function computePopoverPlacement(
       left: Math.max(margin, Math.round((viewport.width - popoverSize.width) / 2)),
       side: "center",
       arrowLeft: null,
+      arrowTop: null,
     };
   }
   const spaceBelow = viewport.height - margin - (spotlight.top + spotlight.height + gap);
   const spaceAbove = spotlight.top - gap - margin;
-  let side: "bottom" | "top";
-  let rawTop: number;
-  if (spaceBelow >= popoverSize.height) {
-    side = "bottom";
-    rawTop = spotlight.top + spotlight.height + gap;
-  } else if (spaceAbove >= popoverSize.height) {
-    side = "top";
-    rawTop = spotlight.top - gap - popoverSize.height;
-  } else if (spaceBelow >= spaceAbove) {
-    side = "bottom";
-    rawTop = spotlight.top + spotlight.height + gap;
-  } else {
-    side = "top";
-    rawTop = spotlight.top - gap - popoverSize.height;
-  }
+  const spaceRight = viewport.width - margin - (spotlight.left + spotlight.width + gap);
+  const spaceLeft = spotlight.left - gap - margin;
+
   const maxTop = Math.max(margin, viewport.height - popoverSize.height - margin);
-  const top = Math.round(Math.max(margin, Math.min(rawTop, maxTop)));
-
-  const centerX = spotlight.left + spotlight.width / 2;
   const maxLeft = Math.max(margin, viewport.width - popoverSize.width - margin);
-  const left = Math.round(Math.max(margin, Math.min(centerX - popoverSize.width / 2, maxLeft)));
+  const centerX = spotlight.left + spotlight.width / 2;
+  const centerY = spotlight.top + spotlight.height / 2;
+  const centeredLeft = Math.round(clamp(centerX - popoverSize.width / 2, margin, maxLeft));
+  const centeredTop = Math.round(clamp(centerY - popoverSize.height / 2, margin, maxTop));
 
-  const arrowMin = 20;
-  const arrowMax = Math.max(arrowMin, popoverSize.width - 20);
-  const arrowLeft = Math.round(Math.max(arrowMin, Math.min(centerX - left, arrowMax)));
+  const arrowMinX = 20;
+  const arrowMaxX = Math.max(arrowMinX, popoverSize.width - 20);
+  const arrowMinY = 20;
+  const arrowMaxY = Math.max(arrowMinY, popoverSize.height - 20);
 
-  return { top, left, side, arrowLeft };
+  if (spaceBelow >= popoverSize.height) {
+    const top = Math.round(clamp(spotlight.top + spotlight.height + gap, margin, maxTop));
+    return {
+      top,
+      left: centeredLeft,
+      side: "bottom",
+      arrowLeft: Math.round(clamp(centerX - centeredLeft, arrowMinX, arrowMaxX)),
+      arrowTop: null,
+    };
+  }
+  if (spaceAbove >= popoverSize.height) {
+    const top = Math.round(clamp(spotlight.top - gap - popoverSize.height, margin, maxTop));
+    return {
+      top,
+      left: centeredLeft,
+      side: "top",
+      arrowLeft: Math.round(clamp(centerX - centeredLeft, arrowMinX, arrowMaxX)),
+      arrowTop: null,
+    };
+  }
+  if (spaceRight >= popoverSize.width) {
+    const left = Math.round(clamp(spotlight.left + spotlight.width + gap, margin, maxLeft));
+    return {
+      top: centeredTop,
+      left,
+      side: "right",
+      arrowLeft: null,
+      arrowTop: Math.round(clamp(centerY - centeredTop, arrowMinY, arrowMaxY)),
+    };
+  }
+  if (spaceLeft >= popoverSize.width) {
+    const left = Math.round(clamp(spotlight.left - gap - popoverSize.width, margin, maxLeft));
+    return {
+      top: centeredTop,
+      left,
+      side: "left",
+      arrowLeft: null,
+      arrowTop: Math.round(clamp(centerY - centeredTop, arrowMinY, arrowMaxY)),
+    };
+  }
+
+  const candidates: Array<{ side: "bottom" | "top" | "left" | "right"; left: number; top: number }> = [
+    { side: "right", left: maxLeft, top: centeredTop },
+    { side: "right", left: maxLeft, top: margin },
+    { side: "right", left: maxLeft, top: maxTop },
+    { side: "left", left: margin, top: centeredTop },
+    { side: "left", left: margin, top: margin },
+    { side: "bottom", left: centeredLeft, top: maxTop },
+    { side: "top", left: centeredLeft, top: margin },
+  ];
+
+  let best = candidates[0];
+  let bestOverlap = Infinity;
+  for (const candidate of candidates) {
+    const area = overlapArea(
+      { top: candidate.top, left: candidate.left, width: popoverSize.width, height: popoverSize.height },
+      spotlight,
+    );
+    if (area < bestOverlap) {
+      bestOverlap = area;
+      best = candidate;
+    }
+  }
+
+  return {
+    top: best.top,
+    left: best.left,
+    side: best.side,
+    arrowLeft: null,
+    arrowTop: null,
+  };
 }

@@ -417,4 +417,24 @@ test("computePopoverPlacement positions below, flips top near bottom, and center
   const centered = computePopoverPlacement(null, viewport, size);
   assert.equal(centered.side, "center");
   assert.equal(centered.arrowLeft, null);
+
+  // Tall target that cannot fit above or below moves cleanly beside the target (right side)
+  const sideSize = { width: 316, height: 340 };
+  const sidePlacement = computePopoverPlacement(
+    { top: 200, left: 260, width: 760, height: 480 },
+    { width: 1440, height: 800 },
+    sideSize,
+  );
+  assert.equal(sidePlacement.side, "right");
+  assert.ok(sidePlacement.left >= 260 + 760);
+  assert.ok(sidePlacement.arrowTop !== null && sidePlacement.arrowTop >= 20 && sidePlacement.arrowTop <= sideSize.height - 20);
+
+  // When no side fits cleanly without overlap, fallback picks edge minimizing overlap instead of center
+  const tightPlacement = computePopoverPlacement(
+    { top: 150, left: 240, width: 800, height: 480 },
+    { width: 1280, height: 720 },
+    sideSize,
+  );
+  assert.equal(tightPlacement.side, "right");
+  assert.equal(tightPlacement.left, 1280 - sideSize.width - 12);
 });

@@ -212,7 +212,7 @@ export function OnboardingTour({
       const target = hoverTarget ?? baseTarget;
       const targeting = Boolean(hoverTarget);
       setIsTargetingOption(targeting);
-      setUsingFallback(!hoverTarget && !basePrimary && Boolean(baseFallback));
+      setUsingFallback(!basePrimary && Boolean(baseFallback));
       observeTargetChain(target);
 
       const viewportBox = { width: window.innerWidth, height: window.innerHeight };
@@ -514,11 +514,18 @@ export function OnboardingTour({
         tabIndex={showingAcceptance ? -1 : undefined}
         style={{ top: placement.top, left: placement.left }}
       >
-        {placement.side !== "center" && placement.arrowLeft !== null && (
+        {(placement.side === "bottom" || placement.side === "top") && placement.arrowLeft !== null && (
           <span
             aria-hidden="true"
             className={`tour-popover-arrow ${placement.side === "bottom" ? "is-top" : "is-bottom"}`}
             style={{ left: placement.arrowLeft }}
+          />
+        )}
+        {(placement.side === "right" || placement.side === "left") && placement.arrowTop != null && (
+          <span
+            aria-hidden="true"
+            className={`tour-popover-arrow ${placement.side === "right" ? "is-left" : "is-right"}`}
+            style={{ top: placement.arrowTop }}
           />
         )}
         <div className="flex items-center justify-between gap-2">
@@ -564,9 +571,7 @@ export function OnboardingTour({
             })}
           </ul>
         )}
-        {usingFallback && step.fallbackHint ? (
-          <p className="tour-hint mt-2">{step.fallbackHint}</p>
-        ) : !guard.ready && guard.warning ? (
+        {!guard.ready && guard.warning ? (
           <div className="tour-guard mt-2" role="status">
             <span>{showingAcceptance && "Nút «Chấp nhận lịch» đang khóa. "}{guard.warning}</span>
             {(guard.revisePlan || fixSelector || fixIndex >= 0) && guard.fixLabel && (
@@ -576,6 +581,8 @@ export function OnboardingTour({
               </button>
             )}
           </div>
+        ) : usingFallback && step.fallbackHint ? (
+          <p className="tour-hint mt-2">{step.fallbackHint}</p>
         ) : (
           <p className="tour-hint mt-2">{step.hint}</p>
         )}
