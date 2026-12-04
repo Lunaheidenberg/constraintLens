@@ -329,6 +329,13 @@
   :root[data-theme="light"] .workspace-link[aria-current] {
     color: var(--accent);
   }
+  .workspace-link.is-locked {
+    opacity: 0.62;
+  }
+  .workspace-link.is-locked:hover {
+    opacity: 0.85;
+  }
+  .nav-lock { flex: none; margin-left: 0.125rem; color: var(--muted); }
   .nav-check { flex: none; margin-left: 0.125rem; color: var(--success); }
   .nav-indicator { flex: none; margin-left: 0.125rem; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--accent); }
   .nav-check + .nav-indicator { margin-left: 0.125rem; }
@@ -381,6 +388,14 @@
   .section-title { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9375rem; font-weight: 650; line-height: 1.35; }
   .section-icon { flex: none; color: var(--muted); }
   .setup-view .page-heading { padding-bottom: 1.25rem; }
+  .button.setup-hero-cta {
+    min-height: 2.75rem;
+    padding: 0.625rem 1.25rem;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    border-radius: 0.625rem;
+    box-shadow: 0 4px 12px -2px rgb(15 23 42 / 0.16);
+  }
   .setup-grid { display: grid; align-items: start; gap: clamp(0.875rem, 2vw, 1.5rem); }
   .setup-source, .setup-details {
     display: grid;

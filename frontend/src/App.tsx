@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 import { flushSync } from "react-dom";
 import {
   ArrowDown, ArrowRight, Check, ChevronDown, ChevronUp,
-  Download, ExternalLink, Eye, EyeOff, Info, KeyRound, LoaderCircle, Moon, Pencil, Play, Plus,
+  Download, ExternalLink, Eye, EyeOff, Info, KeyRound, LoaderCircle, Lock, Moon, Pencil, Play, Plus,
   RefreshCw, ShieldCheck, Sun, Upload, X,
 } from "lucide-react";
 import {
@@ -216,9 +216,9 @@ function SectionTitle({ id, icon: Icon, children }: {
 }
 
 interface SetupNotice {
-  kind: "success" | "error";
+  kind: "success" | "error" | "warning";
   message: string;
-  action?: { label: string; view: Workspace; target?: string };
+  action?: { label: string; view?: Workspace; target?: string; openSetup?: boolean };
 }
 
 type AppPlanAction = Parameters<typeof planReducer>[1] | { type: "hydrate"; plans: PlanState };
@@ -552,11 +552,30 @@ export default function App() {
         : "Đã áp dụng bản nháp. Chọn người phụ trách cho từng công việc.",
       errors: [],
     });
-    goTo("planning");
+    goTo("planning", "planning-heading", true);
   }, () => latestByok.current);
   const previousAssistantStep = useRef(assistant.step);
 
-  function goTo(view: Workspace, target = `${view}-heading`) {
+  function goTo(view: Workspace, target = `${view}-heading`, bypassLock = false) {
+    if (view !== "setup" && !bypassLock && !(ir.tasks.length > 0 && members.length > 0)) {
+      const tabLabel = view === "planning" ? "Kế hoạch" : "Tiến độ";
+      const missing: string[] = [];
+      if (!calendar.project_start_date || dateErrors.length > 0) missing.push("ngày bắt đầu");
+      if (members.length === 0) missing.push("thành viên");
+      if (ir.tasks.length === 0) missing.push("công việc");
+      setSetupNotice({
+        kind: "warning",
+        message: `Hãy thiết lập dự án trước khi mở tab ${tabLabel} (còn thiếu: ${missing.join(", ")}).`,
+        action: { label: "Mở Thiết lập dự án", openSetup: true },
+      });
+      if (workspace !== "setup") {
+        focusTarget.current = "setup-heading";
+        setWorkspace("setup");
+      } else {
+        focusSection("setup-heading");
+      }
+      return;
+    }
     if (view === workspace) {
       focusSection(target);
     } else {
@@ -1147,7 +1166,7 @@ export default function App() {
   }
 
   function revisePlan() {
-    goTo("planning", "tasks-heading");
+    goTo("planning", "tasks-heading", true);
   }
 
   function changeProgress(update: () => void, todoConfirmed: boolean | null = null) {
@@ -1234,7 +1253,14 @@ export default function App() {
     </div>
   );
   const hasBasicsReady = members.length > 0 && !!calendar.project_start_date && !dateErrors.length;
+  const projectInitialized = ir.tasks.length > 0 && members.length > 0;
   const setupReady = ir.tasks.length > 0 && hasBasicsReady;
+
+  useEffect(() => {
+    if (projectInitialized && setupNotice?.kind === "warning") {
+      setSetupNotice(null);
+    }
+  }, [projectInitialized, setupNotice]);
   const byokActive = byok.enabled && Boolean(byok.apiKey.trim());
   const geminiConfigured = byokActive || Boolean(aiStatus?.configured);
   const aiStatusText = byokActive
@@ -1272,7 +1298,7 @@ export default function App() {
       message: `Đã tạo khung ${created.length} công việc (${created[0].id}–${created[created.length - 1].id}). Bạn có thể sửa tên, thời lượng và gán người phụ trách ngay trên bảng.`,
       errors: [],
     });
-    goTo("planning", "tasks-heading");
+    goTo("planning", "tasks-heading", true);
   }
 
   const startSetupTour = useCallback(() => {
@@ -1417,17 +1443,32 @@ export default function App() {
         <div className="topbar-nav-row">
           <div className="topbar-nav-inner">
             <nav aria-label="Không gian dự án" className="workspace-nav">
-              {WORKSPACES.map(({ id, label, icon: Icon }) => (
-                <button key={id} type="button" aria-current={workspace === id ? "page" : undefined}
-                  aria-controls={`workspace-${id}`} className="workspace-link" onClick={() => goTo(id)}>
-                  <Icon />
-                  {label}
-                  {stepDone[id] && <Check size={14} aria-hidden="true" className="nav-check" />}
-                  {(id === "setup" && assistant.draft || id === "planning" && proposal && !proposal.plan.recovery ||
-                    id === "recovery" && proposal?.plan.recovery) &&
-                    <span className="nav-indicator"><span className="sr-only">Có bản xem trước</span></span>}
-                </button>
-              ))}
+              {WORKSPACES.map(({ id, label, icon: Icon }) => {
+                const locked = id !== "setup" && !projectInitialized;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-current={workspace === id ? "page" : undefined}
+                    aria-controls={`workspace-${id}`}
+                    aria-disabled={locked || undefined}
+                    title={locked ? "Hãy thiết lập dự án trước" : undefined}
+                    className={`workspace-link ${locked ? "is-locked" : ""}`}
+                    onClick={() => goTo(id)}
+                  >
+                    <Icon />
+                    {label}
+                    {locked ? (
+                      <Lock size={13} aria-hidden="true" className="nav-lock" />
+                    ) : (
+                      stepDone[id] && <Check size={14} aria-hidden="true" className="nav-check" />
+                    )}
+                    {(id === "setup" && assistant.draft || id === "planning" && proposal && !proposal.plan.recovery ||
+                      id === "recovery" && proposal?.plan.recovery) &&
+                      <span className="nav-indicator"><span className="sr-only">Có bản xem trước</span></span>}
+                  </button>
+                );
+              })}
             </nav>
             <div className="project-counts">
               <span><TasksSectionIcon size={16} /> {ir.tasks.length} công việc</span>
@@ -1455,7 +1496,42 @@ export default function App() {
                 <h2 id="setup-heading" tabIndex={-1}>Thiết lập dự án</h2>
                 <p>Nhập thông tin, ràng buộc và nhân sự để tự động xếp lịch tối ưu.</p>
               </div>
+              <button
+                type="button"
+                className="button primary setup-hero-cta"
+                data-tour="open-setup-modal"
+                onClick={() => {
+                  setSetupWizardOpen(true);
+                  setSetupStep(1);
+                }}
+              >
+                Thiết lập dự án <ArrowRight size={17} aria-hidden="true" />
+              </button>
             </div>
+            {setupNotice && (
+              <div role={setupNotice.kind === "error" ? "alert" : "status"}
+                className={`notice ${setupNotice.kind} flex flex-wrap items-center justify-between gap-3`}>
+                <p className="font-medium">{setupNotice.message}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  {setupNotice.action && (
+                    <button type="button" className="button" onClick={() => {
+                      const action = setupNotice.action!;
+                      if (action.openSetup) {
+                        setSetupNotice(null);
+                        setSetupWizardOpen(true);
+                        setSetupStep(hasBasicsReady ? 2 : 1);
+                        return;
+                      }
+                      if (action.view) goTo(action.view, action.target);
+                    }}>
+                      {setupNotice.action.label} <ArrowRight size={14} aria-hidden="true" />
+                    </button>
+                  )}
+                  <button type="button" className="button quiet icon-button" aria-label="Đóng thông báo"
+                    onClick={() => setSetupNotice(null)}><X size={14} aria-hidden="true" /></button>
+                </div>
+              </div>
+            )}
             <section className="panel quickstart-card" aria-labelledby="quickstart-heading">
               <div className="section-bar">
                 <div className="min-w-0">
@@ -1503,46 +1579,15 @@ export default function App() {
                 </ol>
               )}
             </section>
-            {setupNotice && (
-              <div role={setupNotice.kind === "error" ? "alert" : "status"}
-                className={`notice ${setupNotice.kind} flex flex-wrap items-center justify-between gap-3`}>
-                <p className="font-medium">{setupNotice.message}</p>
-                <div className="flex flex-wrap items-center gap-2">
-                  {setupNotice.action && (
-                    <button type="button" className="button" onClick={() => {
-                      const action = setupNotice.action!;
-                      goTo(action.view, action.target);
-                    }}>
-                      {setupNotice.action.label} <ArrowRight size={14} aria-hidden="true" />
-                    </button>
-                  )}
-                  <button type="button" className="button quiet icon-button" aria-label="Đóng thông báo"
-                    onClick={() => setSetupNotice(null)}><X size={14} aria-hidden="true" /></button>
-                </div>
-              </div>
-            )}
             <section className="panel setup-hub-card" data-tour="setup-hub" aria-labelledby="setup-hub-heading">
               <div className="section-bar">
                 <div>
                   <h3 id="setup-hub-heading" className="section-title">
-                    <SetupHubIcon size={22} className="section-icon" /> Thiết lập dự án
+                    <SetupHubIcon size={22} className="section-icon" /> Tổng quan dự án
                   </h3>
                   <p className="helper mt-1">
-                    Bấm để mở cửa sổ thiết lập tuần tự: (1) Thành viên &amp; ngày dự án, sau đó (2) Tạo khung công việc hoặc mô tả cho AI.
+                    Tóm tắt thông tin hiện tại và quản lý sao lưu dự án bằng tệp JSON.
                   </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    className="button primary"
-                    data-tour="open-setup-modal"
-                    onClick={() => {
-                      setSetupWizardOpen(true);
-                      setSetupStep(1);
-                    }}
-                  >
-                    Thiết lập dự án <ArrowRight size={15} aria-hidden="true" />
-                  </button>
                 </div>
               </div>
               <dl className="setup-summary-strip">

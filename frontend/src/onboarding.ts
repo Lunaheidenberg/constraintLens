@@ -95,7 +95,8 @@ export const SETUP_TOUR_STEPS: readonly TourStep[] = [
     id: "setup-start",
     workspace: "setup",
     modalStage: "closed",
-    selector: '[data-tour="setup-hub"]',
+    selector: '[data-tour="open-setup-modal"]',
+    fallbackSelector: '[data-tour="setup-hub"]',
     title: "Chọn điểm bắt đầu dự án",
     description: "Bạn có thể bắt đầu ngay theo 1 trong 3 cách tại màn hình này:",
     paths: [
