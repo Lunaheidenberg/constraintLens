@@ -181,11 +181,24 @@ type SchedulePhase = keyof typeof REQUEST_STATUS;
 
 function BrandLensMark() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.8" />
-      <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+    <svg width="32" height="32" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="constraintlens-brand-grad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#4338ca" />
+          <stop offset="55%" stopColor="#2563eb" />
+          <stop offset="100%" stopColor="#0284c7" />
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#constraintlens-brand-grad)" />
+      <rect x="2.75" y="2.75" width="42.5" height="42.5" rx="11.25" stroke="rgba(255,255,255,0.24)" strokeWidth="1.2" />
+      <line x1="29.0" y1="29.0" x2="32.1" y2="32.1" stroke="rgba(255,255,255,0.9)" strokeWidth="2.6" strokeLinecap="round" />
+      <line x1="32.2" y1="32.2" x2="37.6" y2="37.6" stroke="#ffffff" strokeWidth="4.8" strokeLinecap="round" />
+      <circle cx="21.2" cy="21.2" r="11.2" fill="rgba(255,255,255,0.16)" stroke="#ffffff" strokeWidth="2.6" />
+      <path d="M 14.0 17.2 A 8.2 8.2 0 0 1 20.4 12.8" stroke="rgba(255,255,255,0.72)" strokeWidth="1.5" strokeLinecap="round" />
+      <g transform="translate(21.2 21.2) rotate(-45)">
+        <path d="M 1.5 2.22 A 3.2 3.2 0 0 0 -0.8 -3.2 H -4.6 A 3.2 3.2 0 0 0 -4.6 3.2 H -1.3" stroke="#ffffff" strokeWidth="2.35" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M -1.5 -2.22 A 3.2 3.2 0 0 0 0.8 3.2 H 4.6 A 3.2 3.2 0 0 0 4.6 -3.2 H 1.3" stroke="#6ee7b7" strokeWidth="2.35" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
     </svg>
   );
 }
@@ -1334,7 +1347,10 @@ export default function App() {
           <div className="topbar-identity">
             <div className="brand">
               <span className="brand-mark"><BrandLensMark /></span>
-              <span className="brand-name">ConstraintLens</span>
+              <span className="brand-copy">
+                <span className="brand-name">Constraint<span className="brand-name-accent">Lens</span></span>
+                <span className="brand-tagline">Lập lịch theo ràng buộc</span>
+              </span>
             </div>
             <span className="topbar-divider" aria-hidden="true">/</span>
             <div className="project-title-group">
@@ -1429,7 +1445,12 @@ export default function App() {
             <div className="page-heading">
               <div>
                 <h2 id="setup-heading" tabIndex={-1}>Thiết lập dự án</h2>
-                <p>Chọn điểm bắt đầu, thiết lập ngày và thêm người phụ trách.</p>
+                <p>Tự động xếp lịch tối ưu theo ràng buộc công việc &amp; nhân sự bằng CP-SAT, đồng thời soi rõ tác động khi tiến độ thay đổi.</p>
+                <div className="setup-capability-pills" aria-label="Năng lực chính">
+                  <span className="setup-capability-pill">Tối ưu lịch CP-SAT</span>
+                  <span className="setup-capability-pill">Kanban theo dõi thực tế</span>
+                  <span className="setup-capability-pill">So sánh &amp; giải thích lịch</span>
+                </div>
               </div>
             </div>
             <section className="panel quickstart-card" aria-labelledby="quickstart-heading">

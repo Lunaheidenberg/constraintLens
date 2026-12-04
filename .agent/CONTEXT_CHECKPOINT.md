@@ -2,13 +2,14 @@
 
 ## Current State
 - **Branch:** `UX-Redesign` (local commits on `UX-Redesign`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone (Top Bar Action Icon Polish & Kanban UX):** Updated `NewProjectIcon` and `HelpSectionIcon` to use clean surface/white interior fill (`--tab-icon-surface`) alongside `03d1570` Kanban actionable filters & full-height column drop lanes (verified 2026-12-03).
+- **Latest milestone (Brand Logo 1D v2 · Ngọc & Favicon):** Added vector `frontend/public/favicon.svg`, linked `/favicon.svg` + updated `<title>` in `frontend/index.html`, replaced `BrandLensMark` with the `1D v2 · Ngọc` gradient magnifying-glass + interlocking chain mark, added two-tone `ConstraintLens` wordmark + subtitle (`Lập lịch theo ràng buộc`), and updated `#workspace-setup` positioning + 3 capability pills (verified 2026-12-04: build + `dist/favicon.svg`, 105/105 frontend/Edge tests, 14/14 guide tests).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
   - [docs/ui-ux-contract.md](../docs/ui-ux-contract.md) — UI labels, 5 states, and UX invariants.
 
 ## Completed Milestones (Verified Locally)
+- **Brand Identity & Positioning (`UX-Redesign`, 2026-12-04):** Added `frontend/public/favicon.svg` (`1D v2 · Ngọc`), two-tone `ConstraintLens` topbar branding, responsive subtitle, and Setup hero capability pills; verified Vite build + `dist/favicon.svg`, 105/105 Edge/unit tests, and 14/14 guide tests.
 - **Kanban Actionable Filters, Full-Height Drop Lanes & Rescue Doc (`f7a848a` + latest):** Ready/blocked/overdue focus filters (`kanbanFilters.ts`, `ProjectEditor.tsx`), full-height `.kanban-column-lane` drop targets under shorter columns, and `docs/deadline-rescue-proposal.md` for team review.
 - **Unified Pastel Filled-Line Icons (`414004e`):** Replaced section/feature/tab icons across the app at balanced `16–22px` sizes (`KanbanSectionIcon` redrawn inside a framed Kanban board; `SetupHubIcon` & `MembersSectionIcon` paths cleaned; `ConstraintFocusStrip` removed).
 - **Pastel Workspace Tab Icons (`7fbfd31`):** Added `SetupTabIcon`, `PlanningTabIcon`, and `ProgressTabIcon` with Light/Dark `--tab-icon-*` tokens.

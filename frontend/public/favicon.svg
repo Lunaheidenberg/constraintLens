@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="constraintlens-brand-grad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4338ca"/>
+      <stop offset="55%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#constraintlens-brand-grad)"/>
+  <rect x="2.75" y="2.75" width="42.5" height="42.5" rx="11.25" stroke="rgba(255,255,255,0.24)" stroke-width="1.2"/>
+  <line x1="29.0" y1="29.0" x2="32.1" y2="32.1" stroke="rgba(255,255,255,0.9)" stroke-width="2.6" stroke-linecap="round"/>
+  <line x1="32.2" y1="32.2" x2="37.6" y2="37.6" stroke="#ffffff" stroke-width="4.8" stroke-linecap="round"/>
+  <circle cx="21.2" cy="21.2" r="11.2" fill="rgba(255,255,255,0.16)" stroke="#ffffff" stroke-width="2.6"/>
+  <path d="M 14.0 17.2 A 8.2 8.2 0 0 1 20.4 12.8" stroke="rgba(255,255,255,0.72)" stroke-width="1.5" stroke-linecap="round"/>
+  <g transform="translate(21.2 21.2) rotate(-45)">
+    <path d="M 1.5 2.22 A 3.2 3.2 0 0 0 -0.8 -3.2 H -4.6 A 3.2 3.2 0 0 0 -4.6 3.2 H -1.3" stroke="#ffffff" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M -1.5 -2.22 A 3.2 3.2 0 0 0 0.8 3.2 H 4.6 A 3.2 3.2 0 0 0 4.6 -3.2 H 1.3" stroke="#6ee7b7" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
