@@ -552,30 +552,11 @@ export default function App() {
         : "Đã áp dụng bản nháp. Chọn người phụ trách cho từng công việc.",
       errors: [],
     });
-    goTo("planning", "planning-heading", true);
+    goTo("planning");
   }, () => latestByok.current);
   const previousAssistantStep = useRef(assistant.step);
 
-  function goTo(view: Workspace, target = `${view}-heading`, bypassLock = false) {
-    if (view !== "setup" && !bypassLock && !(ir.tasks.length > 0 && members.length > 0)) {
-      const tabLabel = view === "planning" ? "Kế hoạch" : "Tiến độ";
-      const missing: string[] = [];
-      if (!calendar.project_start_date || dateErrors.length > 0) missing.push("ngày bắt đầu");
-      if (members.length === 0) missing.push("thành viên");
-      if (ir.tasks.length === 0) missing.push("công việc");
-      setSetupNotice({
-        kind: "warning",
-        message: `Hãy thiết lập dự án trước khi mở tab ${tabLabel} (còn thiếu: ${missing.join(", ")}).`,
-        action: { label: "Mở Thiết lập dự án", openSetup: true },
-      });
-      if (workspace !== "setup") {
-        focusTarget.current = "setup-heading";
-        setWorkspace("setup");
-      } else {
-        focusSection("setup-heading");
-      }
-      return;
-    }
+  function goTo(view: Workspace, target = `${view}-heading`) {
     if (view === workspace) {
       focusSection(target);
     } else {
@@ -1166,7 +1147,7 @@ export default function App() {
   }
 
   function revisePlan() {
-    goTo("planning", "tasks-heading", true);
+    goTo("planning", "tasks-heading");
   }
 
   function changeProgress(update: () => void, todoConfirmed: boolean | null = null) {
@@ -1255,12 +1236,40 @@ export default function App() {
   const hasBasicsReady = members.length > 0 && !!calendar.project_start_date && !dateErrors.length;
   const projectInitialized = ir.tasks.length > 0 && members.length > 0;
   const setupReady = ir.tasks.length > 0 && hasBasicsReady;
+  const setupMissingItems: string[] = [];
+  if (!calendar.project_start_date || dateErrors.length > 0) setupMissingItems.push("ngày bắt đầu");
+  if (members.length === 0) setupMissingItems.push("thành viên");
+  if (ir.tasks.length === 0) setupMissingItems.push("công việc");
 
-  useEffect(() => {
-    if (projectInitialized && setupNotice?.kind === "warning") {
-      setSetupNotice(null);
-    }
-  }, [projectInitialized, setupNotice]);
+  const lockWorkspaceBodyRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    (el as HTMLDivElement & { inert?: boolean }).inert = !projectInitialized;
+  }, [projectInitialized]);
+
+  function openSetupFromGate() {
+    setWorkspace("setup");
+    setSetupWizardOpen(true);
+    setSetupStep(hasBasicsReady ? 2 : 1);
+  }
+
+  function renderSetupGate(tabLabel: string) {
+    return (
+      <section className="panel workspace-setup-gate" role="status" aria-label={`Cần thiết lập dự án trước khi dùng ${tabLabel}`}>
+        <div className="workspace-setup-gate-copy">
+          <span className="workspace-setup-gate-icon" aria-hidden="true"><Lock size={18} /></span>
+          <div>
+            <h3 className="text-sm font-semibold">Hãy thiết lập dự án trước khi dùng {tabLabel}</h3>
+            <p className="helper mt-0.5">
+              Bạn chưa thể điền hoặc chỉnh sửa tại đây vì còn thiếu: {setupMissingItems.join(", ")}. Hãy mở Thiết lập dự án hoặc nạp dự án mẫu trước.
+            </p>
+          </div>
+        </div>
+        <button type="button" className="button primary" onClick={openSetupFromGate}>
+          Mở Thiết lập dự án <ArrowRight size={15} aria-hidden="true" />
+        </button>
+      </section>
+    );
+  }
   const byokActive = byok.enabled && Boolean(byok.apiKey.trim());
   const geminiConfigured = byokActive || Boolean(aiStatus?.configured);
   const aiStatusText = byokActive
@@ -1298,7 +1307,7 @@ export default function App() {
       message: `Đã tạo khung ${created.length} công việc (${created[0].id}–${created[created.length - 1].id}). Bạn có thể sửa tên, thời lượng và gán người phụ trách ngay trên bảng.`,
       errors: [],
     });
-    goTo("planning", "tasks-heading", true);
+    goTo("planning", "tasks-heading");
   }
 
   const startSetupTour = useCallback(() => {
@@ -1451,8 +1460,7 @@ export default function App() {
                     type="button"
                     aria-current={workspace === id ? "page" : undefined}
                     aria-controls={`workspace-${id}`}
-                    aria-disabled={locked || undefined}
-                    title={locked ? "Hãy thiết lập dự án trước" : undefined}
+                    title={locked ? "Chưa thiết lập dự án — bấm để xem hướng dẫn thiết lập" : undefined}
                     className={`workspace-link ${locked ? "is-locked" : ""}`}
                     onClick={() => goTo(id)}
                   >
@@ -1491,7 +1499,7 @@ export default function App() {
 
         <div className="workspace">
           <section id="workspace-setup" aria-labelledby="setup-heading" hidden={workspace !== "setup"} className="workspace-view setup-view">
-            <div className="page-heading">
+            <div className="panel page-heading setup-hero-card">
               <div>
                 <h2 id="setup-heading" tabIndex={-1}>Thiết lập dự án</h2>
                 <p>Nhập thông tin, ràng buộc và nhân sự để tự động xếp lịch tối ưu.</p>
@@ -1700,9 +1708,11 @@ export default function App() {
                 <button type="button" className="button guide-trigger" onClick={startPlanningTour}>
                   <CompassTourIcon size={18} /> Hướng dẫn kế hoạch
                 </button>
-                <button className="button" data-tour="planning-add-task" onClick={() => openTaskEditor("new")}><Plus size={16} aria-hidden="true" /> Thêm công việc</button>
+                <button className="button" data-tour="planning-add-task" disabled={!projectInitialized} onClick={() => openTaskEditor("new")}><Plus size={16} aria-hidden="true" /> Thêm công việc</button>
               </div>
             </div>
+            {!projectInitialized && renderSetupGate("Kế hoạch")}
+            <div ref={lockWorkspaceBodyRef} className={`workspace-body space-y-6 ${!projectInitialized ? "is-locked" : ""}`} aria-disabled={!projectInitialized || undefined}>
             <section className="panel section-pad space-y-3" aria-labelledby="solve-heading">
               <div className="section-bar">
                 <div>
@@ -1807,6 +1817,7 @@ export default function App() {
                 </div>
               )}
             </section>
+            </div>
           </section>
 
           <section id="workspace-recovery" aria-labelledby="recovery-heading" hidden={workspace !== "recovery"} className="workspace-view">
@@ -1822,6 +1833,8 @@ export default function App() {
                 {accepted && <a className="button" href="#progress-heading">Báo cáo tiến độ <ArrowDown size={15} aria-hidden="true" /></a>}
               </div>
             </div>
+            {!projectInitialized && renderSetupGate("Tiến độ")}
+            <div ref={lockWorkspaceBodyRef} className={`workspace-body space-y-6 ${!projectInitialized ? "is-locked" : ""}`} aria-disabled={!projectInitialized || undefined}>
             <section aria-labelledby="kanban-heading" data-tour="recovery-kanban" className="space-y-3">
               <div className="section-bar">
                 <SectionTitle id="kanban-heading" icon={KanbanSectionIcon}>Bảng Kanban</SectionTitle>
@@ -1865,6 +1878,7 @@ export default function App() {
                   }} />
               )}
             </section>
+            </div>
           </section>
         </div>
       </main>
