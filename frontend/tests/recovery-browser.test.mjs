@@ -105,7 +105,7 @@ function prepareRecoveryScenario() {
     }
     throw new Error("Unexpected endpoint " + path);
   };
-  window.confirm = () => true;
+  window.confirm = () => { throw new Error("Unexpected native window.confirm"); };
 
   const find = (selector) => document.querySelector(selector);
   const button = (label) => [...document.querySelectorAll("button")].find((item) =>
@@ -516,6 +516,8 @@ function prepareRecoveryScenario() {
     const leaving = await ask();
     await go("setup");
     change(find(".setup-source select"), "Khác");
+    await pause();
+    find('.confirm-dialog [data-confirm-action="confirm"]')?.click();
     await waitFor(() => find("#project-heading").textContent === "Dự án khác", "Project switch failed");
     await noOldAnswer(leaving, "Switching projects");
     await go("recovery");

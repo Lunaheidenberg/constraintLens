@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ChangeEvent, type ComponentType, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import {
-  ArrowDown, ArrowRight, CalendarDays, Check, ChevronDown, ChevronUp,
+  AlertTriangle, ArrowDown, ArrowRight, CalendarDays, Check, ChevronDown, ChevronUp,
   Download, ExternalLink, Eye, EyeOff, Flag, Info, KeyRound, ListChecks, LoaderCircle, Lock, Moon, Pencil, Play, Plus,
   RefreshCw, ShieldCheck, Sun, Upload, Users, X,
 } from "lucide-react";
@@ -474,6 +474,80 @@ function AiSettingsDialog({
   );
 }
 
+interface PendingConfirm {
+  title: string;
+  message: string;
+  detail?: string;
+  confirmLabel: string;
+  cancelLabel?: string;
+  tone?: "danger" | "warning";
+  onConfirm: () => void;
+}
+
+function ConfirmDialog({
+  confirm,
+  onClose,
+}: {
+  confirm: PendingConfirm;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useLayoutEffect(() => {
+    const modal = dialog.current;
+    if (modal && !modal.open) modal.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialog}
+      role="alertdialog"
+      aria-labelledby="confirm-dialog-heading"
+      aria-describedby="confirm-dialog-message"
+      className="panel confirm-dialog"
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === dialog.current) dialog.current?.close();
+      }}
+    >
+      <div className="confirm-dialog-body">
+        <span className={`confirm-dialog-icon ${confirm.tone === "danger" ? "is-danger" : ""}`} aria-hidden="true">
+          <AlertTriangle size={20} />
+        </span>
+        <div className="confirm-dialog-copy">
+          <h2 id="confirm-dialog-heading" className="confirm-dialog-title">{confirm.title}</h2>
+          <p id="confirm-dialog-message" className="confirm-dialog-message">{confirm.message}</p>
+          {confirm.detail && <p className="helper mt-1.5">{confirm.detail}</p>}
+        </div>
+        <button
+          type="button"
+          className="button quiet icon-button"
+          aria-label="Đóng hộp thoại xác nhận"
+          onClick={() => dialog.current?.close()}
+        >
+          <X size={15} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="dialog-footer confirm-dialog-footer">
+        <button type="button" className="button" onClick={() => dialog.current?.close()}>
+          {confirm.cancelLabel ?? "Hủy"}
+        </button>
+        <button
+          type="button"
+          className={`button ${confirm.tone === "danger" ? "danger" : "primary"}`}
+          data-confirm-action="confirm"
+          onClick={() => {
+            confirm.onConfirm();
+            onClose();
+          }}
+        >
+          {confirm.confirmLabel}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
 export default function App() {
   const [restored] = useState(() => loadStoredWorkspace());
   const [project, setProject] = useState<ProjectState>(() => restored
@@ -523,6 +597,7 @@ export default function App() {
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
   const [aiStatusLoading, setAiStatusLoading] = useState(true);
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
   const latestByok = useRef(byok);
   useLayoutEffect(() => { latestByok.current = byok; }, [byok]);
   const importInputRef = useRef<HTMLInputElement>(null);
@@ -834,16 +909,7 @@ export default function App() {
   const hasProjectContent = dirty || ir.tasks.length > 0 || members.length > 0 ||
     !!dateInputs.start || !!dateInputs.deadline || accepted !== null;
 
-  function confirmReplace(message = "Thay thế dự án hiện tại và bỏ các thay đổi đang chỉnh sửa?") {
-    return !dirty || window.confirm(message);
-  }
-
-  function confirmDiscardContent(message: string) {
-    return !hasProjectContent || window.confirm(message);
-  }
-
-  function resetProject() {
-    if (!confirmDiscardContent("Tạo dự án mới và xóa dữ liệu dự án hiện tại?")) return;
+  function performResetProject() {
     assistant.describe();
     clearStoredWorkspace();
     loadProject(EMPTY_PROJECT, "", EMPTY_DATES);
@@ -852,14 +918,44 @@ export default function App() {
     setWorkspace("setup");
   }
 
-  function loadReadyDemo(demo: ReadyDemoPreset) {
-    if (!confirmDiscardContent(`Nạp "${demo.ir.project_name}" và thay thế dữ liệu hiện tại?`)) return;
+  function resetProject() {
+    if (!hasProjectContent) {
+      performResetProject();
+      return;
+    }
+    setPendingConfirm({
+      title: "Tạo dự án mới?",
+      message: "Toàn bộ công việc, thành viên và lịch hiện tại sẽ bị xóa để bắt đầu dự án trống.",
+      detail: "Nếu cần giữ lại dữ liệu hiện tại, hãy bấm «Xuất JSON» trước.",
+      confirmLabel: "Xóa & tạo mới",
+      cancelLabel: "Giữ lại",
+      tone: "danger",
+      onConfirm: performResetProject,
+    });
+  }
+
+  function performLoadReadyDemo(demo: ReadyDemoPreset) {
     assistant.cancelRequest();
     loadProject(demo.ir, `ready:${demo.id}`, demo.dateInputs);
     setSetupNotice({
       kind: "success",
       message: `Đã nạp "${demo.ir.project_name}" kèm ngày bắt đầu, hạn chót, ${demo.ir.members?.length ?? 0} thành viên và phân công sẵn.`,
       action: { label: "Đến Kế hoạch để tính lịch", view: "planning", target: "solve-heading" },
+    });
+  }
+
+  function loadReadyDemo(demo: ReadyDemoPreset) {
+    if (!hasProjectContent) {
+      performLoadReadyDemo(demo);
+      return;
+    }
+    setPendingConfirm({
+      title: "Nạp dự án mẫu?",
+      message: `Nạp "${demo.ir.project_name}" và thay thế toàn bộ dữ liệu dự án hiện tại?`,
+      confirmLabel: "Nạp dự án mẫu",
+      cancelLabel: "Hủy",
+      tone: "warning",
+      onConfirm: () => performLoadReadyDemo(demo),
     });
   }
 
@@ -882,6 +978,34 @@ export default function App() {
     URL.revokeObjectURL(url);
   }
 
+  function applyImportedWorkspace(data: ReturnType<typeof parseWorkspaceJson> extends infer R ? R extends { ok: true; data: infer D } ? D : never : never) {
+    editVersion.current += 1;
+    cancelScheduling();
+    assistant.describe();
+    setProject((current) => ({
+      ir: data.ir,
+      usedTaskIds: new Set(data.usedTaskIds),
+      instance: current.instance + 1,
+      scheduleRevision: current.scheduleRevision + 1,
+      dirty: false,
+    }));
+    setSelectedPreset("");
+    setHasPlanningResult(Boolean(data.plans.accepted));
+    dispatchPlan({ type: "hydrate", plans: data.plans });
+    setDateInputs(data.dateInputs);
+    setAsOfInput(data.asOfInput);
+    setEntries(new Map(data.entries));
+    setFeedback(null);
+    setProgressFeedback(null);
+    setRenamingProject(false);
+    setEditing(null);
+    setSetupNotice({
+      kind: "success",
+      message: `Đã nhập dự án "${data.ir.project_name}" (${data.ir.tasks.length} công việc).`,
+      action: { label: "Đến Kế hoạch", view: "planning", target: "tasks-heading" },
+    });
+  }
+
   async function importProjectFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -893,32 +1017,17 @@ export default function App() {
         setImportError(parsed.error);
         return;
       }
-      if (!confirmDiscardContent(`Nhập dự án "${parsed.data.ir.project_name}" và thay thế dự án hiện tại?`)) return;
-      const { data } = parsed;
-      editVersion.current += 1;
-      cancelScheduling();
-      assistant.describe();
-      setProject((current) => ({
-        ir: data.ir,
-        usedTaskIds: new Set(data.usedTaskIds),
-        instance: current.instance + 1,
-        scheduleRevision: current.scheduleRevision + 1,
-        dirty: false,
-      }));
-      setSelectedPreset("");
-      setHasPlanningResult(Boolean(data.plans.accepted));
-      dispatchPlan({ type: "hydrate", plans: data.plans });
-      setDateInputs(data.dateInputs);
-      setAsOfInput(data.asOfInput);
-      setEntries(new Map(data.entries));
-      setFeedback(null);
-      setProgressFeedback(null);
-      setRenamingProject(false);
-      setEditing(null);
-      setSetupNotice({
-        kind: "success",
-        message: `Đã nhập dự án "${data.ir.project_name}" (${data.ir.tasks.length} công việc).`,
-        action: { label: "Đến Kế hoạch", view: "planning", target: "tasks-heading" },
+      if (!hasProjectContent) {
+        applyImportedWorkspace(parsed.data);
+        return;
+      }
+      setPendingConfirm({
+        title: "Nhập tệp dự án?",
+        message: `Nhập dự án "${parsed.data.ir.project_name}" và thay thế dự án hiện tại?`,
+        confirmLabel: "Nhập & thay thế",
+        cancelLabel: "Hủy",
+        tone: "warning",
+        onConfirm: () => applyImportedWorkspace(parsed.data),
       });
     } catch {
       setImportError("Không đọc được tệp đã chọn. Hãy thử lại.");
@@ -1662,10 +1771,24 @@ export default function App() {
                       if (demo) loadReadyDemo(demo);
                       return;
                     }
-                    if (presets[key] && confirmReplace()) {
+                    const selected = presets[key];
+                    if (!selected) return;
+                    if (!dirty) {
                       assistant.cancelRequest();
-                      loadProject(presets[key], key);
+                      loadProject(selected, key);
+                      return;
                     }
+                    setPendingConfirm({
+                      title: "Thay thế dự án hiện tại?",
+                      message: `Nạp kịch bản "${key}" và bỏ các thay đổi đang chỉnh sửa?`,
+                      confirmLabel: "Thay thế dự án",
+                      cancelLabel: "Hủy",
+                      tone: "warning",
+                      onConfirm: () => {
+                        assistant.cancelRequest();
+                        loadProject(selected, key);
+                      },
+                    });
                   }}>
                     <option value="" disabled>Chọn mẫu chạy thử hoặc kịch bản mẫu</option>
                     <optgroup label="Mẫu chạy thử ngay (đủ ngày & phân công)">
@@ -2170,6 +2293,12 @@ export default function App() {
           onClose={() => setAiSettingsOpen(false)}
         />
       )}
+      {pendingConfirm && (
+        <ConfirmDialog
+          confirm={pendingConfirm}
+          onClose={() => setPendingConfirm(null)}
+        />
+      )}
       {(() => {
         const unconfirmedActiveTasks = ir.tasks.filter(
           (task) => !completed.has(task.id) && (task.status === "Done" || task.status === "Doing"),
@@ -2189,7 +2318,7 @@ export default function App() {
             phase={tourPhase}
             stepIndex={tourStepIndex}
             workspace={workspace}
-            paused={editing !== null || aiSettingsOpen}
+            paused={editing !== null || aiSettingsOpen || pendingConfirm !== null}
             signals={{
               workspace,
               setupWizardOpen,

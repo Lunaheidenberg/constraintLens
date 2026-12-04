@@ -17,7 +17,7 @@ function prepareTaskIdentityScenario() {
   const solved = [];
   const recoveries = [];
   const provided = { kind: "description" };
-  window.confirm = () => true;
+  window.confirm = () => { throw new Error("Unexpected native window.confirm"); };
   window.fetch = async (url, options) => {
     const path = new URL(url, "http://localhost").pathname;
     const body = options?.body && JSON.parse(options.body);
@@ -121,6 +121,8 @@ function prepareTaskIdentityScenario() {
     const presetDisclosure = find(".setup-presets-disclosure");
     if (presetDisclosure && !presetDisclosure.open) presetDisclosure.open = true;
     await change(find(".setup-source select"), name);
+    find('.confirm-dialog [data-confirm-action="confirm"]')?.click();
+    await pause();
     await waitFor(() => find("#project-heading").textContent === name, `Preset ${name} did not load`);
   };
 
