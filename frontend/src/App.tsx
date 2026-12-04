@@ -1445,12 +1445,7 @@ export default function App() {
             <div className="page-heading">
               <div>
                 <h2 id="setup-heading" tabIndex={-1}>Thiết lập dự án</h2>
-                <p>Tự động xếp lịch tối ưu theo ràng buộc công việc &amp; nhân sự bằng CP-SAT, đồng thời soi rõ tác động khi tiến độ thay đổi.</p>
-                <div className="setup-capability-pills" aria-label="Năng lực chính">
-                  <span className="setup-capability-pill">Tối ưu lịch CP-SAT</span>
-                  <span className="setup-capability-pill">Kanban theo dõi thực tế</span>
-                  <span className="setup-capability-pill">So sánh &amp; giải thích lịch</span>
-                </div>
+                <p>Nhập thông tin, ràng buộc và nhân sự để tự động xếp lịch tối ưu.</p>
               </div>
             </div>
             <section className="panel quickstart-card" aria-labelledby="quickstart-heading">
