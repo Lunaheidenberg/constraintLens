@@ -1,0 +1,673 @@
+{
+  "ir": {
+    "project_name": "Synthetic benchmark 50/5/20311131",
+    "team_capacity": 5,
+    "kanban_config": {
+      "stages": [
+        "Work"
+      ],
+      "wip_limits": {
+        "Work": 5
+      }
+    },
+    "tasks": [
+      {
+        "id": "T1",
+        "name": "Synthetic task 1",
+        "duration": 2,
+        "dependencies": [],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M1"
+      },
+      {
+        "id": "T2",
+        "name": "Synthetic task 2",
+        "duration": 7,
+        "dependencies": [],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "Doing",
+        "assignee_id": "M5"
+      },
+      {
+        "id": "T3",
+        "name": "Synthetic task 3",
+        "duration": 3,
+        "dependencies": [
+          "T1",
+          "T2"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M1"
+      },
+      {
+        "id": "T4",
+        "name": "Synthetic task 4",
+        "duration": 5,
+        "dependencies": [
+          "T1",
+          "T2",
+          "T3"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M5"
+      },
+      {
+        "id": "T5",
+        "name": "Synthetic task 5",
+        "duration": 6,
+        "dependencies": [
+          "T2",
+          "T3"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M5"
+      },
+      {
+        "id": "T6",
+        "name": "Synthetic task 6",
+        "duration": 4,
+        "dependencies": [
+          "T1",
+          "T3"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M1"
+      },
+      {
+        "id": "T7",
+        "name": "Synthetic task 7",
+        "duration": 2,
+        "dependencies": [],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M1"
+      },
+      {
+        "id": "T8",
+        "name": "Synthetic task 8",
+        "duration": 1,
+        "dependencies": [
+          "T7"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M4"
+      },
+      {
+        "id": "T9",
+        "name": "Synthetic task 9",
+        "duration": 1,
+        "dependencies": [
+          "T1",
+          "T3",
+          "T8"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M3"
+      },
+      {
+        "id": "T10",
+        "name": "Synthetic task 10",
+        "duration": 6,
+        "dependencies": [
+          "T6",
+          "T8"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M5"
+      },
+      {
+        "id": "T11",
+        "name": "Synthetic task 11",
+        "duration": 7,
+        "dependencies": [
+          "T3",
+          "T5",
+          "T7"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M3"
+      },
+      {
+        "id": "T12",
+        "name": "Synthetic task 12",
+        "duration": 3,
+        "dependencies": [
+          "T11",
+          "T5"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M4"
+      },
+      {
+        "id": "T13",
+        "name": "Synthetic task 13",
+        "duration": 8,
+        "dependencies": [
+          "T9"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M3"
+      },
+      {
+        "id": "T14",
+        "name": "Synthetic task 14",
+        "duration": 1,
+        "dependencies": [],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "Doing",
+        "assignee_id": "M1"
+      },
+      {
+        "id": "T15",
+        "name": "Synthetic task 15",
+        "duration": 5,
+        "dependencies": [
+          "T10",
+          "T14",
+          "T7"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M3"
+      },
+      {
+        "id": "T16",
+        "name": "Synthetic task 16",
+        "duration": 2,
+        "dependencies": [
+          "T12",
+          "T14",
+          "T15"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M2"
+      },
+      {
+        "id": "T17",
+        "name": "Synthetic task 17",
+        "duration": 3,
+        "dependencies": [],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M2"
+      },
+      {
+        "id": "T18",
+        "name": "Synthetic task 18",
+        "duration": 6,
+        "dependencies": [
+          "T11",
+          "T13",
+          "T17"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M2"
+      },
+      {
+        "id": "T19",
+        "name": "Synthetic task 19",
+        "duration": 3,
+        "dependencies": [
+          "T11",
+          "T16"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M2"
+      },
+      {
+        "id": "T20",
+        "name": "Synthetic task 20",
+        "duration": 1,
+        "dependencies": [
+          "T15",
+          "T18",
+          "T19"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M2"
+      },
+      {
+        "id": "T21",
+        "name": "Synthetic task 21",
+        "duration": 4,
+        "dependencies": [
+          "T13",
+          "T16",
+          "T17"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M1"
+      },
+      {
+        "id": "T22",
+        "name": "Synthetic task 22",
+        "duration": 8,
+        "dependencies": [
+          "T16",
+          "T18",
+          "T19"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M5"
+      },
+      {
+        "id": "T23",
+        "name": "Synthetic task 23",
+        "duration": 8,
+        "dependencies": [
+          "T16",
+          "T19"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M5"
+      },
+      {
+        "id": "T24",
+        "name": "Synthetic task 24",
+        "duration": 8,
+        "dependencies": [],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M1"
+      },
+      {
+        "id": "T25",
+        "name": "Synthetic task 25",
+        "duration": 7,
+        "dependencies": [
+          "T20",
+          "T24"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M1"
+      },
+      {
+        "id": "T26",
+        "name": "Synthetic task 26",
+        "duration": 3,
+        "dependencies": [
+          "T18",
+          "T20"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M5"
+      },
+      {
+        "id": "T27",
+        "name": "Synthetic task 27",
+        "duration": 5,
+        "dependencies": [
+          "T26"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M4"
+      },
+      {
+        "id": "T28",
+        "name": "Synthetic task 28",
+        "duration": 6,
+        "dependencies": [
+          "T21",
+          "T23",
+          "T27"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M2"
+      },
+      {
+        "id": "T29",
+        "name": "Synthetic task 29",
+        "duration": 2,
+        "dependencies": [
+          "T23",
+          "T25"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M4"
+      },
+      {
+        "id": "T30",
+        "name": "Synthetic task 30",
+        "duration": 6,
+        "dependencies": [
+          "T22",
+          "T28"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M1"
+      },
+      {
+        "id": "T31",
+        "name": "Synthetic task 31",
+        "duration": 2,
+        "dependencies": [
+          "T27",
+          "T29",
+          "T30"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M4"
+      },
+      {
+        "id": "T32",
+        "name": "Synthetic task 32",
+        "duration": 5,
+        "dependencies": [],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M3"
+      },
+      {
+        "id": "T33",
+        "name": "Synthetic task 33",
+        "duration": 3,
+        "dependencies": [
+          "T25",
+          "T26",
+          "T31"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M1"
+      },
+      {
+        "id": "T34",
+        "name": "Synthetic task 34",
+        "duration": 7,
+        "dependencies": [
+          "T29"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M1"
+      },
+      {
+        "id": "T35",
+        "name": "Synthetic task 35",
+        "duration": 2,
+        "dependencies": [
+          "T31"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M5"
+      },
+      {
+        "id": "T36",
+        "name": "Synthetic task 36",
+        "duration": 1,
+        "dependencies": [
+          "T35"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M5"
+      },
+      {
+        "id": "T37",
+        "name": "Synthetic task 37",
+        "duration": 7,
+        "dependencies": [
+          "T35"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M2"
+      },
+      {
+        "id": "T38",
+        "name": "Synthetic task 38",
+        "duration": 1,
+        "dependencies": [
+          "T31",
+          "T35"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M1"
+      },
+      {
+        "id": "T39",
+        "name": "Synthetic task 39",
+        "duration": 7,
+        "dependencies": [
+          "T32"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M4"
+      },
+      {
+        "id": "T40",
+        "name": "Synthetic task 40",
+        "duration": 4,
+        "dependencies": [
+          "T38"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M2"
+      },
+      {
+        "id": "T41",
+        "name": "Synthetic task 41",
+        "duration": 1,
+        "dependencies": [
+          "T37"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M5"
+      },
+      {
+        "id": "T42",
+        "name": "Synthetic task 42",
+        "duration": 2,
+        "dependencies": [
+          "T34",
+          "T40"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M4"
+      },
+      {
+        "id": "T43",
+        "name": "Synthetic task 43",
+        "duration": 3,
+        "dependencies": [
+          "T36",
+          "T40",
+          "T42"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M1"
+      },
+      {
+        "id": "T44",
+        "name": "Synthetic task 44",
+        "duration": 2,
+        "dependencies": [
+          "T36",
+          "T39"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M4"
+      },
+      {
+        "id": "T45",
+        "name": "Synthetic task 45",
+        "duration": 6,
+        "dependencies": [
+          "T43"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M3"
+      },
+      {
+        "id": "T46",
+        "name": "Synthetic task 46",
+        "duration": 1,
+        "dependencies": [
+          "T39",
+          "T41"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M4"
+      },
+      {
+        "id": "T47",
+        "name": "Synthetic task 47",
+        "duration": 8,
+        "dependencies": [],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M3"
+      },
+      {
+        "id": "T48",
+        "name": "Synthetic task 48",
+        "duration": 2,
+        "dependencies": [],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M3"
+      },
+      {
+        "id": "T49",
+        "name": "Synthetic task 49",
+        "duration": 2,
+        "dependencies": [
+          "T43",
+          "T48"
+        ],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M5"
+      },
+      {
+        "id": "T50",
+        "name": "Synthetic task 50",
+        "duration": 1,
+        "dependencies": [],
+        "kanban_stage": "Work",
+        "category": "Work",
+        "status": "To Do",
+        "assignee_id": "M1"
+      }
+    ],
+    "members": [
+      {
+        "id": "M1",
+        "name": "Member 1"
+      },
+      {
+        "id": "M2",
+        "name": "Member 2"
+      },
+      {
+        "id": "M3",
+        "name": "Member 3"
+      },
+      {
+        "id": "M4",
+        "name": "Member 4"
+      },
+      {
+        "id": "M5",
+        "name": "Member 5"
+      }
+    ]
+  },
+  "progress": {
+    "progress_as_of_date": "2026-01-01",
+    "task_progress": {
+      "T2": {
+        "remaining_duration": 3,
+        "actual_finish_date": null
+      },
+      "T14": {
+        "remaining_duration": 1,
+        "actual_finish_date": null
+      }
+    }
+  }
+}

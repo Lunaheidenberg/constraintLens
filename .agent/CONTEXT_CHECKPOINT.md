@@ -2,14 +2,15 @@
 
 ## Current State
 - **Branch:** `UX-Redesign` (local commits on `UX-Redesign`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone (Brand Logo 1D v2 · Ngọc & Favicon):** Added vector `frontend/public/favicon.svg`, linked `/favicon.svg` + updated `<title>` in `frontend/index.html`, replaced `BrandLensMark` with the `1D v2 · Ngọc` gradient magnifying-glass + interlocking chain mark, added two-tone `ConstraintLens` wordmark + subtitle (`Lập lịch theo ràng buộc`), and updated `#workspace-setup` positioning + 3 capability pills (verified 2026-12-04: build + `dist/favicon.svg`, 105/105 frontend/Edge tests, 14/14 guide tests).
+- **Latest milestone (Selective Milestone2 Port — Int64 Guard, Benchmarks/Oracle & Relative `/api`):** Ported signed-64-bit CP-SAT objective bounds & `deterministic_search` flag into `solver.py`, copied synthetic `benchmarks/` + exhaustive oracle tests (`test_benchmarks.py`, `test_t9_rescheduling_properties.py`) + 4 regressions (`test_t2_scheduling.py`, `test_t4_rescheduling.py`), switched `API_BASE` to relative `/api` (`VITE_API_BASE_URL`, `vite-env.d.ts`, `vercel.json`, `vite.config.ts` preview proxy), added `.guide-body > *` / `.guide-form-row` `min-width: 0` mobile guard, and updated browser test mocks to `new URL(url, "http://localhost")` for cross-platform Windows `file://` URLs (verified 2026-12-04: **148/148** Python tests, `validator.py`, `solver.py`, `npm.cmd run build`, **105/105** frontend/Edge tests).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
   - [docs/ui-ux-contract.md](../docs/ui-ux-contract.md) — UI labels, 5 states, and UX invariants.
 
 ## Completed Milestones (Verified Locally)
-- **Brand Identity & Positioning (`UX-Redesign`, 2026-12-04):** Added `frontend/public/favicon.svg` (`1D v2 · Ngọc`), two-tone `ConstraintLens` topbar branding, responsive subtitle, and Setup hero capability pills; verified Vite build + `dist/favicon.svg`, 105/105 Edge/unit tests, and 14/14 guide tests.
+- **Selective Milestone2 Port (`UX-Redesign`, 2026-12-04):** Ported CP-SAT int64 objective bounds & deterministic benchmark flag (`solver.py`), synthetic `benchmarks/` + exhaustive oracle tests (`test_benchmarks.py`, `test_t9_rescheduling_properties.py`, 4 regressions in `test_t2_scheduling.py` / `test_t4_rescheduling.py`), and relative `/api` deploy setup (`App.tsx`, `vite-env.d.ts`, `vercel.json`, `vite.config.ts`, `index.css` 320px Help guard, Windows-safe `new URL(url, "http://localhost")` in 3 browser tests); verified **148/148** Python tests, `validator.py`, `solver.py`, `npm.cmd run build`, and **105/105** frontend/Edge tests.
+- **Brand Identity & Positioning (`aefcbef`, 2026-12-04):** Added `frontend/public/favicon.svg` (`1D v2 · Ngọc`), two-tone `ConstraintLens` topbar branding, responsive subtitle, and Setup hero capability pills; verified Vite build + `dist/favicon.svg`, 105/105 Edge/unit tests, and 14/14 guide tests.
 - **Kanban Actionable Filters, Full-Height Drop Lanes & Rescue Doc (`f7a848a` + latest):** Ready/blocked/overdue focus filters (`kanbanFilters.ts`, `ProjectEditor.tsx`), full-height `.kanban-column-lane` drop targets under shorter columns, and `docs/deadline-rescue-proposal.md` for team review.
 - **Unified Pastel Filled-Line Icons (`414004e`):** Replaced section/feature/tab icons across the app at balanced `16–22px` sizes (`KanbanSectionIcon` redrawn inside a framed Kanban board; `SetupHubIcon` & `MembersSectionIcon` paths cleaned; `ConstraintFocusStrip` removed).
 - **Pastel Workspace Tab Icons (`7fbfd31`):** Added `SetupTabIcon`, `PlanningTabIcon`, and `ProgressTabIcon` with Light/Dark `--tab-icon-*` tokens.
@@ -29,7 +30,7 @@
 - **Frontend test suite (Node 24 + Edge):**
   `cd frontend; $env:CONSTRAINTLENS_TEST_BROWSER = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"; node --test --test-concurrency=1` — **105/105 PASS**.
 - **Backend guide contract tests:** `.venv\Scripts\python.exe -m unittest tests/test_application_guide.py` — **14/14 PASS**.
-- **Full backend suite:** `.venv\Scripts\python.exe -m unittest discover -s tests` — **140/140 PASS** (at `271aefb`; no Python backend changes since; restore `.venv` via `uv sync --locked` if missing).
+- **Full backend suite:** `.venv\Scripts\python.exe -m unittest discover -s tests` — **148/148 PASS** (plus `validator.py` 4/4 & `solver.py` 3/3; restore `.venv` via `uv sync --locked` if missing).
 
 ## Key Technical Pitfalls & Guardrails
 - **Shell:** Windows PowerShell 5.1 — use `;` with `$LASTEXITCODE` (never `&&`), use `npm.cmd`, and use `Select-String` (`rg` is not installed).
@@ -40,7 +41,7 @@
 
 ## Open / Next
 - **Stage 3 (Planned next upon user approval):** Align Setup tables, Setup 2-step modal, Progress editor, and PlanComparison to Precision Studio borders & monospace tokens.
-- **Team Logo Design (Pending user discussion):** Draft custom ConstraintLens team SVG logo variants once user shares direction.
+- **Browser mock URLs on Windows:** In `frontend/tests/*-browser.test.mjs`, resolve fetch URLs with `new URL(url, "http://localhost")` instead of `window.location.href` (Windows `file:///C:/...` prepends `/C:` to relative paths).
 - Update this checkpoint in-place (`<= 120` lines) at the end of verified milestones.
 - Sync `.agent/rules/architecture.md` if core architecture changes.
 - Push/PR commits only upon explicit user request.

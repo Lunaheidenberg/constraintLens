@@ -58,7 +58,7 @@ function prepareBrowserScenario() {
   });
   const json = (data, status = 200) => new Response(JSON.stringify(data), { status });
   window.fetch = async (url, options) => {
-    const { pathname: path, searchParams } = new URL(url);
+    const { pathname: path, searchParams } = new URL(url, "http://localhost");
     const payload = options?.body && JSON.parse(options.body);
     calls.push({ path, payload });
     if (path === "/api/presets") return json({});

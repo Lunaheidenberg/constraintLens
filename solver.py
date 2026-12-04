@@ -24,6 +24,21 @@ from validator import validate_ir, validate_progress
 
 
 SchedulingMode = Literal["legacy", "member"]
+_INT64_MAX = (1 << 63) - 1
+_INT64_MIN = -(1 << 63)
+
+
+def _lexicographic_weight(horizon: int, boundary: int, task_count: int) -> int:
+    """Make a one-unit makespan improvement outweigh every possible start-time swing."""
+    return (horizon - boundary) * task_count + 1
+
+
+def _objective_domain_bounds(horizon: int, boundary: int, task_count: int) -> tuple[int, int, int]:
+    """Return weight and domain-wide bounds for makespan*weight + sum(starts)."""
+    weight = _lexicographic_weight(horizon, boundary, task_count)
+    lower = boundary * weight + task_count * boundary
+    upper = horizon * weight + task_count * horizon
+    return weight, lower, upper
 
 
 # =============================================================================
@@ -134,6 +149,8 @@ def solve_schedule(
     time_limit_sec: float = 10.0,
     *,
     scheduling_mode: SchedulingMode | None = None,
+    deterministic_search: bool = False,
+    random_seed: int = 1,
 ) -> ScheduleResult:
     """
     Giải bài toán lập lịch dự án RCPSP bằng CP-SAT.
@@ -163,7 +180,8 @@ def solve_schedule(
         return _unscheduled(scheduling_mode, "INVALID_INPUT", t_start, errors)
 
     return _solve_intervals(ir, ir.tasks, {task.id: task.duration for task in ir.tasks}, scheduling_mode,
-                            time_limit_sec, t_start)
+                            time_limit_sec, t_start, deterministic_search=deterministic_search,
+                            random_seed=random_seed)
 
 
 def _unscheduled(mode: SchedulingMode, status: str, t_start: float, errors: list[str]) -> ScheduleResult:
@@ -182,6 +200,8 @@ def _solve_intervals(
     *,
     boundary: int = 0,
     completed_ends: dict[str, int] | None = None,
+    deterministic_search: bool = False,
+    random_seed: int = 1,
 ) -> ScheduleResult:
     """Solve validated work intervals; historical ends are constants, never intervals."""
     use_members = scheduling_mode == "member"
@@ -190,10 +210,24 @@ def _solve_intervals(
     # =========================================================================
     # BƯỚC 2: KHỞI TẠO MODEL CP-SAT VÀ BIẾN THỜI GIAN
     # =========================================================================
-    model = cp_model.CpModel()
-
     # horizon = tổng tất cả duration → giới hạn trên an toàn cho mọi biến thời gian
     horizon = boundary + sum(durations.values())
+    weight, objective_lower_bound, objective_upper_bound = _objective_domain_bounds(
+        horizon, boundary, len(tasks),
+    )
+    # CP-SAT stores integer domains and objective coefficients in signed 64-bit
+    # integers. Bound the objective using the full variable domains, not only
+    # schedules that happen to satisfy the constraints.
+    if (boundary < 0 or horizon < boundary or horizon > _INT64_MAX or weight > _INT64_MAX
+            or objective_lower_bound < _INT64_MIN or objective_upper_bound > _INT64_MAX):
+        return _unscheduled(
+            scheduling_mode,
+            "INVALID_INPUT",
+            t_start,
+            ["Giá trị thời gian quá lớn để biểu diễn an toàn trong mô hình CP-SAT số nguyên 64-bit."],
+        )
+
+    model = cp_model.CpModel()
 
     # Tạo biến start, end, interval cho từng task
     start_vars: dict[str, cp_model.IntVar] = {}
@@ -238,15 +272,14 @@ def _solve_intervals(
     #     sẽ làm sai lệch chỉ số queue_wait_days trong báo cáo bottleneck Kanban.
     #
     # Công thức: Minimize(makespan * weight + sum(all_start_vars))
-    # Với weight = horizon * len(tasks) + 1 → đảm bảo bất kỳ sự giảm nào của
-    # makespan đều "nặng hơn" tổng tất cả start_vars có thể cộng lại, nên
-    # makespan luôn được tối ưu trước (lexicographic ordering).
+    # Tổng start có thể thay đổi tối đa len(tasks) * (horizon - boundary).
+    # weight = mức thay đổi tối đa đó + 1, nên giảm makespan một ngày luôn
+    # cải thiện objective ít nhất 1 bất kể tổng start thay đổi ra sao.
     # =========================================================================
     makespan_var = model.NewIntVar(boundary, horizon, "makespan")
     all_end_vars = [end_vars[t.id] for t in tasks]
     model.AddMaxEquality(makespan_var, all_end_vars)
 
-    weight = (horizon - boundary) * len(tasks) + 1
     all_start_vars = [start_vars[t.id] for t in tasks]
     model.Minimize(makespan_var * weight + sum(all_start_vars))
 
@@ -255,6 +288,11 @@ def _solve_intervals(
     # =========================================================================
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = time_limit_sec
+    if deterministic_search:
+        # Benchmark-only mode: a single worker and a fixed seed make tie
+        # resolution repeatable without changing normal application defaults.
+        solver.parameters.num_search_workers = 1
+        solver.parameters.random_seed = random_seed
 
     status_code = solver.Solve(model)
     elapsed_ms = (time.perf_counter() - t_start) * 1000.0
@@ -319,6 +357,7 @@ def _solve_intervals(
 
 def reschedule_project(
     ir: SchedulingIR, calendar: ProjectCalendar, snapshot: ProgressSnapshot, time_limit_sec: float = 10.0,
+    *, deterministic_search: bool = False, random_seed: int = 1,
 ) -> RescheduleResult:
     t_start = time.perf_counter()
     errors = validate_progress(ir, calendar, snapshot)
@@ -354,7 +393,8 @@ def reschedule_project(
                                 **context, status="OPTIMAL", remaining_horizon_days=0)
 
     result = _solve_intervals(ir, remaining, durations, "member", time_limit_sec, t_start,
-                              boundary=boundary, completed_ends=completed_ends)
+                              boundary=boundary, completed_ends=completed_ends,
+                              deterministic_search=deterministic_search, random_seed=random_seed)
     finish_day = result.makespan if result.status in ("OPTIMAL", "FEASIBLE") else None
     return RescheduleResult(
         **calendar_finish(calendar, finish_day).model_dump(), **context,
