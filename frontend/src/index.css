@@ -2518,15 +2518,15 @@
   box-shadow: 0 8px 20px -6px rgb(244 63 94 / 0.35);
 }
 
-.setup-summary-item[data-stat="members"] { --stat-accent: #52525b; }
-.setup-summary-item[data-stat="start"] { --stat-accent: #52525b; }
-.setup-summary-item[data-stat="deadline"] { --stat-accent: #52525b; }
-.setup-summary-item[data-stat="tasks"] { --stat-accent: #52525b; }
+.setup-summary-item[data-stat="members"] { --stat-accent: #38bdf8; }
+.setup-summary-item[data-stat="start"] { --stat-accent: #4ade80; }
+.setup-summary-item[data-stat="deadline"] { --stat-accent: #fbbf24; }
+.setup-summary-item[data-stat="tasks"] { --stat-accent: #2dd4bf; }
 
-:root[data-theme="light"] .setup-summary-item[data-stat="members"] { --stat-accent: #71717a; }
-:root[data-theme="light"] .setup-summary-item[data-stat="start"] { --stat-accent: #71717a; }
-:root[data-theme="light"] .setup-summary-item[data-stat="deadline"] { --stat-accent: #71717a; }
-:root[data-theme="light"] .setup-summary-item[data-stat="tasks"] { --stat-accent: #71717a; }
+:root[data-theme="light"] .setup-summary-item[data-stat="members"] { --stat-accent: #0284c7; }
+:root[data-theme="light"] .setup-summary-item[data-stat="start"] { --stat-accent: #16a34a; }
+:root[data-theme="light"] .setup-summary-item[data-stat="deadline"] { --stat-accent: #d97706; }
+:root[data-theme="light"] .setup-summary-item[data-stat="tasks"] { --stat-accent: #0f766e; }
 
 @keyframes busy-spin { to { transform: rotate(360deg); } }
 
