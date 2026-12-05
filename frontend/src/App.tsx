@@ -35,7 +35,7 @@ import {
 import { buildScaffoldTasks, MAX_SCAFFOLD_TASKS, parseScaffoldCount, parseScaffoldDuration, parseScaffoldLines } from "./projectScaffold";
 import { RecoveryAssistant } from "./RecoveryAssistant";
 import { acceptedRecoveryContext, recoveryContext } from "./recoveryContext";
-import { durationDeadlineWarnings } from "./scheduleView";
+import { durationDeadlineWarnings, memberColorIndex } from "./scheduleView";
 import { prepareScheduleResult } from "./schedulingFeedback";
 import { Kanban, Members, TaskDialog, TaskTable, taskCategory } from "./ProjectEditor";
 import { Schedule } from "./Schedule";
@@ -43,6 +43,20 @@ import type { AiStatus, PresetsMap, ProgressSnapshot, ProjectCalendar, Reschedul
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const VALID_WORKSPACES = new Set<Workspace>(["setup", "planning", "recovery"]);
+
+function projectInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "DA";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0].slice(0, 1) + words[1].slice(0, 1)).toUpperCase();
+}
+
+function memberInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "?";
+  if (words.length === 1) return words[0].slice(0, 1).toUpperCase();
+  return (words[0].slice(0, 1) + words[words.length - 1].slice(0, 1)).toUpperCase();
+}
 
 function readWorkspaceFromUrl(): Workspace {
   try {
@@ -1514,6 +1528,15 @@ export default function App() {
   };
   const completedStepsCount = Number(stepDone.setup) + Number(stepDone.planning) + Number(stepDone.recovery);
   const sidebarLateDays = proposalDeadline?.daysLate || acceptedAssessment?.daysLate || 0;
+  const projectStatusPill = sidebarLateDays > 0
+    ? { label: `Trễ ${sidebarLateDays} ngày`, tone: "badge-danger" }
+    : accepted !== null
+      ? { label: calendar.target_deadline_date ? "Đúng hạn" : "Đã chốt lịch", tone: "badge-success" }
+      : proposal !== null
+        ? { label: "Chờ chấp nhận", tone: "badge-accent" }
+        : projectInitialized
+          ? { label: "Chưa tính lịch", tone: "" }
+          : { label: "Chưa thiết lập", tone: "" };
   const projectView = (
     <div
       className={`app-shell ${sidebarCollapsed ? "is-sidebar-collapsed" : ""}`}
@@ -1710,6 +1733,7 @@ export default function App() {
         <header className="project-bar">
           <div className="topbar-primary">
             <div className="project-title-group">
+              <span className="project-monogram" aria-hidden="true">{projectInitials(ir.project_name)}</span>
               {renamingProject ? (
                 <form className="project-rename-form" onSubmit={(event) => {
                   event.preventDefault();
@@ -1733,10 +1757,36 @@ export default function App() {
                     onClick={() => { setProjectNameDraft(ir.project_name); setRenamingProject(true); }}>
                     <Pencil size={13} aria-hidden="true" />
                   </button>
+                  <span className={`badge project-status-pill ${projectStatusPill.tone}`}>
+                    <span className="project-status-dot" aria-hidden="true" />
+                    {projectStatusPill.label}
+                  </span>
                 </>
               )}
             </div>
             <div className="project-bar-actions">
+              {members.length > 0 && (
+                <div className="project-avatar-stack" aria-label={`${members.length} thành viên tham gia`}>
+                  {members.slice(0, 3).map((member) => (
+                    <span
+                      key={member.id}
+                      className="project-avatar"
+                      data-tone={memberColorIndex(member.id, members)}
+                      title={member.name}
+                    >
+                      {memberInitials(member.name)}
+                    </span>
+                  ))}
+                  {members.length > 3 && (
+                    <span
+                      className="project-avatar is-overflow"
+                      title={members.slice(3).map((member) => member.name).join(", ")}
+                    >
+                      +{members.length - 3}
+                    </span>
+                  )}
+                </div>
+              )}
               <button type="button" className="button theme-toggle-btn"
                 aria-label={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
                 aria-pressed={theme === "light"}
