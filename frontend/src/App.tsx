@@ -58,7 +58,7 @@ function applyThemeToDom(mode: ThemeMode) {
   root.dataset.theme = mode;
   root.classList.toggle("dark", mode === "dark");
   const meta = document.getElementById("theme-color-meta");
-  if (meta) meta.setAttribute("content", mode === "light" ? "#f6f7fa" : "#0b0e14");
+  if (meta) meta.setAttribute("content", mode === "light" ? "#efede8" : "#141312");
 }
 
 const EMPTY_PROJECT: SchedulingIR = {
