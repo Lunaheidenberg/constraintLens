@@ -44,13 +44,6 @@ import type { AiStatus, PresetsMap, ProgressSnapshot, ProjectCalendar, Reschedul
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 const VALID_WORKSPACES = new Set<Workspace>(["setup", "planning", "recovery"]);
 
-function projectInitials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return "DA";
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return (words[0].slice(0, 1) + words[1].slice(0, 1)).toUpperCase();
-}
-
 function memberInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (!words.length) return "?";
@@ -1670,15 +1663,6 @@ export default function App() {
         </div>
 
         <div className="sidebar-footer">
-          <button
-            type="button"
-            className="button sidebar-collapsed-new"
-            onClick={resetProject}
-            aria-label="Dự án mới"
-            title="Xóa dự án hiện tại để bắt đầu dự án mới"
-          >
-            <NewProjectIcon size={17} />
-          </button>
           <details ref={settingsMenuRef} className="sidebar-settings">
             <summary className="sidebar-settings-trigger" title="Cài đặt">
               <span className="sidebar-settings-label-group">
@@ -1733,7 +1717,6 @@ export default function App() {
         <header className="project-bar">
           <div className="topbar-primary">
             <div className="project-title-group">
-              <span className="project-monogram" aria-hidden="true">{projectInitials(ir.project_name)}</span>
               {renamingProject ? (
                 <form className="project-rename-form" onSubmit={(event) => {
                   event.preventDefault();
