@@ -3,6 +3,7 @@ import type { KanbanStatus, ProjectMember, SchedulingIR, Task } from "./types.ts
 
 export const STORAGE_KEY = "constraintlens.workspace.v1";
 export const QUICKSTART_STORAGE_KEY = "constraintlens.quickstart.collapsed";
+export const SIDEBAR_STORAGE_KEY = "constraintlens.sidebar.collapsed";
 export const THEME_STORAGE_KEY = "constraintlens.theme";
 export const ONBOARDING_STORAGE_KEY = "constraintlens.onboarding.v1";
 export const RECOVERY_ONBOARDING_STORAGE_KEY = "constraintlens.onboarding.recovery.v1";
@@ -228,6 +229,22 @@ export function loadQuickStartCollapsed(): boolean {
 export function saveQuickStartCollapsed(collapsed: boolean): void {
   try {
     globalThis.localStorage?.setItem(QUICKSTART_STORAGE_KEY, collapsed ? "1" : "0");
+  } catch {
+    // Bỏ qua lỗi lưu trữ trình duyệt.
+  }
+}
+
+export function loadSidebarCollapsed(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(SIDEBAR_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function saveSidebarCollapsed(collapsed: boolean): void {
+  try {
+    globalThis.localStorage?.setItem(SIDEBAR_STORAGE_KEY, collapsed ? "1" : "0");
   } catch {
     // Bỏ qua lỗi lưu trữ trình duyệt.
   }

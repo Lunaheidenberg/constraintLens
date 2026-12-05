@@ -2,8 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 import { flushSync } from "react-dom";
 import {
   AlertTriangle, ArrowDown, ArrowRight, CalendarDays, Check, ChevronDown, ChevronUp,
-  Download, ExternalLink, Eye, EyeOff, Flag, Info, KeyRound, ListChecks, LoaderCircle, Lock, Moon, Pencil, Play, Plus,
-  RefreshCw, ShieldCheck, Sun, Upload, Users, X,
+  Download, ExternalLink, Eye, EyeOff, Flag, Info, KeyRound, ListChecks, LoaderCircle, Lock, Moon,
+  PanelLeftClose, PanelLeftOpen, Pencil, Play, Plus, RefreshCw, Settings, ShieldCheck, Sun, Upload, Users, X,
 } from "lucide-react";
 import {
   CalendarSectionIcon, CompassTourIcon, GanttSectionIcon, HelpSectionIcon, KanbanSectionIcon,
@@ -27,9 +27,10 @@ import { ProgressEditor } from "./ProgressEditor";
 import { collectTaskProgress, findCompletionDateConflict, hasProgressReportEdits, matchesReportedStatuses, parseRemainingDuration, progressFromPlan } from "./progressReport";
 import { hasUnscheduledStatusChanges, statusDependencyConflicts, todoTasksDueForReview } from "./progressReview";
 import {
-  clearStoredWorkspace, exportFileName, loadOnboardingSeen, loadQuickStartCollapsed, loadRecoveryOnboardingSeen, loadStoredTheme, loadStoredWorkspace,
-  parseWorkspaceJson, saveOnboardingSeen, saveQuickStartCollapsed, saveRecoveryOnboardingSeen, saveStoredTheme, saveStoredWorkspace, serializeWorkspace,
-  type ThemeMode,
+  clearStoredWorkspace, exportFileName, loadOnboardingSeen, loadQuickStartCollapsed, loadRecoveryOnboardingSeen,
+  loadSidebarCollapsed, loadStoredTheme, loadStoredWorkspace, parseWorkspaceJson, saveOnboardingSeen,
+  saveQuickStartCollapsed, saveRecoveryOnboardingSeen, saveSidebarCollapsed, saveStoredTheme, saveStoredWorkspace,
+  serializeWorkspace, type ThemeMode,
 } from "./projectStorage";
 import { buildScaffoldTasks, MAX_SCAFFOLD_TASKS, parseScaffoldCount, parseScaffoldDuration, parseScaffoldLines } from "./projectScaffold";
 import { RecoveryAssistant } from "./RecoveryAssistant";
@@ -576,6 +577,8 @@ export default function App() {
   const [setupNotice, setSetupNotice] = useState<SetupNotice | null>(null);
   const [importError, setImportError] = useState("");
   const [quickStartCollapsed, setQuickStartCollapsed] = useState(() => loadQuickStartCollapsed());
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => loadSidebarCollapsed());
+  const settingsMenuRef = useRef<HTMLDetailsElement>(null);
   const [setupWizardOpen, setSetupWizardOpen] = useState(false);
   const [setupStep, setSetupStep] = useState<1 | 2>(1);
   const [taskCreateMode, setTaskCreateMode] = useState<"manual" | "ai">("manual");
@@ -1483,28 +1486,229 @@ export default function App() {
     }
   }, [workspace, accepted, tourPhase]);
 
+  useEffect(() => {
+    function handlePointerDown(event: PointerEvent) {
+      const menu = settingsMenuRef.current;
+      if (!menu?.open) return;
+      if (event.target instanceof Node && !menu.contains(event.target)) {
+        menu.removeAttribute("open");
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && settingsMenuRef.current?.open) {
+        settingsMenuRef.current.removeAttribute("open");
+      }
+    }
+    document.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
   const stepDone: Record<Workspace, boolean> = {
     setup: setupReady,
     planning: accepted !== null,
     recovery: confirmedProgress !== null,
   };
+  const completedStepsCount = Number(stepDone.setup) + Number(stepDone.planning) + Number(stepDone.recovery);
+  const sidebarLateDays = proposalDeadline?.daysLate || acceptedAssessment?.daysLate || 0;
   const projectView = (
-    <div className="app-shell" onChangeCapture={(event) => {
-      if (!(event.target instanceof Element && event.target.closest("[data-recovery-assistant]"))) editVersion.current += 1;
-    }}>
+    <div
+      className={`app-shell ${sidebarCollapsed ? "is-sidebar-collapsed" : ""}`}
+      onChangeCapture={(event) => {
+        if (!(event.target instanceof Element && event.target.closest("[data-recovery-assistant]"))) editVersion.current += 1;
+      }}
+    >
       <a className="skip-link" href="#project-heading">Đến nội dung dự án</a>
       <p role="status" className="sr-only">{announcement}</p>
-      <header className="project-bar">
-        <div className="topbar-primary">
-          <div className="topbar-identity">
-            <div className="brand">
-              <span className="brand-mark"><BrandLensMark /></span>
-              <span className="brand-copy">
-                <span className="brand-name">Constraint<span className="brand-name-accent">Lens</span></span>
-                <span className="brand-tagline">Lập lịch theo ràng buộc</span>
-              </span>
+      <aside className="app-sidebar" aria-label="Điều hướng dự án">
+        <div className="sidebar-header">
+          <div className="brand">
+            <span className="brand-mark"><BrandLensMark /></span>
+            <span className="brand-copy">
+              <span className="brand-name">Constraint<span className="brand-name-accent">Lens</span></span>
+              <span className="brand-tagline">Lập lịch theo ràng buộc</span>
+            </span>
+          </div>
+          <button
+            type="button"
+            className="button quiet icon-button sidebar-collapse-btn"
+            aria-expanded={!sidebarCollapsed}
+            aria-label={sidebarCollapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"}
+            title={sidebarCollapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"}
+            onClick={() => {
+              const next = !sidebarCollapsed;
+              setSidebarCollapsed(next);
+              saveSidebarCollapsed(next);
+            }}
+          >
+            {sidebarCollapsed ? <PanelLeftOpen size={16} aria-hidden="true" /> : <PanelLeftClose size={16} aria-hidden="true" />}
+          </button>
+        </div>
+
+        <div className="sidebar-nav-section">
+          <p className="eyebrow sidebar-section-label">Quy trình</p>
+          <nav aria-label="Không gian dự án" className="workspace-nav">
+            {WORKSPACES.map(({ id, label, icon: Icon }, index) => {
+              const locked = id !== "setup" && !projectInitialized;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  data-step={String(index + 1)}
+                  aria-current={workspace === id ? "page" : undefined}
+                  aria-controls={`workspace-${id}`}
+                  title={locked ? "Chưa thiết lập dự án — bấm để xem hướng dẫn thiết lập" : `${index + 1}. ${label}`}
+                  className={`workspace-link ${locked ? "is-locked" : ""} ${stepDone[id] ? "is-done" : ""}`}
+                  onClick={() => goTo(id)}
+                >
+                  <Icon />
+                  <span className="workspace-link-label">{label}</span>
+                  {locked ? (
+                    <Lock size={13} aria-hidden="true" className="nav-lock" />
+                  ) : (
+                    stepDone[id] && <Check size={14} aria-hidden="true" className="nav-check" />
+                  )}
+                  {(id === "setup" && assistant.draft || id === "planning" && proposal && !proposal.plan.recovery ||
+                    id === "recovery" && proposal?.plan.recovery) &&
+                    <span className="nav-indicator"><span className="sr-only">Có bản xem trước</span></span>}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="sidebar-overview">
+          <div className="sidebar-project-card">
+            <div className="sidebar-project-head">
+              <span className="eyebrow">Tiến độ thiết lập</span>
+              <span className="sidebar-progress-count tabular-nums">{completedStepsCount}/3</span>
             </div>
-            <span className="topbar-divider" aria-hidden="true">/</span>
+            <div className="sidebar-progress-track" aria-hidden="true">
+              <span className={stepDone.setup ? "is-done" : ""} />
+              <span className={stepDone.planning ? "is-done" : ""} />
+              <span className={stepDone.recovery ? "is-done" : ""} />
+            </div>
+            <div className="project-counts">
+              <span><TasksSectionIcon size={15} /> {ir.tasks.length} công việc</span>
+              <span><MembersSectionIcon size={15} /> {members.length} thành viên</span>
+            </div>
+            <div className="sidebar-deadline-row">
+              {sidebarLateDays > 0 ? (
+                <span className="badge badge-danger">Trễ {sidebarLateDays} ngày</span>
+              ) : calendar.target_deadline_date ? (
+                <span className="sidebar-deadline-text tabular-nums">Hạn chót: {formatDate(calendar.target_deadline_date)}</span>
+              ) : calendar.project_start_date ? (
+                <span className="sidebar-deadline-text tabular-nums">Bắt đầu: {formatDate(calendar.project_start_date)}</span>
+              ) : (
+                <span className="sidebar-deadline-text">Chưa đặt ngày dự án</span>
+              )}
+            </div>
+          </div>
+
+          <div className="sidebar-quick-actions">
+            <button
+              type="button"
+              className="button sidebar-action-btn"
+              onClick={resetProject}
+              title="Xóa dự án hiện tại để bắt đầu dự án mới"
+            >
+              <NewProjectIcon size={17} /> <span className="sidebar-label">Dự án mới</span>
+            </button>
+            <div className="sidebar-json-pair">
+              <button
+                type="button"
+                className="button"
+                onClick={() => importInputRef.current?.click()}
+                title="Nhập dự án từ tệp JSON"
+              >
+                <Upload size={14} aria-hidden="true" /> Nhập JSON
+              </button>
+              <button
+                type="button"
+                className="button"
+                onClick={exportProject}
+                title="Xuất dự án ra tệp JSON"
+              >
+                <Download size={14} aria-hidden="true" /> Xuất JSON
+              </button>
+            </div>
+            <input
+              ref={importInputRef}
+              type="file"
+              accept=".json,application/json"
+              className="sr-only"
+              aria-label="Chọn tệp dự án JSON"
+              onChange={(event) => void importProjectFile(event)}
+            />
+          </div>
+        </div>
+
+        <div className="sidebar-footer">
+          <button
+            type="button"
+            className="button sidebar-collapsed-new"
+            onClick={resetProject}
+            aria-label="Dự án mới"
+            title="Xóa dự án hiện tại để bắt đầu dự án mới"
+          >
+            <NewProjectIcon size={17} />
+          </button>
+          <details ref={settingsMenuRef} className="sidebar-settings">
+            <summary className="sidebar-settings-trigger" title="Cài đặt">
+              <span className="sidebar-settings-label-group">
+                <Settings size={17} aria-hidden="true" className="sidebar-item-icon" />
+                <span className="sidebar-label">Cài đặt</span>
+              </span>
+              <span className="sidebar-settings-meta">
+                <span className={`ai-status-dot ${geminiConfigured ? "is-ready" : "is-missing"}`} aria-hidden="true" />
+                <ChevronUp size={14} aria-hidden="true" className="sidebar-settings-chevron" />
+              </span>
+            </summary>
+            <div className="sidebar-settings-panel" role="group" aria-label="Cài đặt ứng dụng">
+              <button
+                type="button"
+                className="sidebar-settings-item ai-status-btn"
+                aria-haspopup="dialog"
+                title={byokActive ? `BYOK trực tiếp · Model: ${byok.model}` : aiStatus?.model ? `Model máy chủ: ${aiStatus.model} · Bấm để cấu hình BYOK` : "Cài đặt Gemini AI & BYOK"}
+                onClick={() => {
+                  settingsMenuRef.current?.removeAttribute("open");
+                  setAiSettingsOpen(true);
+                }}
+              >
+                <span className="sidebar-settings-item-main">
+                  <KeyRound size={15} aria-hidden="true" className="text-[var(--accent)]" />
+                  <span>Cài đặt Gemini AI</span>
+                </span>
+                <span className="sidebar-settings-item-sub">
+                  <span className={`ai-status-dot ${geminiConfigured ? "is-ready" : "is-missing"}`} aria-hidden="true" />
+                  <span>{aiStatusText}</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                className="sidebar-settings-item"
+                aria-pressed={theme === "light"}
+                onClick={toggleTheme}
+              >
+                <span className="sidebar-settings-item-main">
+                  {theme === "dark" ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+                  <span>Giao diện {theme === "dark" ? "Sáng" : "Tối"}</span>
+                </span>
+                <span className="sidebar-settings-item-sub">
+                  Đang dùng chế độ {theme === "dark" ? "Tối" : "Sáng"}
+                </span>
+              </button>
+            </div>
+          </details>
+        </div>
+      </aside>
+
+      <div className="app-main">
+        <header className="project-bar">
+          <div className="topbar-primary">
             <div className="project-title-group">
               {renamingProject ? (
                 <form className="project-rename-form" onSubmit={(event) => {
@@ -1532,77 +1736,28 @@ export default function App() {
                 </>
               )}
             </div>
-          </div>
-          <div className="project-bar-actions">
-            <div className="project-file-actions">
-              <button type="button" className="button" onClick={resetProject} title="Xóa dự án hiện tại để bắt đầu dự án mới">
-                <NewProjectIcon size={18} /> Dự án mới
+            <div className="project-bar-actions">
+              <button type="button" className="button theme-toggle-btn"
+                aria-label={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+                aria-pressed={theme === "light"}
+                title={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+                onClick={toggleTheme}>
+                {theme === "dark" ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
+                {theme === "dark" ? "Sáng" : "Tối"}
               </button>
-              <input ref={importInputRef} type="file" accept=".json,application/json" className="sr-only"
-                aria-label="Chọn tệp dự án JSON" onChange={(event) => void importProjectFile(event)} />
-            </div>
-            <button type="button" className="button theme-toggle-btn"
-              aria-label={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
-              aria-pressed={theme === "light"}
-              title={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
-              onClick={toggleTheme}>
-              {theme === "dark" ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
-              {theme === "dark" ? "Sáng" : "Tối"}
-            </button>
-            <button type="button" className="button ai-status-btn" aria-haspopup="dialog"
-              title={byokActive ? `BYOK trực tiếp · Model: ${byok.model}` : aiStatus?.model ? `Model máy chủ: ${aiStatus.model} · Bấm để cấu hình BYOK` : "Cài đặt Gemini AI & BYOK"}
-              onClick={() => setAiSettingsOpen(true)}>
-              <span className={`ai-status-dot ${geminiConfigured ? "is-ready" : "is-missing"}`} aria-hidden="true" />
-              {aiStatusText}
-            </button>
-            <HelpButton />
-          </div>
-        </div>
-        <div className="topbar-nav-row">
-          <div className="topbar-nav-inner">
-            <nav aria-label="Không gian dự án" className="workspace-nav">
-              {WORKSPACES.map(({ id, label, icon: Icon }) => {
-                const locked = id !== "setup" && !projectInitialized;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-current={workspace === id ? "page" : undefined}
-                    aria-controls={`workspace-${id}`}
-                    title={locked ? "Chưa thiết lập dự án — bấm để xem hướng dẫn thiết lập" : undefined}
-                    className={`workspace-link ${locked ? "is-locked" : ""}`}
-                    onClick={() => goTo(id)}
-                  >
-                    <Icon />
-                    {label}
-                    {locked ? (
-                      <Lock size={13} aria-hidden="true" className="nav-lock" />
-                    ) : (
-                      stepDone[id] && <Check size={14} aria-hidden="true" className="nav-check" />
-                    )}
-                    {(id === "setup" && assistant.draft || id === "planning" && proposal && !proposal.plan.recovery ||
-                      id === "recovery" && proposal?.plan.recovery) &&
-                      <span className="nav-indicator"><span className="sr-only">Có bản xem trước</span></span>}
-                  </button>
-                );
-              })}
-            </nav>
-            <div className="project-counts">
-              <span><TasksSectionIcon size={16} /> {ir.tasks.length} công việc</span>
-              <span><MembersSectionIcon size={16} /> {members.length} thành viên</span>
+              <HelpButton />
             </div>
           </div>
-        </div>
-        {importError && (
-          <div className="project-bar-alert">
-            <div role="alert" className="notice error flex items-center justify-between gap-3">
-              <span>{importError}</span>
-              <button type="button" className="button quiet icon-button" aria-label="Đóng thông báo lỗi"
-                onClick={() => setImportError("")}><X size={14} aria-hidden="true" /></button>
+          {importError && (
+            <div className="project-bar-alert">
+              <div role="alert" className="notice error flex items-center justify-between gap-3">
+                <span>{importError}</span>
+                <button type="button" className="button quiet icon-button" aria-label="Đóng thông báo lỗi"
+                  onClick={() => setImportError("")}><X size={14} aria-hidden="true" /></button>
+              </div>
             </div>
-          </div>
-        )}
-      </header>
+          )}
+        </header>
 
       <main className="min-w-0">
 
@@ -2005,6 +2160,7 @@ export default function App() {
           </section>
         </div>
       </main>
+      </div>
       {setupWizardOpen && editing === null && (
         <div
           className="setup-modal-backdrop"
