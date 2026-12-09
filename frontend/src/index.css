@@ -7,8 +7,6 @@
     color-scheme: dark;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     --canvas: #09090b;
-    --canvas-dot: rgb(255 255 255 / 0.11);
-    --canvas-dot-size: 20px;
     --rail: #0f0f11;
     --topbar-bg: rgb(15 15 17 / 0.9);
     --panel: #141416;
@@ -102,8 +100,6 @@
   :root[data-theme="light"] {
     color-scheme: light;
     --canvas: #f4f4f5;
-    --canvas-dot: rgb(24 24 27 / 0.14);
-    --canvas-dot-size: 20px;
     --rail: #ffffff;
     --topbar-bg: rgb(255 255 255 / 0.92);
     --panel: #ffffff;
@@ -191,8 +187,6 @@
 
   body {
     background-color: var(--canvas);
-    background-image: radial-gradient(var(--canvas-dot) 1.2px, transparent 1.2px);
-    background-size: var(--canvas-dot-size) var(--canvas-dot-size);
     color: var(--text);
     font-family: Inter, "Segoe UI", system-ui, sans-serif;
     font-size: 0.875rem;
@@ -1230,8 +1224,6 @@
     border-radius: 14px;
     padding: 0.875rem;
     background-color: #070709;
-    background-image: radial-gradient(rgb(255 255 255 / 0.11) 1.25px, transparent 1.25px);
-    background-size: 18px 18px;
     box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.45);
     transition: background 200ms ease, border-color 200ms ease;
   }
@@ -2382,8 +2374,6 @@
 :root[data-theme="light"] .kanban-board-surface {
   border-color: #d4d4d8;
   background-color: #e4e4e7;
-  background-image: radial-gradient(rgb(24 24 27 / 0.14) 1.25px, transparent 1.25px);
-  background-size: 18px 18px;
   box-shadow: inset 0 1px 3px rgb(9 9 11 / 0.06);
 }
 

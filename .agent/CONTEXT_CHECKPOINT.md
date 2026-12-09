@@ -2,14 +2,15 @@
 
 ## Current State
 - **Branch:** `UX-Redesign` (local commits on `UX-Redesign`; never push, merge, rebase, reset, or force-push without explicit user permission).
-- **Latest milestone (Restored Semantic Setup KPI Borders):** Restored the 4 distinct semantic left-border and icon accent colors on `.setup-summary-item[data-stat="members|start|deadline|tasks"]` (`#0284c7`/`#16a34a`/`#d97706`/`#0f766e` in Light Mode; `#38bdf8`/`#4ade80`/`#fbbf24`/`#2dd4bf` in Dark Mode) in `index.css` (verified 2026-12-05: `npm.cmd run build`).
+- **Latest milestone (Remove Dot-Grid Backgrounds):** Removed dot-grid (`radial-gradient`) backgrounds and `--canvas-dot*` tokens from `body` and `.kanban-board-surface` in `frontend/src/index.css` while preserving solid Light/Dark canvas and recessed Kanban surfaces (verified 2026-12-09: `npm.cmd run build`, **106/106** Edge/unit tests).
 - **Authoritative docs (do not duplicate here):**
   - [AGENTS.md](../AGENTS.md) — repo rules, stack, and commit guidelines.
   - [.agent/rules/architecture.md](rules/architecture.md) — system architecture, API endpoints, CP-SAT & T4/T5/T7 contracts.
   - [docs/ui-ux-contract.md](../docs/ui-ux-contract.md) — UI labels, 5 states, and UX invariants.
 
 ## Completed Milestones (Verified Locally)
-- **Restored Semantic Setup KPI Borders (`UX-Redesign`, 2026-12-05):** Restored distinct semantic left borders & icons (`members|start|deadline|tasks`) on `.setup-summary-item` in `index.css`; verified `npm.cmd run build`.
+- **Remove Dot-Grid Backgrounds (`UX-Redesign`, 2026-12-09):** Removed `--canvas-dot*` tokens and `radial-gradient` dot-grid backgrounds on `body` and `.kanban-board-surface` in `frontend/src/index.css`; verified `npm.cmd run build` and **106/106** Edge/unit tests.
+- **Restored Semantic Setup KPI Borders (`e8bd97c`, 2026-12-05):** Restored distinct semantic left borders & icons (`members|start|deadline|tasks`) on `.setup-summary-item` in `index.css`; verified `npm.cmd run build`.
 - **Restrained Jade/Amber Accents & Header Cleanup (`47ed3c7`, 2026-12-05):** Restored monochrome primary CTAs & neutral KPI tile borders while limiting Jade (Light `#0f766e`) & Amber (Dark `#fbbf24`) to active sidebar tab, wordmark, guide triggers, and tour reticle, and removed `.project-monogram` & `.sidebar-collapsed-new` (`App.tsx`, `index.css`, `.agent/rules/design-guidelines.md`); verified `npm.cmd run build`, **106/106** Edge/unit tests, and **14/14** guide tests.
 - **Light Jade / Dark Amber Accents & Mẫu E Header (`6d2a0e6`, 2026-12-05):** Applied Deep Jade `#0f766e` (Light) + Burnished Amber `#f59e0b`/`#fbbf24` (Dark) accents across neutral Zinc/Obsidian chrome (`index.css`, `.agent/rules/design-guidelines.md`) and upgraded `.project-bar` (`App.tsx`, `index.css`) with project monogram, live deadline/status pill, and stacked member avatars; verified `npm.cmd run build`, **106/106** Edge/unit tests, and **14/14** guide tests.
 - **Pure Monochrome Precision Palette (`c7380e4`, 2026-12-05):** Switched Light/Dark chrome in `index.css` to pure monochrome Zinc (`#f4f4f5`/`#09090b`/`#18181b` Light, `#09090b`/`#fafafa` Dark), updated `theme-color` (`index.html`, `App.tsx`), and codified `.agent/rules/design-guidelines.md` keeping color strictly on data & semantic statuses; verified `npm.cmd run build`, **106/106** Edge/unit tests, and **14/14** guide tests.
